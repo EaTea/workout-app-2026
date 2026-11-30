@@ -602,6 +602,21 @@ test("on a logged EMOM minute, changing the stepper and tapping Update changes t
   expect(await savedPullUpReps(page)).toEqual([prefill + 1]);
 });
 
+test("the 250ms redraws do not rewrite the stepper value, so a screen reader is not told it again", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  await overlay.getByRole("button", { name: "More reps" }).click();
+
+  await overlay.locator(".timer-log-value").evaluate((node) => {
+    const scope = window as unknown as { __valueMutations: number };
+    scope.__valueMutations = 0;
+    new MutationObserver((records) => { scope.__valueMutations += records.length; })
+      .observe(node, { childList: true, characterData: true, subtree: true });
+  });
+
+  await page.clock.runFor(3_000);
+  expect(await page.evaluate(() => (window as unknown as { __valueMutations: number }).__valueMutations)).toBe(0);
+});
+
 test("the EMOM stepper stops at 0 and the Log button names a single rep", async ({ page }) => {
   const overlay = await startPullUpEmom(page);
   const fewer = overlay.getByRole("button", { name: "Fewer reps" });

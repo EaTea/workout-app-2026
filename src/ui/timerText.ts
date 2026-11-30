@@ -54,6 +54,17 @@ function repsPhrase(reps: number): string {
 }
 
 /**
+ * True when the minute is logged and the stepper still shows what is saved, so
+ * a Log tap would change nothing. A set saved without reps (reps undefined, e.g.
+ * logged on the log screen with no number) counts as matching a stepper of 0,
+ * which is where the stepper starts for it. Shared by the button label here and
+ * the tap handler in timerView.ts so the two cannot disagree.
+ */
+export function isLoggedAndUnchanged(minute: MinuteRepsState, stepperReps: number): boolean {
+  return minute.status === "logged" && (minute.reps ?? 0) === stepperReps;
+}
+
+/**
  * What the EMOM timer's Log button shows and whether it is disabled, for the
  * selected minute and the number on the stepper (timerView.ts calls it on
  * every render). Blocked minutes show why and are disabled; a logged minute
@@ -65,6 +76,7 @@ function repsPhrase(reps: number): string {
  *
  *   open / skipped        -> Log 5 reps
  *   logged, same          -> Logged ✓ 5 reps
+ *   logged without reps   -> Logged ✓ no reps (stepper at 0), Update to 4 reps once moved
  *   logged, stepper moved -> Update to 4 reps
  *   blocked               -> <reason>, disabled
  */
@@ -74,34 +86,37 @@ export function repsLogButtonState(
 ): { label: string; disabled: boolean; isAlreadyLogged: boolean } {
   if (minute.status === "blocked") return { label: minute.blockedReason ?? "Can't log here", disabled: true, isAlreadyLogged: false };
   if (minute.status === "logged") {
-    return minute.reps === stepperReps
-      ? { label: `Logged ✓ ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: true }
-      : { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
+    if (isLoggedAndUnchanged(minute, stepperReps)) {
+      // A set saved with no reps has no number to show; do not claim "0 reps".
+      const savedText = minute.reps === undefined ? "no reps" : repsPhrase(stepperReps);
+      return { label: `Logged ✓ ${savedText}`, disabled: false, isAlreadyLogged: true };
+    }
+    return { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
   }
   return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
 }
 
 /**
  * The few characters a minute chip shows (timerView.ts draws one per minute):
- * the logged reps, "skip" for a minute skipped on the log screen, and "·" for
+ * the logged reps ("—" for a set saved without reps), "skip" for a minute skipped on the log screen, and "·" for
  * a minute with nothing logged yet or one that can't be logged.
  *
  *   logged 5 -> "5"     skipped -> "skip"     open / blocked -> "·"
  */
 export function minuteChipText(minute: MinuteRepsState): string {
-  if (minute.status === "logged") return String(minute.reps ?? 0);
+  if (minute.status === "logged") return minute.reps === undefined ? "—" : String(minute.reps);
   if (minute.status === "skipped") return "skip";
   return "·";
 }
 
 /**
  * The accessible name of a minute chip, so a screen reader hears more than "5"
- * or "·": "Minute 3, 5 reps", "Minute 4, not logged", "Minute 5, skipped",
+ * or "·": "Minute 3, 5 reps", "Minute 3, logged" (saved without reps), "Minute 4, not logged", "Minute 5, skipped",
  * "Minute 9, not available" (a blocked minute, e.g. past the item's sets).
  */
 export function minuteChipAccessibleName(minute: MinuteRepsState): string {
   const prefix = `Minute ${minute.round}`;
-  if (minute.status === "logged") return `${prefix}, ${repsPhrase(minute.reps ?? 0)}`;
+  if (minute.status === "logged") return minute.reps === undefined ? `${prefix}, logged` : `${prefix}, ${repsPhrase(minute.reps)}`;
   if (minute.status === "skipped") return `${prefix}, skipped`;
   if (minute.status === "blocked") return `${prefix}, not available`;
   return `${prefix}, not logged`;

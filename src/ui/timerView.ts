@@ -7,7 +7,7 @@ import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
 import {
-  logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
+  isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
   skipButtonAccessibleName, skipButtonText, type MinuteHold,
 } from "./timerText";
 import type { TimerRepsAction } from "./timerSetLogging";
@@ -144,6 +144,15 @@ export interface TimerViewOptions {
 export interface TimerHandle {
   /** Closes the overlay and stops its refresh loop. Safe to call more than once. */
   close(): void;
+}
+
+/**
+ * Sets an element's text only when it differs. The timer redraws every 250ms;
+ * rewriting identical text replaces the text node, which makes an aria-live
+ * region (the stepper value) announce again and can drop a tap in progress.
+ */
+function setTextIfChanged(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
 }
 
 /** Fewest and most reps the log row's stepper can show. */
@@ -442,9 +451,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     const isBlocked = minuteState.status === "blocked";
     const buttonState = repsLogButtonState(minuteState, stepperReps);
 
-    logMinuteLabel.textContent = `Minute ${selectedMinute}`;
-    repsValueText.textContent = String(stepperReps);
-    logRepsButton.textContent = buttonState.label;
+    setTextIfChanged(logMinuteLabel, `Minute ${selectedMinute}`);
+    setTextIfChanged(repsValueText, String(stepperReps)); // aria-live: rewriting the same text would be announced again
+    setTextIfChanged(logRepsButton, buttonState.label);
     // A logged-and-equal minute stays enabled (focus stays put); tapping it saves nothing.
     logRepsButton.disabled = buttonState.disabled;
     logRepsButton.classList.toggle("timer-log-button-logged", buttonState.isAlreadyLogged);
@@ -480,14 +489,14 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     chipButtons.forEach((chip, index) => {
       const minute = index + 1;
       const minuteState = repsAction.describeMinute(minute);
-      chip.textContent = minuteChipText(minuteState);
+      setTextIfChanged(chip, minuteChipText(minuteState));
       chip.className = minuteChipClassName(minuteState, minute === selected, minute === clockMinute);
       chip.setAttribute("aria-label", minuteChipAccessibleName(minuteState));
       chip.setAttribute("aria-pressed", String(minute === selected));
     });
 
     const loggedTotal = repsAction.loggedTotal();
-    totalText.textContent = `${loggedTotal} total`;
+    setTextIfChanged(totalText, `${loggedTotal} total`);
     totalText.hidden = loggedTotal === 0;
   }
 
@@ -539,7 +548,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     if (repsAction === undefined || selectedMinute === undefined) return;
 
     const minuteState = repsAction.describeMinute(selectedMinute);
-    const isUnchanged = minuteState.status === "logged" && minuteState.reps === stepperReps;
+    const isUnchanged = isLoggedAndUnchanged(minuteState, stepperReps);
     if (minuteState.status === "blocked" || isUnchanged) return;
 
     const errorMessage = repsAction.saveReps(selectedMinute, stepperReps);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, logRowMinuteFor, skipButtonText } from "./timerText";
+import { isLoggedAndUnchanged, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, logRowMinuteFor, skipButtonText } from "./timerText";
 import type { MinuteRepsState } from "./timerSetLogging";
 
 describe("timer overlay text", () => {
@@ -47,6 +47,15 @@ describe("EMOM reps Log button", () => {
     expect(repsLogButtonState(logged, 1)).toEqual({ label: "Update to 1 rep", disabled: false, isAlreadyLogged: false });
   });
 
+  it("a minute logged without reps reads Logged ✓ no reps, never Update to 0 reps, until the stepper moves", () => {
+    const loggedWithoutReps: MinuteRepsState = { round: 2, status: "logged", reps: undefined };
+    expect(repsLogButtonState(loggedWithoutReps, 0)).toEqual({ label: "Logged ✓ no reps", disabled: false, isAlreadyLogged: true });
+    expect(repsLogButtonState(loggedWithoutReps, 3)).toEqual({ label: "Update to 3 reps", disabled: false, isAlreadyLogged: false });
+    expect(isLoggedAndUnchanged(loggedWithoutReps, 0)).toBe(true);
+    expect(isLoggedAndUnchanged(loggedWithoutReps, 1)).toBe(false);
+    expect(isLoggedAndUnchanged({ round: 2, status: "open", reps: 0 }, 0)).toBe(false);
+  });
+
   it("shows the reason and is disabled when the minute is blocked", () => {
     const blocked = { round: 10, status: "blocked", reps: undefined, blockedReason: "No set for this round" } as const;
     expect(repsLogButtonState(blocked, 0)).toEqual({ label: "No set for this round", disabled: true, isAlreadyLogged: false });
@@ -80,6 +89,15 @@ describe("minute chips", () => {
     expect(minuteChipClassName(skipped, true, false)).toBe("timer-chip timer-chip-skipped timer-chip-selected");
     expect(minuteChipClassName(logged, false, true)).toBe("timer-chip timer-chip-logged timer-chip-clock");
     expect(minuteChipClassName(blocked, true, true)).toBe("timer-chip timer-chip-blocked timer-chip-selected timer-chip-clock");
+  });
+});
+
+describe("a set logged without reps on a chip", () => {
+  const loggedWithoutReps: MinuteRepsState = { round: 3, status: "logged", reps: undefined };
+
+  it("shows a dash and is named logged", () => {
+    expect(minuteChipText(loggedWithoutReps)).toBe("—");
+    expect(minuteChipAccessibleName(loggedWithoutReps)).toBe("Minute 3, logged");
   });
 });
 

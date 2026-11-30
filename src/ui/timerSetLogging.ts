@@ -224,7 +224,12 @@ export function buildRepsAction(input: RoundInput): TimerRepsAction | undefined 
     return loggedSetsNow(input).find((set) => set.setNumber === round);
   }
 
-  /** Describes one minute; see `MinuteRepsState` for the precedence of the statuses. */
+  /**
+   * Describes one minute. Precedence, first match wins: a log that can't be
+   * written (`canLog` false) is "blocked" even if a set exists; then "logged";
+   * then "blocked" for a reason of its own (no set for the round, max needed);
+   * then "skipped"; otherwise "open".
+   */
   function describeMinute(round: number): MinuteRepsState {
     if (!source.canLog) return { round, status: "blocked", reps: undefined, blockedReason: "Can't log here" };
 
