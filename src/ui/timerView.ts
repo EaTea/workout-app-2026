@@ -6,7 +6,10 @@ import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
-import { phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import {
+  minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
+  selectedMinuteFor, skipButtonAccessibleName, skipButtonText, type ChipPick,
+} from "./timerText";
 import type { TimerRepsAction } from "./timerSetLogging";
 
 /**
@@ -223,10 +226,36 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   logRow.hidden = repsAction === undefined;
   if (repsAction !== undefined) overlay.classList.add("timer-view-reps");
 
+  // The minute chips and the total, laid out as:
+  //
+  //   [5] [5] [4] [·] [skip] [·] [·] [·] [·]     one chip per minute
+  //   14 total
+  //
+  // They sit between the timer body and the log row. A chip tap picks the minute for the log row.
+  const chipRow = element("div", "timer-chips");
+  chipRow.setAttribute("role", "group");
+  chipRow.setAttribute("aria-label", "Minutes");
+  const totalText = element("div", "timer-chips-total");
+  const chipStrip = element("div", "timer-chips-strip");
+  chipStrip.append(chipRow);
+  chipStrip.hidden = repsAction === undefined;
+  /** One button per minute of the plan, in order; rebuilt only when the plan's round count changes. */
+  let chipButtons: HTMLButtonElement[] = [];
   /**
-   * The minute the log row applies to. For now it simply follows the clock
-   * (the current segment's round); it is its own variable because the minute
-   * chips (next step) will let a tap pick another minute.
+   * Signature of what the chips last drew: "clockMinute:selectedMinute:totalRounds:saveCount".
+   * Reading every minute's state costs a log read each, so the 250ms loop only
+   * redraws the chips when this changes (a minute change, a pick, a plan
+   * change, or a save).
+   */
+  let drawnChipSignature = "";
+  /** Bumped after every save so the chips and total are redrawn even though the minute did not change. */
+  let saveCount = 0;
+  /** The chip Ed last tapped and the clock minute it was tapped in; see `selectedMinuteFor`. */
+  let chipPick: ChipPick | undefined;
+
+  /**
+   * The minute the log row applies to: the clock's minute, unless Ed picked
+   * another with a chip during this clock minute (see `selectedMinuteFor`).
    */
   let selectedMinute: number | undefined;
   /** The minute `stepperReps` was last set for; when `selectedMinute` differs, the stepper starts over from the pre-fill. */
@@ -269,7 +298,8 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const body = element("div", "timer-body");
   body.append(phaseWord, ring, digits, roundCounter, segmentLabel, setupBox);
   // Timers without a reps action never get the log row in their DOM.
-  overlay.append(topBar, body, ...(repsAction === undefined ? [] : [logRow]), roundMessage, controls);
+  chipStrip.append(totalText);
+  overlay.append(topBar, body, ...(repsAction === undefined ? [] : [chipStrip, logRow]), roundMessage, controls);
 
   // --- Behaviour ---
 
@@ -374,7 +404,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
       }
     }
 
-    renderLogRow(hasLoggableMinute(segment));
+    renderLogRow(hasLoggableMinute(segment), segment.round, view.totalRounds);
 
     moveFocusOffDisabledControl();
   }
@@ -390,13 +420,13 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
    * save just happened (`stepperMinute` cleared), never on a plain 250ms
    * render, or taps on - and + would be lost.
    */
-  function renderLogRow(isLoggable: boolean): void {
+  function renderLogRow(isLoggable: boolean, clockMinute: number | undefined, totalMinutes: number): void {
     if (repsAction === undefined) return;
     logRow.hidden = !isLoggable;
-    if (!isLoggable) return;
+    chipStrip.hidden = !isLoggable;
+    if (!isLoggable || clockMinute === undefined) return;
 
-    selectedMinute = state.plan.segments[state.segmentIndex]?.round;
-    if (selectedMinute === undefined) return;
+    selectedMinute = selectedMinuteFor(clockMinute, chipPick);
 
     const minuteState = repsAction.describeMinute(selectedMinute);
     if (stepperMinute !== selectedMinute) {
@@ -414,6 +444,60 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     logRepsButton.disabled = buttonState.disabled;
     fewerRepsButton.disabled = isBlocked || stepperReps <= MIN_STEPPER_REPS;
     moreRepsButton.disabled = isBlocked || stepperReps >= MAX_STEPPER_REPS;
+
+    renderChips(clockMinute, selectedMinute, totalMinutes);
+  }
+
+  /**
+   * Draws the minute chips and the total, but only when something they show
+   * could have changed (see `drawnChipSignature`), not on every 250ms render.
+   */
+  function renderChips(clockMinute: number, selected: number, totalMinutes: number): void {
+    if (repsAction === undefined) return;
+
+    const signature = `${clockMinute}:${selected}:${totalMinutes}:${saveCount}`;
+    if (signature === drawnChipSignature) return;
+    drawnChipSignature = signature;
+
+    // Only a different number of minutes (the plan was rebuilt) needs new buttons.
+    if (chipButtons.length !== totalMinutes) {
+      chipButtons = Array.from({ length: totalMinutes }, (_unused, index) => {
+        const minute = index + 1;
+        const chip = element("button", "timer-chip");
+        chip.type = "button";
+        chip.addEventListener("click", () => handleChipTap(minute));
+        return chip;
+      });
+      chipRow.replaceChildren(...chipButtons);
+    }
+
+    chipButtons.forEach((chip, index) => {
+      const minute = index + 1;
+      const minuteState = repsAction.describeMinute(minute);
+      chip.textContent = minuteChipText(minuteState);
+      chip.className = minuteChipClassName(minuteState, minute === selected, minute === clockMinute);
+      chip.setAttribute("aria-label", minuteChipAccessibleName(minuteState));
+      chip.setAttribute("aria-pressed", String(minute === selected));
+    });
+
+    const loggedTotal = repsAction.loggedTotal();
+    totalText.textContent = `${loggedTotal} total`;
+    totalText.hidden = loggedTotal === 0;
+  }
+
+  /**
+   * A chip was tapped: the log row now applies to that minute (its stepper
+   * starts from the saved reps or the pre-fill) until the next clock minute
+   * starts. Works before Start too, so minutes can be filled in without the clock.
+   */
+  function handleChipTap(minute: number): void {
+    options.onUserTap?.();
+    const clockMinute = state.plan.segments[state.segmentIndex]?.round;
+    if (clockMinute === undefined) return;
+
+    chipPick = { minute, clockMinuteWhenPicked: clockMinute };
+    roundMessage.textContent = "";
+    render();
   }
 
   /** Moves the stepper one rep (within 0..99) for the selected minute and redraws; saves nothing until Log is tapped. */
@@ -441,6 +525,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     const errorMessage = repsAction.saveReps(selectedMinute, stepperReps);
     roundMessage.textContent = errorMessage ?? "";
     stepperMinute = undefined; // re-read from the log on the next render
+    saveCount += 1; // the chips and the total re-read the log
     render();
   }
 

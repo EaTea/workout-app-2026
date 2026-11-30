@@ -74,3 +74,63 @@ export function repsLogButtonState(minute: MinuteRepsState, stepperReps: number)
   }
   return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false };
 }
+
+/**
+ * The few characters a minute chip shows (timerView.ts draws one per minute):
+ * the logged reps, "skip" for a minute skipped on the log screen, and "·" for
+ * a minute with nothing logged yet or one that can't be logged.
+ *
+ *   logged 5 -> "5"     skipped -> "skip"     open / blocked -> "·"
+ */
+export function minuteChipText(minute: MinuteRepsState): string {
+  if (minute.status === "logged") return String(minute.reps ?? 0);
+  if (minute.status === "skipped") return "skip";
+  return "·";
+}
+
+/**
+ * The accessible name of a minute chip, so a screen reader hears more than "5"
+ * or "·": "Minute 3, 5 reps", "Minute 4, not logged", "Minute 5, skipped",
+ * "Minute 9, not available" (a blocked minute, e.g. past the item's sets).
+ */
+export function minuteChipAccessibleName(minute: MinuteRepsState): string {
+  const prefix = `Minute ${minute.round}`;
+  if (minute.status === "logged") return `${prefix}, ${repsPhrase(minute.reps ?? 0)}`;
+  if (minute.status === "skipped") return `${prefix}, skipped`;
+  if (minute.status === "blocked") return `${prefix}, not available`;
+  return `${prefix}, not logged`;
+}
+
+/**
+ * The CSS classes of a minute chip (style.css, `.timer-chip*`): one for the
+ * status, one when it is the minute the log row applies to, and one when it is
+ * the minute the clock is in (shown as an underline, so Ed can see where the
+ * clock is while he is fixing an earlier minute).
+ */
+export function minuteChipClassName(minute: MinuteRepsState, isSelected: boolean, isClockMinute: boolean): string {
+  const classNames = ["timer-chip", `timer-chip-${minute.status}`];
+  if (isSelected) classNames.push("timer-chip-selected");
+  if (isClockMinute) classNames.push("timer-chip-clock");
+  return classNames.join(" ");
+}
+
+/** A minute Ed picked with a chip, and the clock minute it was picked in. */
+export interface ChipPick {
+  minute: number;
+  clockMinuteWhenPicked: number;
+}
+
+/**
+ * Which minute the log row applies to. It follows the clock, except that a
+ * chip Ed picked stays selected until the next clock minute starts (then the
+ * pick is stale and the clock wins again). timerView.ts calls this on every
+ * render with its stored pick.
+ *
+ *   clock 4, no pick            -> 4
+ *   clock 4, picked 3 during 4  -> 3
+ *   clock 5, picked 3 during 4  -> 5   (the pick has expired)
+ */
+export function selectedMinuteFor(clockMinute: number, pick: ChipPick | undefined): number {
+  if (pick !== undefined && pick.clockMinuteWhenPicked === clockMinute) return pick.minute;
+  return clockMinute;
+}

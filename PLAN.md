@@ -3597,7 +3597,7 @@ does not reuse the summary text, so the two land in either order. PR #54
      track reps, and the compact sizes. Unit tests where pure; E2E that
      logs 5, 5, 4 over three minutes and sees "5, 5, 4" in Last time after
      a reload.
-  3. [ ] Minute chips with tap-to-select and the total. E2E that fixes an
+  3. [x] Minute chips with tap-to-select and the total. E2E that fixes an
      earlier minute and fills a skipped one; E2E that the iPhone SE
      viewport needs no scroll.
   4. [ ] README: how to log reps from the EMOM timer. Screenshots in the PR.

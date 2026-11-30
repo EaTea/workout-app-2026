@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import { minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, selectedMinuteFor, skipButtonText } from "./timerText";
+import type { MinuteRepsState } from "./timerSetLogging";
 
 describe("timer overlay text", () => {
   it("names the gear-up phase GEAR UP, and finished is always DONE", () => {
@@ -49,5 +50,49 @@ describe("EMOM reps Log button", () => {
   it("shows the reason and is disabled when the minute is blocked", () => {
     const blocked = { round: 10, status: "blocked", reps: undefined, blockedReason: "No set for this round" } as const;
     expect(repsLogButtonState(blocked, 0)).toEqual({ label: "No set for this round", disabled: true });
+  });
+});
+
+describe("minute chips", () => {
+  const logged: MinuteRepsState = { round: 3, status: "logged", reps: 5 };
+  const open: MinuteRepsState = { round: 4, status: "open", reps: 5 };
+  const skipped: MinuteRepsState = { round: 5, status: "skipped", reps: 5 };
+  const blocked: MinuteRepsState = { round: 9, status: "blocked", reps: 5, blockedReason: "Only 6 sets" };
+
+  it("shows reps, a dot for open or blocked, and skip for a skipped minute", () => {
+    expect(minuteChipText(logged)).toBe("5");
+    expect(minuteChipText({ round: 1, status: "logged", reps: 0 })).toBe("0");
+    expect(minuteChipText(open)).toBe("·");
+    expect(minuteChipText(blocked)).toBe("·");
+    expect(minuteChipText(skipped)).toBe("skip");
+  });
+
+  it("names each chip by minute and state", () => {
+    expect(minuteChipAccessibleName(logged)).toBe("Minute 3, 5 reps");
+    expect(minuteChipAccessibleName({ round: 2, status: "logged", reps: 1 })).toBe("Minute 2, 1 rep");
+    expect(minuteChipAccessibleName(open)).toBe("Minute 4, not logged");
+    expect(minuteChipAccessibleName(skipped)).toBe("Minute 5, skipped");
+    expect(minuteChipAccessibleName(blocked)).toBe("Minute 9, not available");
+  });
+
+  it("adds selected and clock-minute classes only when they apply", () => {
+    expect(minuteChipClassName(open, false, false)).toBe("timer-chip timer-chip-open");
+    expect(minuteChipClassName(skipped, true, false)).toBe("timer-chip timer-chip-skipped timer-chip-selected");
+    expect(minuteChipClassName(logged, false, true)).toBe("timer-chip timer-chip-logged timer-chip-clock");
+    expect(minuteChipClassName(blocked, true, true)).toBe("timer-chip timer-chip-blocked timer-chip-selected timer-chip-clock");
+  });
+});
+
+describe("selectedMinuteFor", () => {
+  it("follows the clock when nothing was picked", () => {
+    expect(selectedMinuteFor(4, undefined)).toBe(4);
+  });
+
+  it("keeps a pick made during the current clock minute", () => {
+    expect(selectedMinuteFor(4, { minute: 3, clockMinuteWhenPicked: 4 })).toBe(3);
+  });
+
+  it("goes back to the clock once the next clock minute starts", () => {
+    expect(selectedMinuteFor(5, { minute: 3, clockMinuteWhenPicked: 4 })).toBe(5);
   });
 });
