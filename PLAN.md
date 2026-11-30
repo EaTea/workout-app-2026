@@ -3499,6 +3499,123 @@ start date by hand.
 Resolved (23 Nov): the levels stay coupled to the program, on each
 exercise, with the area facts in one code table (Ed: "let's couple them").
 
+### Plan: log real reps per minute on the EMOM timer *(design)*
+
+Ed's ask (30 Nov): "Making logging in the EMOM timer only logging one number
+seems a bit inefficient. I also think we can make it a little smaller and
+allow for input of different EMOM numbers."
+
+**What the timer does today.** The EMOM timer (PR 33) has one "Log set N"
+button between Pause and Skip. A tap saves the current minute with the
+pre-filled reps (rule 8: an earlier minute this session, else the plan,
+else last time). There is no way to say how many reps were actually done:
+the only number the timer can save is the pre-fill, so a minute where Ed
+did 4 instead of 5 has to be fixed later on the log screen. A minute he
+forgot to log can only be filled from the log screen too. The ring (300px)
+and the clock (128px) fill the screen, which leaves no room for anything
+else.
+
+**How I read the ask** (the reading I'm building on; Ed can redirect):
+
+1. *"Only logging one number"*: the timer always saves the same number.
+   Ed wants to enter the reps he really did, minute by minute, without
+   leaving the timer.
+2. *"A little smaller"*: shrink the ring and the clock so a compact rep
+   entry fits on the same screen, still readable from a bar.
+3. *"Different EMOM numbers"*: a different rep count for each minute (for
+   example 5, 5, 5, 4, 4), which the total in PR 38 then sums.
+   *Alternative reading:* changing the number of minutes before Start. That
+   is a small add-on (milestone B below) and is only built if Ed picks it.
+
+**How it should behave.**
+
+```
+ ┌───────────────────────────────┐
+ │ ✕ Close     PULL-UPS EMOM · 9 │
+ │          ( 4/9 )   0:38       │  ring ~180px, clock beside or under it
+ │        Target 5 reps          │
+ │  ┌──────────────────────────┐ │
+ │  │ Minute 4   [−]  5  [+]   │ │  rep stepper, pre-filled (rule 8)
+ │  │          [ Log 5 reps ]  │ │  saves minute 4 with 5 reps
+ │  └──────────────────────────┘ │
+ │  5  5  5  ·  ·  ·  ·  ·  ·    │  one chip per minute; tap one to pick it
+ │  15 total                     │
+ │  [ ❚❚ Pause ]      [ Skip › ] │
+ └───────────────────────────────┘
+```
+
+- *Rep stepper.* For an EMOM that tracks reps, the "Log set N" button
+  becomes a small row: the minute it applies to, a − / + stepper starting
+  at the pre-fill, and a Log button that saves that number. The next
+  minute's pre-fill is the number just logged (rule 8 already does this),
+  so a steady EMOM is still one tap a minute.
+- *Fixing a logged minute.* When the selected minute is already logged,
+  the stepper shows the saved reps and the button reads "Update". It saves
+  through `editSet`, the same path the log screen uses.
+- *Minute chips.* One chip per minute shows its logged reps, "·" when not
+  logged yet, and "Skipped" styling for a skipped minute. Tapping a chip
+  selects that minute for the stepper, so a missed or wrong minute can be
+  fixed without leaving the timer. When the clock moves to a new minute,
+  the selection follows it, unless Ed picked a chip during the current
+  minute. The running total ("15 total") sits under the chips.
+- *Smaller.* The ring drops to about 180px (60vw on narrow phones) with the
+  round number inside, the clock to about 88px. Pause and Skip stay large
+  (min 56px tall); the stepper's buttons stay at least 48px. Everything
+  fits an iPhone SE screen (375 × 667) without scrolling; an E2E check
+  confirms it.
+- *Unchanged.* The timer keeps running while Ed logs. The heavy bag and
+  wall sit timers keep their single "Log set N" button, because they don't
+  record reps. A future preview, a minute past the item's sets and a target
+  that needs a max still block logging, with the same messages.
+
+**Code.**
+
+- `ui/timerSetLogging.ts`: the round action gains a reps-aware form for
+  EMOMs: `describe(round)` also returns the pre-fill or saved reps and
+  whether the minute is logged or skipped; `onTap(round, reps)` saves or
+  edits with the given reps. The heavy bag and wall sit keep today's
+  shape. Pure, with unit tests against a fake source.
+- `ui/timerView.ts`: a rep stepper row and a chip strip, drawn only when the
+  round action is reps-aware. Its state (selected minute, stepper value)
+  is local to the overlay, so a re-render of Today can't reset it.
+- `src/style.css`: compact sizes for the minute-style timer.
+- No change to the log format, wire types or storage: a set from the timer
+  is the same `LoggedSet` the log screen saves.
+
+**Conflicts with open work.** PR #63 (total reps) touches only
+`ui/format.ts` and History. The chip total here counts in the timer and
+does not reuse the summary text, so the two land in either order. PR #54
+(full screen) touches `style.css` elsewhere, so at most a trivial merge.
+
+**Milestones.**
+
+- **PR 39 — this plan** *(design)*
+- **PR 40 — Reps per minute on a smaller EMOM timer** *(behavior change)*
+  1. [ ] Reps-aware round action: describe with reps, log with given reps,
+     update a logged minute. Unit tests.
+  2. [ ] Rep stepper row on the timer, replacing "Log set N" for EMOMs that
+     track reps, and the compact sizes. Unit tests where pure; E2E that
+     logs 5, 5, 4 over three minutes and sees "5, 5, 4" in Last time after
+     a reload.
+  3. [ ] Minute chips with tap-to-select and the total. E2E that fixes an
+     earlier minute and fills a skipped one; E2E that the iPhone SE
+     viewport needs no scroll.
+  4. [ ] README: how to log reps from the EMOM timer. Screenshots in the PR.
+  - **Merge point:** Ed can log the reps he really did each minute, and fix
+    any minute, from a timer that fits the screen.
+- **Milestone B (only if Ed wants it) — Change the minutes before Start**
+  *(behavior change)*. A "minutes" stepper on the EMOM timer's setup row,
+  like the heavy bag's rounds. Minutes past the item's sets would still say
+  "No set for this round", unless Ed wants extra minutes saved as extra
+  sets.
+
+**Open questions for Ed** (with the answer I'm assuming):
+
+1. **"Different EMOM numbers"** means different reps per minute. *Assumed:
+   yes; changing the minutes is milestone B, only on request.*
+2. **Log button per minute.** *Assumed: yes, one tap a minute stays the
+   norm, rather than logging all minutes at the end.*
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
