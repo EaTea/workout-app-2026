@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, selectedMinuteFor, skipButtonText } from "./timerText";
+import { minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, logRowMinuteFor, skipButtonText } from "./timerText";
 import type { MinuteRepsState } from "./timerSetLogging";
 
 describe("timer overlay text", () => {
@@ -83,16 +83,17 @@ describe("minute chips", () => {
   });
 });
 
-describe("selectedMinuteFor", () => {
-  it("follows the clock when nothing was picked", () => {
-    expect(selectedMinuteFor(4, undefined)).toBe(4);
+describe("logRowMinuteFor", () => {
+  it("follows the clock when there is no hold", () => {
+    expect(logRowMinuteFor(4, undefined)).toBe(4);
   });
 
-  it("keeps a pick made during the current clock minute", () => {
-    expect(selectedMinuteFor(4, { minute: 3, clockMinuteWhenPicked: 4 })).toBe(3);
+  it("stays on a minute held by a chip tap", () => {
+    expect(logRowMinuteFor(4, { minute: 3, reason: "chip" })).toBe(3);
   });
 
-  it("goes back to the clock once the next clock minute starts", () => {
-    expect(selectedMinuteFor(5, { minute: 3, clockMinuteWhenPicked: 4 })).toBe(5);
+  it("keeps a held minute after the clock has moved on, so an unsaved edit survives the beep", () => {
+    expect(logRowMinuteFor(5, { minute: 4, reason: "edit" })).toBe(4);
+    expect(logRowMinuteFor(9, { minute: 3, reason: "chip" })).toBe(3);
   });
 });

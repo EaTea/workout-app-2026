@@ -7,8 +7,8 @@ import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
 import {
-  minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
-  selectedMinuteFor, skipButtonAccessibleName, skipButtonText, type ChipPick,
+  logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
+  skipButtonAccessibleName, skipButtonText, type MinuteHold,
 } from "./timerText";
 import type { TimerRepsAction } from "./timerSetLogging";
 
@@ -250,13 +250,18 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   let drawnChipSignature = "";
   /** Bumped after every save so the chips and total are redrawn even though the minute did not change. */
   let saveCount = 0;
-  /** The chip Ed last tapped and the clock minute it was tapped in; see `selectedMinuteFor`. */
-  let chipPick: ChipPick | undefined;
-
   /**
-   * The minute the log row applies to: the clock's minute, unless Ed picked
-   * another with a chip during this clock minute (see `selectedMinuteFor`).
+   * The minute the log row is held on, if any (see `logRowMinuteFor`). Set by
+   * a chip tap or by an unsaved stepper edit; released by a successful save of
+   * that minute, by tapping the clock minute's chip, or by Start.
+   *
+   *   no hold --chip tap / unsaved stepper edit--> hold(minute)
+   *   hold(minute) --save ok / clock chip / Start--> no hold (row follows the clock)
+   *   hold(a) --tap chip b--> hold(b)
    */
+  let minuteHold: MinuteHold | undefined;
+
+  /** The minute the log row applies to: the held minute, else the clock's (see `logRowMinuteFor`). */
   let selectedMinute: number | undefined;
   /** The minute `stepperReps` was last set for; when `selectedMinute` differs, the stepper starts over from the pre-fill. */
   let stepperMinute: number | undefined;
@@ -426,7 +431,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     chipStrip.hidden = !isLoggable;
     if (!isLoggable || clockMinute === undefined) return;
 
-    selectedMinute = selectedMinuteFor(clockMinute, chipPick);
+    selectedMinute = logRowMinuteFor(clockMinute, minuteHold);
 
     const minuteState = repsAction.describeMinute(selectedMinute);
     if (stepperMinute !== selectedMinute) {
@@ -487,23 +492,37 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   /**
    * A chip was tapped: the log row now applies to that minute (its stepper
-   * starts from the saved reps or the pre-fill) until the next clock minute
-   * starts. Works before Start too, so minutes can be filled in without the clock.
+   * starts from the saved reps or the pre-fill) and is held there until that
+   * minute is saved or another chip is tapped. Tapping the chip of the clock's
+   * current minute releases the hold instead, so the row follows the clock.
+   * Works before Start too, so minutes can be filled in without the clock.
    */
   function handleChipTap(minute: number): void {
     options.onUserTap?.();
     const clockMinute = state.plan.segments[state.segmentIndex]?.round;
     if (clockMinute === undefined) return;
 
-    chipPick = { minute, clockMinuteWhenPicked: clockMinute };
+    minuteHold = minute === clockMinute ? undefined : { minute, reason: "chip" };
     roundMessage.textContent = "";
     render();
   }
 
-  /** Moves the stepper one rep (within 0..99) for the selected minute and redraws; saves nothing until Log is tapped. */
+  /**
+   * Moves the stepper one rep (within 0..99) for the selected minute and
+   * redraws; saves nothing until Log is tapped. A value that differs from the
+   * minute's saved or pre-fill reps is an unsaved edit, so the row is held on
+   * that minute (the beep must not throw it away); stepping back to the saved
+   * value drops a hold that only the edit created.
+   */
   function handleRepsStep(direction: 1 | -1): void {
     options.onUserTap?.();
     stepperReps = Math.min(MAX_STEPPER_REPS, Math.max(MIN_STEPPER_REPS, stepperReps + direction));
+
+    if (repsAction !== undefined && selectedMinute !== undefined) {
+      const isEdited = stepperReps !== (repsAction.describeMinute(selectedMinute).reps ?? 0);
+      if (isEdited && minuteHold === undefined) minuteHold = { minute: selectedMinute, reason: "edit" };
+      if (!isEdited && minuteHold?.reason === "edit") minuteHold = undefined;
+    }
     render();
   }
 
@@ -511,8 +530,8 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
    * Log / Update tapped: saves the stepper's reps for the selected minute (an
    * edit when the minute is already logged). Tapping "Logged ✓" with an
    * unchanged value saves nothing. A save error shows in the status line.
-   * After a save the stepper starts over from what describeMinute reports, so
-   * it shows the saved value.
+   * After a successful save the hold is released and the stepper starts over
+   * from what describeMinute reports for the (clock) minute.
    */
   function handleLogRepsTap(): void {
     options.onUserTap?.();
@@ -524,7 +543,11 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
     const errorMessage = repsAction.saveReps(selectedMinute, stepperReps);
     roundMessage.textContent = errorMessage ?? "";
-    stepperMinute = undefined; // re-read from the log on the next render
+    // A saved minute is done: the row goes back to the clock minute (a failed save keeps the hold and the value).
+    if (errorMessage === null) {
+      minuteHold = undefined;
+      stepperMinute = undefined;
+    }
     saveCount += 1; // the chips and the total re-read the log
     render();
   }
@@ -556,6 +579,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   function handleToggle(): void {
     const now = Date.now();
     if (state.status === "ready") {
+      // A chip picked before Start must not carry into minute 1.
+      minuteHold = undefined;
+      stepperMinute = undefined;
       applyUpdate(startTimer(state, now));
       options.onStart?.();
       scheduleCues();

@@ -114,23 +114,30 @@ export function minuteChipClassName(minute: MinuteRepsState, isSelected: boolean
   return classNames.join(" ");
 }
 
-/** A minute Ed picked with a chip, and the clock minute it was picked in. */
-export interface ChipPick {
+/** Why the log row is held on a minute instead of following the clock. */
+export type MinuteHoldReason = "chip" | "edit";
+
+/**
+ * A minute the log row is held on, so the clock's beep cannot move it away.
+ * Created by a chip tap ("chip") or by a stepper change that leaves an unsaved
+ * value for the minute being edited ("edit"). timerView.ts owns it.
+ */
+export interface MinuteHold {
   minute: number;
-  clockMinuteWhenPicked: number;
+  reason: MinuteHoldReason;
 }
 
 /**
- * Which minute the log row applies to. It follows the clock, except that a
- * chip Ed picked stays selected until the next clock minute starts (then the
- * pick is stale and the clock wins again). timerView.ts calls this on every
- * render with its stored pick.
+ * Which minute the log row applies to: the clock's minute, except while a
+ * hold exists (then the held minute). timerView.ts calls this on every render
+ * with its stored hold and releases the hold itself when a save of the held
+ * minute succeeds, another chip replaces it, or the clock minute's own chip is
+ * tapped, so after fixing a missed minute the row is back on the clock.
  *
- *   clock 4, no pick            -> 4
- *   clock 4, picked 3 during 4  -> 3
- *   clock 5, picked 3 during 4  -> 5   (the pick has expired)
+ *   clock 4, no hold              -> 4
+ *   clock 4, held on 3 (chip)     -> 3
+ *   clock 5, held on 4 (edit)     -> 4   (the beep does not throw the edit away)
  */
-export function selectedMinuteFor(clockMinute: number, pick: ChipPick | undefined): number {
-  if (pick !== undefined && pick.clockMinuteWhenPicked === clockMinute) return pick.minute;
-  return clockMinute;
+export function logRowMinuteFor(clockMinute: number, hold: MinuteHold | undefined): number {
+  return hold === undefined ? clockMinute : hold.minute;
 }

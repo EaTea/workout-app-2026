@@ -3601,6 +3601,25 @@ does not reuse the summary text, so the two land in either order. PR #54
      earlier minute and fills a skipped one; E2E that the iPhone SE
      viewport needs no scroll.
   4. [x] README: how to log reps from the EMOM timer. Screenshots in the PR.
+  5. [x] Challenger review fixes (each its own commit):
+     - *Selection rule changed* from "follow the clock unless a chip was
+       picked this minute" to "follow the clock unless something holds
+       a minute". A chip tap, or a stepper change not yet saved, holds
+       that minute through the beep, until it is saved or another chip
+       is tapped; after the save the row goes back to the clock minute.
+       The old rule left the row on a fixed minute after fixing it (the
+       next Log tap saved nothing) and dropped a late edit at the beep.
+       A pick made before Start is cleared on Start. *For Ed to confirm.*
+     - A gap between Log and Pause, and a grey "Logged ✓" button, so a
+       mis-tap can't pause or close the timer.
+     - Chips always fit one row, and short screens (320 × 568) fit
+       without scrolling (E2E).
+     - A logged set with no reps shows "—"; texts are only rewritten when
+       they change, so screen readers don't repeat them.
+  - *Drift from the plan above:* the chips sit above the log row, the ring
+    is 55vw on narrow phones, and the E2E checks saved reps in storage
+    rather than the "Last time" text. Future minutes can be picked and
+    logged, as on the log screen.
   - **Merge point:** Ed can log the reps he really did each minute, and fix
     any minute, from a timer that fits the screen.
 - **Milestone B (only if Ed wants it) — Change the minutes before Start**

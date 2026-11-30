@@ -619,7 +619,7 @@ function minuteChip(overlay: Locator, minute: number): Locator {
   return overlay.getByRole("button", { name: new RegExp(`^Minute ${minute}, `) });
 }
 
-test("minute chips: fill a forgotten minute from the timer, and the selection returns to the clock minute", async ({ page }) => {
+test("minute chips: fill a forgotten minute from the timer, then the row goes straight back to the clock minute", async ({ page }) => {
   const overlay = await startPullUpEmom(page);
   const prefill = Number(await overlay.locator(".timer-log-value").textContent());
   await expect(overlay.getByText("total")).toBeHidden();
@@ -635,7 +635,7 @@ test("minute chips: fill a forgotten minute from the timer, and the selection re
   await expect(minuteChip(overlay, 3)).toHaveAccessibleName("Minute 3, not logged");
   await expect(minuteChip(overlay, 4)).toHaveAttribute("aria-pressed", "true");
 
-  // Tap minute 3, change the number, log it. The log row says Minute 3 and stays there while the clock is in minute 4.
+  // Tap minute 3, change the number, log it. The log row says Minute 3 and is held there across the clock's redraws (the pick is unsaved).
   await minuteChip(overlay, 3).click();
   await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
   await expect(minuteChip(overlay, 3)).toHaveAttribute("aria-pressed", "true");
@@ -646,18 +646,78 @@ test("minute chips: fill a forgotten minute from the timer, and the selection re
 
   await expect(minuteChip(overlay, 3)).toHaveAccessibleName(`Minute 3, ${prefill - 1} reps`);
   await expect(minuteChip(overlay, 3)).toHaveText(String(prefill - 1));
-  await expect(minuteChip(overlay, 4)).toHaveAccessibleName("Minute 4, not logged");
-  await expect(minuteChip(overlay, 4)).toHaveText("·");
   await expect(overlay.getByText(`${prefill * 3 - 1} total`)).toBeVisible();
 
-  // Minute 5 starts: the log row follows the clock again.
+  // The save released the hold: the row is back on minute 4, and the next Log tap logs minute 4.
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 4");
+  await expect(minuteChip(overlay, 4)).toHaveAttribute("aria-pressed", "true");
+  await expect(minuteChip(overlay, 4)).toHaveAccessibleName("Minute 4, not logged");
+  const minuteFourReps = Number(await overlay.locator(".timer-log-value").textContent());
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(minuteChip(overlay, 4)).toHaveAccessibleName(`Minute 4, ${minuteFourReps} reps`);
+
+  // Minute 5 starts: the row follows the clock.
   await page.clock.runFor(60_000);
   await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 5");
   await expect(minuteChip(overlay, 5)).toHaveAttribute("aria-pressed", "true");
   await expect(minuteChip(overlay, 3)).toHaveAttribute("aria-pressed", "false");
 
   await overlay.getByRole("button", { name: /Close/ }).click();
-  expect(await savedPullUpReps(page)).toEqual([prefill, prefill, prefill - 1]);
+  expect(await savedPullUpReps(page)).toEqual([prefill, prefill, prefill - 1, minuteFourReps]);
+});
+
+test("minute chips: an unsaved chip pick stays held when the next minute starts, until it is saved", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  await page.clock.runFor(1_000);
+
+  await minuteChip(overlay, 3).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+
+  // Minute 2 starts: the hold keeps the row on minute 3.
+  await page.clock.runFor(60_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+
+  // Tapping the chip of the clock's minute releases the hold.
+  await minuteChip(overlay, 2).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 2");
+  await expect(minuteChip(overlay, 2)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("minute chips: an unsaved stepper edit survives the minute change, and saving puts the row on the clock minute", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const value = overlay.locator(".timer-log-value");
+  const prefill = Number(await value.textContent());
+
+  // 3 seconds left in minute 1: edit the number twice, then let the beep pass.
+  await page.clock.runFor(57_000);
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await page.clock.runFor(5_000);
+
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+  await expect(value).toHaveText(String(prefill + 2));
+
+  await overlay.getByRole("button", { name: `Log ${prefill + 2} reps` }).click();
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName(`Minute 1, ${prefill + 2} reps`);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 2");
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  expect(await savedPullUpReps(page)).toEqual([prefill + 2]);
+});
+
+test("minute chips: a chip picked before Start does not carry into minute 1", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+
+  await minuteChip(overlay, 5).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 5");
+
+  await overlay.getByRole("button", { name: "Start" }).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+  await expect(minuteChip(overlay, 1)).toHaveAttribute("aria-pressed", "true");
+  await page.clock.runFor(1_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
 });
 
 test("minute chips: tapping a logged earlier minute and tapping Update fixes it, and the total follows", async ({ page }) => {
