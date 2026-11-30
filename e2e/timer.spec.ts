@@ -808,6 +808,56 @@ test.describe("on an iPhone SE sized screen", () => {
   });
 });
 
+test.describe("on a 320 x 568 screen (iPhone SE, first generation)", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  /** Asserts the overlay does not scroll and every named control and all nine chips lie inside the viewport. */
+  async function expectEmomFits(overlay: Locator, controlNames: RegExp[]): Promise<void> {
+    const overflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
+
+    const boxes = [];
+    const chips = overlay.locator(".timer-chip");
+    expect(await chips.count()).toBe(9);
+    for (const chip of await chips.all()) boxes.push(await chip.boundingBox());
+    for (const name of controlNames) boxes.push(await overlay.getByRole("button", { name }).boundingBox());
+
+    for (const box of boxes) {
+      expect(box, "control is drawn").not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(568);
+    }
+
+    // All nine chips on one row, and tall enough to tap.
+    const chipBoxes = boxes.slice(0, 9);
+    expect(new Set(chipBoxes.map((box) => Math.round(box!.y))).size).toBe(1);
+    for (const box of chipBoxes) expect(box!.height).toBeGreaterThanOrEqual(36);
+  }
+
+  test("the 9-minute EMOM fits without scrolling when ready, running and finished", async ({ page }) => {
+    await openToday(page);
+    await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+    const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+    await expect(overlay).toBeVisible();
+    await expectEmomFits(overlay, [/^Start$/, /Skip/, /^Log \d+ reps?$/, /Close/]);
+
+    await overlay.getByRole("button", { name: "Start" }).click();
+    await page.clock.runFor(1_000);
+    await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+    await expect(overlay.locator(".timer-chips-total")).toBeVisible();
+    await expectEmomFits(overlay, [/Pause/, /Skip/, /^Logged ✓ \d+ reps?$/, /Close/]);
+
+    await page.clock.runFor(9 * 60_000);
+    await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+    const finishedOverflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(finishedOverflow.scroll).toBeLessThanOrEqual(finishedOverflow.client);
+    const doneBox = await overlay.getByRole("button", { name: "Done" }).boundingBox();
+    expect(doneBox!.y + doneBox!.height).toBeLessThanOrEqual(568);
+  });
+});
+
 test("after a set, Today scrolls to the next unfinished exercise, not the top", async ({ page }) => {
   await openToday(page);
 

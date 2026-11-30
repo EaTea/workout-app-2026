@@ -900,10 +900,31 @@ body {
 }
 
 /*
+ * Short screens (iPhone SE 1st gen, 320 x 568): a smaller ring and clock so
+ * the ring, chips, log row and controls still fit without scrolling.
+ */
+@media (max-height: 600px) {
+  .timer-view-reps[data-phase="minute"] .timer-ring {
+    width: min(140px, 45vw);
+  }
+
+  .timer-view-reps[data-phase="minute"] .timer-ring-number {
+    font-size: 48px;
+  }
+
+  .timer-view-reps[data-phase="minute"] .timer-ring-total {
+    font-size: 22px;
+  }
+
+  .timer-view-reps[data-phase="minute"] .timer-digits {
+    font-size: min(64px, 20vw);
+  }
+}
+
+/*
  * Minute chips (timerView.ts): one small button per minute above the log row,
- * with the running total underneath. Nine chips share one row on a 375px
- * screen (each shrinks to at least 32px wide, 36px tall) and wrap to a second
- * row when they cannot.
+ * with the running total underneath. The chips share the row equally and
+ * never wrap (36px tall, about 27px wide on a 320px screen).
  *
  *   [5] [5] [4] [·] [skip] [·] [·] [·] [·]
  *                14 total
@@ -920,15 +941,15 @@ body {
 
 .timer-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
 }
 
+/* Equal-width chips that shrink with the screen, so all nine always share one row (even at 320px). */
 .timer-chip {
-  flex: 1 1 32px;
-  min-width: 32px;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 36px;
-  padding: 0 2px;
+  padding: 0 1px;
   border: 1px solid var(--border, #444);
   border-radius: 8px;
   background: transparent;
