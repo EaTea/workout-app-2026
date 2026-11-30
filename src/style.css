@@ -986,6 +986,8 @@ body {
   width: 100%;
   max-width: 640px;
   margin-top: 8px;
+  /* A gap above Pause / Start / Done, so a tap on Log that lands low cannot hit them. */
+  margin-bottom: 12px;
 }
 
 .timer-log-row[hidden] {
@@ -1013,6 +1015,11 @@ body {
   flex: 1 0 100%;
   min-height: 52px;
   background: var(--accent);
+}
+
+/* "Logged ✓ N reps": tapping does nothing, so it looks like the quiet timer buttons, not the blue primary action. */
+.timer-log-button.timer-log-button-logged {
+  background: var(--timer-button);
 }
 
 /* The ring jumps in whole steps with reduced motion (see timerView.ts); no CSS transitions are used otherwise. */

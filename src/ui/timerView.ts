@@ -447,6 +447,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     logRepsButton.textContent = buttonState.label;
     // A logged-and-equal minute stays enabled (focus stays put); tapping it saves nothing.
     logRepsButton.disabled = buttonState.disabled;
+    logRepsButton.classList.toggle("timer-log-button-logged", buttonState.isAlreadyLogged);
     fewerRepsButton.disabled = isBlocked || stepperReps <= MIN_STEPPER_REPS;
     moreRepsButton.disabled = isBlocked || stepperReps >= MAX_STEPPER_REPS;
 

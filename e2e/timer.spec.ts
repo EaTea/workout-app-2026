@@ -797,6 +797,12 @@ test.describe("on an iPhone SE sized screen", () => {
       expect(box!.y + box!.height).toBeLessThanOrEqual(viewportHeight);
     }
 
+    // A gap between Log and Pause, so a low tap on Log cannot hit Pause; the saved state is the quiet grey, not the primary blue.
+    const logBox = await overlay.getByRole("button", { name: /^Logged ✓ \d+ reps?$/ }).boundingBox();
+    const pauseBox = await overlay.getByRole("button", { name: /Pause/ }).boundingBox();
+    expect(pauseBox!.y - (logBox!.y + logBox!.height)).toBeGreaterThanOrEqual(8);
+    await expect(overlay.locator(".timer-log-button")).toHaveClass(/timer-log-button-logged/);
+
     const overflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
     expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
   });

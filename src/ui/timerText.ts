@@ -59,20 +59,26 @@ function repsPhrase(reps: number): string {
  * every render). Blocked minutes show why and are disabled; a logged minute
  * reads "Logged ✓ 5 reps" when the stepper matches the saved value (enabled,
  * so focus stays, but tapping saves nothing) and "Update to 4 reps" when not.
+ * `isAlreadyLogged` marks the "Logged ✓" state so timerView.ts can give it the
+ * quiet secondary look (a tap there does nothing, so it must not look like the
+ * primary action).
  *
  *   open / skipped        -> Log 5 reps
  *   logged, same          -> Logged ✓ 5 reps
  *   logged, stepper moved -> Update to 4 reps
  *   blocked               -> <reason>, disabled
  */
-export function repsLogButtonState(minute: MinuteRepsState, stepperReps: number): { label: string; disabled: boolean } {
-  if (minute.status === "blocked") return { label: minute.blockedReason ?? "Can't log here", disabled: true };
+export function repsLogButtonState(
+  minute: MinuteRepsState,
+  stepperReps: number,
+): { label: string; disabled: boolean; isAlreadyLogged: boolean } {
+  if (minute.status === "blocked") return { label: minute.blockedReason ?? "Can't log here", disabled: true, isAlreadyLogged: false };
   if (minute.status === "logged") {
     return minute.reps === stepperReps
-      ? { label: `Logged ✓ ${repsPhrase(stepperReps)}`, disabled: false }
-      : { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false };
+      ? { label: `Logged ✓ ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: true }
+      : { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
   }
-  return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false };
+  return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
 }
 
 /**
