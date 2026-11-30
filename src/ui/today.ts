@@ -43,7 +43,7 @@ import { createRestMemory, restMemoryKey } from "./restMemory";
 import { currentRestSeconds, openRestTimer } from "./restTimer";
 import { openTimer, type TimerRoundAction } from "./timerView";
 import { todayRowKey } from "./returnScroll";
-import { buildRoundAction, type RowTimerLogging, type TimerSetLoggingSource } from "./timerSetLogging";
+import { buildRepsAction, buildRoundAction, type RowTimerLogging, type TimerRepsAction, type TimerSetLoggingSource } from "./timerSetLogging";
 import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatItemDetails, formatItemDose, formatSessionKicker, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
 
 /**
@@ -895,12 +895,14 @@ function renderStartEmomButton(
 
   button.addEventListener("click", () => {
     const cues = createCuePlayer();
-    const logging = timerSetLoggingFor(rowTimerLogging, item, block, date, blockPosition, dayNumber, label);
+    const logging = timerSetLoggingFor(rowTimerLogging, item, block, date, blockPosition, dayNumber, label, true);
 
     openTimer(buildEmomPlan(item), {
       dialogName: `${itemDisplayName(item)} EMOM timer`,
       // "Log set N" on the timer saves the same set the log screen would for that minute.
+      // An EMOM that tracks reps gets the rep stepper row instead (it wins over roundAction in the timer).
       roundAction: logging.roundAction,
+      repsAction: logging.repsAction,
       onClose: logging.onClose,
       onUserTap: () => cues.prime(),
       onEvents: (events) => cues.handleEvents(events),
@@ -916,6 +918,8 @@ function renderStartEmomButton(
  * for the heavy bag and wall sit): the round action, and what happens when the
  * timer closes. Built on each open, so "a set was logged from this timer" is
  * per opening. Returns no round action when Today has no logging source (tests).
+ * `wantsReps` (EMOM only) asks for the reps-aware action; when the item tracks
+ * reps it comes back as `repsAction` and no `roundAction` is built.
  *
  *   timer "Log set N" ──▶ roundAction.onTap ──▶ loggedFromTimer = true
  *   timer closes ──▶ onClose: if logged, redraw Today and focus the opener again
@@ -928,9 +932,10 @@ function timerSetLoggingFor(
   blockPosition: number,
   dayNumber: number,
   openerLabel: string,
-): { roundAction: TimerRoundAction | undefined; onClose: () => void } {
+  wantsReps = false,
+): { roundAction: TimerRoundAction | undefined; repsAction: TimerRepsAction | undefined; onClose: () => void } {
   let loggedFromTimer = false;
-  const action = rowTimerLogging === undefined ? undefined : buildRoundAction({
+  const roundInput = rowTimerLogging === undefined ? undefined : {
     program: rowTimerLogging.program,
     item,
     block,
@@ -940,9 +945,23 @@ function timerSetLoggingFor(
     isCombined: rowTimerLogging.isCombined,
     sessionContext: { programWeek: rowTimerLogging.programWeek, day: rowTimerLogging.hostDay ?? dayNumber },
     source: rowTimerLogging.source,
-  });
+  };
+  // Only EMOMs ask for the reps-aware form; buildRepsAction itself declines items that don't track reps.
+  const repsAction = wantsReps && roundInput !== undefined ? buildRepsAction(roundInput) : undefined;
+  // With a reps action the timer ignores the single round button, so none is built then.
+  const action = roundInput === undefined || repsAction !== undefined ? undefined : buildRoundAction(roundInput);
 
   return {
+    repsAction: repsAction === undefined ? undefined : {
+      describeMinute: (round) => repsAction.describeMinute(round),
+      saveReps: (round, reps) => {
+        // As with the round button: a failed save still changed the log in memory, so Today redraws on close.
+        const errorMessage = repsAction.saveReps(round, reps);
+        loggedFromTimer = true;
+        return errorMessage;
+      },
+      loggedTotal: () => repsAction.loggedTotal(),
+    },
     roundAction: action === undefined ? undefined : {
       describe: (round) => action.describe(round),
       onTap: (round) => {

@@ -857,6 +857,87 @@ body {
   font-size: 24px;
 }
 
+/*
+ * EMOM timer that logs reps (class timer-view-reps, timerView.ts): a compact
+ * layout so the ring, clock, target, log row and controls all fit an iPhone SE
+ * (375 x 667) without scrolling. Scoped to the minute phase so the heavy bag,
+ * wall sit and rest timers keep their large sizes.
+ *
+ *   top bar            ~56px
+ *   ring               180px   (number 64px inside)
+ *   clock              88px
+ *   target label       ~24px
+ *   log row            ~110px  (minute + stepper, then Log button)
+ *   Pause / Skip       56px
+ */
+.timer-view-reps[data-phase="minute"] .timer-body {
+  justify-content: flex-start;
+}
+
+.timer-view-reps[data-phase="minute"] .timer-ring {
+  width: min(180px, 55vw);
+  margin: 4px 0;
+}
+
+.timer-view-reps[data-phase="minute"] .timer-ring-caption {
+  font-size: 16px;
+}
+
+.timer-view-reps[data-phase="minute"] .timer-ring-number {
+  font-size: 64px;
+}
+
+.timer-view-reps[data-phase="minute"] .timer-ring-total {
+  font-size: 28px;
+}
+
+.timer-view-reps[data-phase="minute"] .timer-digits {
+  font-size: min(88px, 22vw);
+}
+
+.timer-view-reps[data-phase="minute"] .timer-button {
+  min-height: 56px;
+}
+
+/* The log row: "Minute N" and the stepper side by side, the Log button full width underneath. */
+.timer-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+  max-width: 640px;
+  margin-top: 8px;
+}
+
+.timer-log-row[hidden] {
+  display: none;
+}
+
+.timer-log-minute {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.timer-log-stepper {
+  gap: 10px;
+}
+
+.timer-log-value {
+  min-width: 48px;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.timer-log-button {
+  flex: 1 0 100%;
+  min-height: 52px;
+  background: var(--accent);
+}
+
 /* The ring jumps in whole steps with reduced motion (see timerView.ts); no CSS transitions are used otherwise. */
 
 /* Secondary button beside an EMOM row: starts the timer without opening the details sheet. */

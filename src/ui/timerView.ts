@@ -6,7 +6,8 @@ import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
-import { phaseWordFor, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import { phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import type { TimerRepsAction } from "./timerSetLogging";
 
 /**
  * Full-screen timer overlay shared by the EMOM, interval and rest timers.
@@ -88,6 +89,14 @@ export interface TimerViewOptions {
   roundAction?: TimerRoundAction;
 
   /**
+   * Reps-aware logging for an EMOM that tracks reps: a "log row" (minute, rep
+   * stepper, Log button) replaces the single round button, which is then not
+   * drawn even if `roundAction` is also given. Absent for timers that log
+   * nothing or only a plain set (heavy bag, wall sit).
+   */
+  repsAction?: TimerRepsAction;
+
+  /**
    * Accessible name of the dialog, e.g. "Heavy bag timer". Unlike the visible
    * title it never changes while the steppers rebuild the plan. Defaults to
    * the plan's initial title.
@@ -133,6 +142,10 @@ export interface TimerHandle {
   /** Closes the overlay and stops its refresh loop. Safe to call more than once. */
   close(): void;
 }
+
+/** Fewest and most reps the log row's stepper can show. */
+const MIN_STEPPER_REPS = 0;
+const MAX_STEPPER_REPS = 99;
 
 /** A 52px round-ish +/- button for the setup row. */
 function stepperButton(symbol: string, accessibleName: string): HTMLButtonElement {
@@ -186,8 +199,41 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const skipButton = element("button", "timer-button", "Skip ›");
   skipButton.type = "button";
   // Only timers with a round action get the log button; it sits between Start and Skip.
-  const roundButton = options.roundAction === undefined ? undefined : element("button", "timer-button timer-button-log", "");
+  const roundButton = options.roundAction === undefined || options.repsAction !== undefined ? undefined : element("button", "timer-button timer-button-log", "");
   if (roundButton !== undefined) roundButton.type = "button";
+
+  // The reps log row (EMOM that tracks reps), laid out as:
+  //
+  //   Minute 3        [−]  5  [+]
+  //   [        Log 5 reps        ]
+  //
+  // It replaces the round button. Hidden with it during the gear-up (no round to log).
+  const repsAction = options.repsAction;
+  const logRow = element("div", "timer-log-row");
+  const logMinuteLabel = element("span", "timer-log-minute");
+  const fewerRepsButton = stepperButton("−", "Fewer reps");
+  const moreRepsButton = stepperButton("+", "More reps");
+  const repsValueText = element("span", "timer-log-value");
+  repsValueText.setAttribute("aria-live", "polite");
+  const repsStepper = element("div", "timer-stepper timer-log-stepper");
+  repsStepper.append(fewerRepsButton, repsValueText, moreRepsButton);
+  const logRepsButton = element("button", "timer-button timer-log-button", "");
+  logRepsButton.type = "button";
+  logRow.append(logMinuteLabel, repsStepper, logRepsButton);
+  logRow.hidden = repsAction === undefined;
+  if (repsAction !== undefined) overlay.classList.add("timer-view-reps");
+
+  /**
+   * The minute the log row applies to. For now it simply follows the clock
+   * (the current segment's round); it is its own variable because the minute
+   * chips (next step) will let a tap pick another minute.
+   */
+  let selectedMinute: number | undefined;
+  /** The minute `stepperReps` was last set for; when `selectedMinute` differs, the stepper starts over from the pre-fill. */
+  let stepperMinute: number | undefined;
+  /** The stepper's local value: what Log would save. Kept across 250ms renders so taps on - and + are not lost. */
+  let stepperReps = 0;
+
   // Says why a set was not saved; empty when there is nothing to say.
   const roundMessage = element("div", "timer-round-message");
   roundMessage.setAttribute("role", "status");
@@ -222,7 +268,8 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   const body = element("div", "timer-body");
   body.append(phaseWord, ring, digits, roundCounter, segmentLabel, setupBox);
-  overlay.append(topBar, body, roundMessage, controls);
+  // Timers without a reps action never get the log row in their DOM.
+  overlay.append(topBar, body, ...(repsAction === undefined ? [] : [logRow]), roundMessage, controls);
 
   // --- Behaviour ---
 
@@ -327,7 +374,74 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
       }
     }
 
+    renderLogRow(hasLoggableMinute(segment));
+
     moveFocusOffDisabledControl();
+  }
+
+  /** True when the timer is in a segment whose minute the reps log row can log (not the gear-up, and a round exists). */
+  function hasLoggableMinute(segment: { round?: number; phase: string }): boolean {
+    return repsAction !== undefined && segment.round !== undefined && segment.phase !== "gearUp";
+  }
+
+  /**
+   * Draws the reps log row for the selected minute. The stepper value is only
+   * reset to the pre-fill (or the saved reps) when the minute changes or a
+   * save just happened (`stepperMinute` cleared), never on a plain 250ms
+   * render, or taps on - and + would be lost.
+   */
+  function renderLogRow(isLoggable: boolean): void {
+    if (repsAction === undefined) return;
+    logRow.hidden = !isLoggable;
+    if (!isLoggable) return;
+
+    selectedMinute = state.plan.segments[state.segmentIndex]?.round;
+    if (selectedMinute === undefined) return;
+
+    const minuteState = repsAction.describeMinute(selectedMinute);
+    if (stepperMinute !== selectedMinute) {
+      stepperReps = minuteState.reps ?? 0;
+      stepperMinute = selectedMinute;
+    }
+
+    const isBlocked = minuteState.status === "blocked";
+    const buttonState = repsLogButtonState(minuteState, stepperReps);
+
+    logMinuteLabel.textContent = `Minute ${selectedMinute}`;
+    repsValueText.textContent = String(stepperReps);
+    logRepsButton.textContent = buttonState.label;
+    // A logged-and-equal minute stays enabled (focus stays put); tapping it saves nothing.
+    logRepsButton.disabled = buttonState.disabled;
+    fewerRepsButton.disabled = isBlocked || stepperReps <= MIN_STEPPER_REPS;
+    moreRepsButton.disabled = isBlocked || stepperReps >= MAX_STEPPER_REPS;
+  }
+
+  /** Moves the stepper one rep (within 0..99) for the selected minute and redraws; saves nothing until Log is tapped. */
+  function handleRepsStep(direction: 1 | -1): void {
+    options.onUserTap?.();
+    stepperReps = Math.min(MAX_STEPPER_REPS, Math.max(MIN_STEPPER_REPS, stepperReps + direction));
+    render();
+  }
+
+  /**
+   * Log / Update tapped: saves the stepper's reps for the selected minute (an
+   * edit when the minute is already logged). Tapping "Logged ✓" with an
+   * unchanged value saves nothing. A save error shows in the status line.
+   * After a save the stepper starts over from what describeMinute reports, so
+   * it shows the saved value.
+   */
+  function handleLogRepsTap(): void {
+    options.onUserTap?.();
+    if (repsAction === undefined || selectedMinute === undefined) return;
+
+    const minuteState = repsAction.describeMinute(selectedMinute);
+    const isUnchanged = minuteState.status === "logged" && minuteState.reps === stepperReps;
+    if (minuteState.status === "blocked" || isUnchanged) return;
+
+    const errorMessage = repsAction.saveReps(selectedMinute, stepperReps);
+    roundMessage.textContent = errorMessage ?? "";
+    stepperMinute = undefined; // re-read from the log on the next render
+    render();
   }
 
   /**
@@ -340,6 +454,10 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   function moveFocusOffDisabledControl(): void {
     const focused = document.activeElement;
     if (!(focused instanceof HTMLButtonElement) || !focused.disabled || !overlay.contains(focused)) return;
+
+    // The reps stepper: a - at 0 (or + at 99) hands focus to its opposite button.
+    if (focused === fewerRepsButton && !moreRepsButton.disabled) return moreRepsButton.focus();
+    if (focused === moreRepsButton && !fewerRepsButton.disabled) return fewerRepsButton.focus();
 
     const stepped = setupStepButtons.find((entry) => entry.button === focused);
     const opposite = stepped
@@ -480,6 +598,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   toggleButton.addEventListener("click", handleToggle);
   skipButton.addEventListener("click", handleSkip);
   roundButton?.addEventListener("click", handleRoundTap);
+  fewerRepsButton.addEventListener("click", () => handleRepsStep(-1));
+  moreRepsButton.addEventListener("click", () => handleRepsStep(1));
+  logRepsButton.addEventListener("click", handleLogRepsTap);
   document.addEventListener("keydown", handleKeydown);
   document.addEventListener("visibilitychange", refreshFromClock);
   window.addEventListener("hashchange", close);

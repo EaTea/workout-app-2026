@@ -3593,7 +3593,7 @@ does not reuse the summary text, so the two land in either order. PR #54
 - **PR 40 — Reps per minute on a smaller EMOM timer** *(behavior change)*
   1. [x] Reps-aware round action: describe with reps, log with given reps,
      update a logged minute. Unit tests.
-  2. [ ] Rep stepper row on the timer, replacing "Log set N" for EMOMs that
+  2. [x] Rep stepper row on the timer, replacing "Log set N" for EMOMs that
      track reps, and the compact sizes. Unit tests where pure; E2E that
      logs 5, 5, 4 over three minutes and sees "5, 5, 4" in Last time after
      a reload.

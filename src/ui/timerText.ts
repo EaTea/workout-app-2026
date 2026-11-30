@@ -1,4 +1,5 @@
 import type { SegmentPhase, TimerStatus } from "../timer/engine";
+import type { MinuteRepsState } from "./timerSetLogging";
 
 /**
  * Small pure helpers that choose the words the timer overlay (timerView.ts)
@@ -45,4 +46,31 @@ export function skipButtonText(phase: SegmentPhase, status: TimerStatus): string
 /** The Skip button's accessible name when it differs from its text: only for the running gear-up; otherwise undefined (the text is the name). */
 export function skipButtonAccessibleName(phase: SegmentPhase, status: TimerStatus): string | undefined {
   return isReadyButton(phase, status) ? "Ready, start round 1" : undefined;
+}
+
+/** "5 reps", or "1 rep": the count with its noun, for the reps Log button. */
+function repsPhrase(reps: number): string {
+  return `${reps} ${reps === 1 ? "rep" : "reps"}`;
+}
+
+/**
+ * What the EMOM timer's Log button shows and whether it is disabled, for the
+ * selected minute and the number on the stepper (timerView.ts calls it on
+ * every render). Blocked minutes show why and are disabled; a logged minute
+ * reads "Logged ✓ 5 reps" when the stepper matches the saved value (enabled,
+ * so focus stays, but tapping saves nothing) and "Update to 4 reps" when not.
+ *
+ *   open / skipped        -> Log 5 reps
+ *   logged, same          -> Logged ✓ 5 reps
+ *   logged, stepper moved -> Update to 4 reps
+ *   blocked               -> <reason>, disabled
+ */
+export function repsLogButtonState(minute: MinuteRepsState, stepperReps: number): { label: string; disabled: boolean } {
+  if (minute.status === "blocked") return { label: minute.blockedReason ?? "Can't log here", disabled: true };
+  if (minute.status === "logged") {
+    return minute.reps === stepperReps
+      ? { label: `Logged ✓ ${repsPhrase(stepperReps)}`, disabled: false }
+      : { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false };
+  }
+  return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false };
 }

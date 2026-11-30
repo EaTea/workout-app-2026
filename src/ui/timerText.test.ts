@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { phaseWordFor, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import { phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
 
 describe("timer overlay text", () => {
   it("names the gear-up phase GEAR UP, and finished is always DONE", () => {
@@ -27,5 +27,27 @@ describe("timer overlay text", () => {
       expect(skipButtonText("gearUp", status)).toBe("Skip ›");
       expect(skipButtonAccessibleName("gearUp", status)).toBeUndefined();
     }
+  });
+});
+
+describe("EMOM reps Log button", () => {
+  const open = { round: 2, status: "open", reps: 5 } as const;
+
+  it("reads Log N reps for an open or skipped minute, singular for one", () => {
+    expect(repsLogButtonState(open, 5)).toEqual({ label: "Log 5 reps", disabled: false });
+    expect(repsLogButtonState({ ...open, status: "skipped" }, 1)).toEqual({ label: "Log 1 rep", disabled: false });
+    expect(repsLogButtonState(open, 0)).toEqual({ label: "Log 0 reps", disabled: false });
+  });
+
+  it("reads Logged when a logged minute matches the stepper, and Update when it differs", () => {
+    const logged = { round: 2, status: "logged", reps: 5 } as const;
+    expect(repsLogButtonState(logged, 5)).toEqual({ label: "Logged ✓ 5 reps", disabled: false });
+    expect(repsLogButtonState(logged, 4)).toEqual({ label: "Update to 4 reps", disabled: false });
+    expect(repsLogButtonState(logged, 1)).toEqual({ label: "Update to 1 rep", disabled: false });
+  });
+
+  it("shows the reason and is disabled when the minute is blocked", () => {
+    const blocked = { round: 10, status: "blocked", reps: undefined, blockedReason: "No set for this round" } as const;
+    expect(repsLogButtonState(blocked, 0)).toEqual({ label: "No set for this round", disabled: true });
   });
 });
