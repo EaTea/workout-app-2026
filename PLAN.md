@@ -3600,7 +3600,7 @@ does not reuse the summary text, so the two land in either order. PR #54
   3. [x] Minute chips with tap-to-select and the total. E2E that fixes an
      earlier minute and fills a skipped one; E2E that the iPhone SE
      viewport needs no scroll.
-  4. [ ] README: how to log reps from the EMOM timer. Screenshots in the PR.
+  4. [x] README: how to log reps from the EMOM timer. Screenshots in the PR.
   - **Merge point:** Ed can log the reps he really did each minute, and fix
     any minute, from a timer that fits the screen.
 - **Milestone B (only if Ed wants it) — Change the minutes before Start**
