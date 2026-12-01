@@ -1,4 +1,5 @@
 import type { SegmentPhase, TimerStatus } from "../timer/engine";
+import type { MinuteRepsState } from "./timerSetLogging";
 
 /**
  * Small pure helpers that choose the words the timer overlay (timerView.ts)
@@ -45,4 +46,119 @@ export function skipButtonText(phase: SegmentPhase, status: TimerStatus): string
 /** The Skip button's accessible name when it differs from its text: only for the running gear-up; otherwise undefined (the text is the name). */
 export function skipButtonAccessibleName(phase: SegmentPhase, status: TimerStatus): string | undefined {
   return isReadyButton(phase, status) ? "Ready, start round 1" : undefined;
+}
+
+/** "5 reps", or "1 rep": the count with its noun, for the reps Log button. */
+function repsPhrase(reps: number): string {
+  return `${reps} ${reps === 1 ? "rep" : "reps"}`;
+}
+
+/**
+ * True when the minute is logged and the stepper still shows what is saved, so
+ * a Log tap would change nothing. A set saved without reps (reps undefined, e.g.
+ * logged on the log screen with no number) counts as matching a stepper of 0,
+ * which is where the stepper starts for it. Shared by the button label here and
+ * the tap handler in timerView.ts so the two cannot disagree.
+ */
+export function isLoggedAndUnchanged(minute: MinuteRepsState, stepperReps: number): boolean {
+  return minute.status === "logged" && (minute.reps ?? 0) === stepperReps;
+}
+
+/**
+ * What the EMOM timer's Log button shows and whether it is disabled, for the
+ * selected minute and the number on the stepper (timerView.ts calls it on
+ * every render). Blocked minutes show why and are disabled; a logged minute
+ * reads "Logged ✓ 5 reps" when the stepper matches the saved value (enabled,
+ * so focus stays, but tapping saves nothing) and "Update to 4 reps" when not.
+ * `isAlreadyLogged` marks the "Logged ✓" state so timerView.ts can give it the
+ * quiet secondary look (a tap there does nothing, so it must not look like the
+ * primary action).
+ *
+ *   open / skipped        -> Log 5 reps
+ *   logged, same          -> Logged ✓ 5 reps
+ *   logged without reps   -> Logged ✓ no reps (stepper at 0), Update to 4 reps once moved
+ *   logged, stepper moved -> Update to 4 reps
+ *   blocked               -> <reason>, disabled
+ */
+export function repsLogButtonState(
+  minute: MinuteRepsState,
+  stepperReps: number,
+): { label: string; disabled: boolean; isAlreadyLogged: boolean } {
+  if (minute.status === "blocked") return { label: minute.blockedReason ?? "Can't log here", disabled: true, isAlreadyLogged: false };
+  if (minute.status === "logged") {
+    if (isLoggedAndUnchanged(minute, stepperReps)) {
+      // A set saved with no reps has no number to show; do not claim "0 reps".
+      const savedText = minute.reps === undefined ? "no reps" : repsPhrase(stepperReps);
+      return { label: `Logged ✓ ${savedText}`, disabled: false, isAlreadyLogged: true };
+    }
+    return { label: `Update to ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
+  }
+  return { label: `Log ${repsPhrase(stepperReps)}`, disabled: false, isAlreadyLogged: false };
+}
+
+/**
+ * The few characters a minute chip shows (timerView.ts draws one per minute):
+ * the logged reps ("—" for a set saved without reps), "skip" for a minute skipped on the log screen, and "·" for
+ * a minute with nothing logged yet or one that can't be logged.
+ *
+ *   logged 5 -> "5"     skipped -> "skip"     open / blocked -> "·"
+ */
+export function minuteChipText(minute: MinuteRepsState): string {
+  if (minute.status === "logged") return minute.reps === undefined ? "—" : String(minute.reps);
+  if (minute.status === "skipped") return "skip";
+  return "·";
+}
+
+/**
+ * The accessible name of a minute chip, so a screen reader hears more than "5"
+ * or "·": "Minute 3, 5 reps", "Minute 3, logged" (saved without reps), "Minute 4, not logged", "Minute 5, skipped",
+ * "Minute 9, not available" (a blocked minute, e.g. past the item's sets).
+ */
+export function minuteChipAccessibleName(minute: MinuteRepsState): string {
+  const prefix = `Minute ${minute.round}`;
+  if (minute.status === "logged") return minute.reps === undefined ? `${prefix}, logged` : `${prefix}, ${repsPhrase(minute.reps)}`;
+  if (minute.status === "skipped") return `${prefix}, skipped`;
+  if (minute.status === "blocked") return `${prefix}, not available`;
+  return `${prefix}, not logged`;
+}
+
+/**
+ * The CSS classes of a minute chip (style.css, `.timer-chip*`): one for the
+ * status, one when it is the minute the log row applies to, and one when it is
+ * the minute the clock is in (shown as an underline, so Ed can see where the
+ * clock is while he is fixing an earlier minute).
+ */
+export function minuteChipClassName(minute: MinuteRepsState, isSelected: boolean, isClockMinute: boolean): string {
+  const classNames = ["timer-chip", `timer-chip-${minute.status}`];
+  if (isSelected) classNames.push("timer-chip-selected");
+  if (isClockMinute) classNames.push("timer-chip-clock");
+  return classNames.join(" ");
+}
+
+/** Why the log row is held on a minute instead of following the clock. */
+export type MinuteHoldReason = "chip" | "edit";
+
+/**
+ * A minute the log row is held on, so the clock's beep cannot move it away.
+ * Created by a chip tap ("chip") or by a stepper change that leaves an unsaved
+ * value for the minute being edited ("edit"). timerView.ts owns it.
+ */
+export interface MinuteHold {
+  minute: number;
+  reason: MinuteHoldReason;
+}
+
+/**
+ * Which minute the log row applies to: the clock's minute, except while a
+ * hold exists (then the held minute). timerView.ts calls this on every render
+ * with its stored hold and releases the hold itself when a save of the held
+ * minute succeeds, another chip replaces it, or the clock minute's own chip is
+ * tapped, so after fixing a missed minute the row is back on the clock.
+ *
+ *   clock 4, no hold              -> 4
+ *   clock 4, held on 3 (chip)     -> 3
+ *   clock 5, held on 4 (edit)     -> 4   (the beep does not throw the edit away)
+ */
+export function logRowMinuteFor(clockMinute: number, hold: MinuteHold | undefined): number {
+  return hold === undefined ? clockMinute : hold.minute;
 }

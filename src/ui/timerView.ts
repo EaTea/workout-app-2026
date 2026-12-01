@@ -6,7 +6,11 @@ import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
-import { phaseWordFor, roundCounterText, skipButtonAccessibleName, skipButtonText } from "./timerText";
+import {
+  isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
+  skipButtonAccessibleName, skipButtonText, type MinuteHold,
+} from "./timerText";
+import type { TimerRepsAction } from "./timerSetLogging";
 
 /**
  * Full-screen timer overlay shared by the EMOM, interval and rest timers.
@@ -88,6 +92,14 @@ export interface TimerViewOptions {
   roundAction?: TimerRoundAction;
 
   /**
+   * Reps-aware logging for an EMOM that tracks reps: a "log row" (minute, rep
+   * stepper, Log button) replaces the single round button, which is then not
+   * drawn even if `roundAction` is also given. Absent for timers that log
+   * nothing or only a plain set (heavy bag, wall sit).
+   */
+  repsAction?: TimerRepsAction;
+
+  /**
    * Accessible name of the dialog, e.g. "Heavy bag timer". Unlike the visible
    * title it never changes while the steppers rebuild the plan. Defaults to
    * the plan's initial title.
@@ -133,6 +145,19 @@ export interface TimerHandle {
   /** Closes the overlay and stops its refresh loop. Safe to call more than once. */
   close(): void;
 }
+
+/**
+ * Sets an element's text only when it differs. The timer redraws every 250ms;
+ * rewriting identical text replaces the text node, which makes an aria-live
+ * region (the stepper value) announce again and can drop a tap in progress.
+ */
+function setTextIfChanged(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/** Fewest and most reps the log row's stepper can show. */
+const MIN_STEPPER_REPS = 0;
+const MAX_STEPPER_REPS = 99;
 
 /** A 52px round-ish +/- button for the setup row. */
 function stepperButton(symbol: string, accessibleName: string): HTMLButtonElement {
@@ -186,8 +211,72 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const skipButton = element("button", "timer-button", "Skip ›");
   skipButton.type = "button";
   // Only timers with a round action get the log button; it sits between Start and Skip.
-  const roundButton = options.roundAction === undefined ? undefined : element("button", "timer-button timer-button-log", "");
+  const roundButton = options.roundAction === undefined || options.repsAction !== undefined ? undefined : element("button", "timer-button timer-button-log", "");
   if (roundButton !== undefined) roundButton.type = "button";
+
+  // The reps log row (EMOM that tracks reps), laid out as:
+  //
+  //   Minute 3        [−]  5  [+]
+  //   [        Log 5 reps        ]
+  //
+  // It replaces the round button. Hidden with it during the gear-up (no round to log).
+  const repsAction = options.repsAction;
+  const logRow = element("div", "timer-log-row");
+  const logMinuteLabel = element("span", "timer-log-minute");
+  const fewerRepsButton = stepperButton("−", "Fewer reps");
+  const moreRepsButton = stepperButton("+", "More reps");
+  const repsValueText = element("span", "timer-log-value");
+  repsValueText.setAttribute("aria-live", "polite");
+  const repsStepper = element("div", "timer-stepper timer-log-stepper");
+  repsStepper.append(fewerRepsButton, repsValueText, moreRepsButton);
+  const logRepsButton = element("button", "timer-button timer-log-button", "");
+  logRepsButton.type = "button";
+  logRow.append(logMinuteLabel, repsStepper, logRepsButton);
+  logRow.hidden = repsAction === undefined;
+  if (repsAction !== undefined) overlay.classList.add("timer-view-reps");
+
+  // The minute chips and the total, laid out as:
+  //
+  //   [5] [5] [4] [·] [skip] [·] [·] [·] [·]     one chip per minute
+  //   14 total
+  //
+  // They sit between the timer body and the log row. A chip tap picks the minute for the log row.
+  const chipRow = element("div", "timer-chips");
+  chipRow.setAttribute("role", "group");
+  chipRow.setAttribute("aria-label", "Minutes");
+  const totalText = element("div", "timer-chips-total");
+  const chipStrip = element("div", "timer-chips-strip");
+  chipStrip.append(chipRow);
+  chipStrip.hidden = repsAction === undefined;
+  /** One button per minute of the plan, in order; rebuilt only when the plan's round count changes. */
+  let chipButtons: HTMLButtonElement[] = [];
+  /**
+   * Signature of what the chips last drew: "clockMinute:selectedMinute:totalRounds:saveCount".
+   * Reading every minute's state costs a log read each, so the 250ms loop only
+   * redraws the chips when this changes (a minute change, a pick, a plan
+   * change, or a save).
+   */
+  let drawnChipSignature = "";
+  /** Bumped after every save so the chips and total are redrawn even though the minute did not change. */
+  let saveCount = 0;
+  /**
+   * The minute the log row is held on, if any (see `logRowMinuteFor`). Set by
+   * a chip tap or by an unsaved stepper edit; released by a successful save of
+   * that minute, by tapping the clock minute's chip, or by Start.
+   *
+   *   no hold --chip tap / unsaved stepper edit--> hold(minute)
+   *   hold(minute) --save ok / clock chip / Start--> no hold (row follows the clock)
+   *   hold(a) --tap chip b--> hold(b)
+   */
+  let minuteHold: MinuteHold | undefined;
+
+  /** The minute the log row applies to: the held minute, else the clock's (see `logRowMinuteFor`). */
+  let selectedMinute: number | undefined;
+  /** The minute `stepperReps` was last set for; when `selectedMinute` differs, the stepper starts over from the pre-fill. */
+  let stepperMinute: number | undefined;
+  /** The stepper's local value: what Log would save. Kept across 250ms renders so taps on - and + are not lost. */
+  let stepperReps = 0;
+
   // Says why a set was not saved; empty when there is nothing to say.
   const roundMessage = element("div", "timer-round-message");
   roundMessage.setAttribute("role", "status");
@@ -222,7 +311,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   const body = element("div", "timer-body");
   body.append(phaseWord, ring, digits, roundCounter, segmentLabel, setupBox);
-  overlay.append(topBar, body, roundMessage, controls);
+  // Timers without a reps action never get the log row in their DOM.
+  chipStrip.append(totalText);
+  overlay.append(topBar, body, ...(repsAction === undefined ? [] : [chipStrip, logRow]), roundMessage, controls);
 
   // --- Behaviour ---
 
@@ -327,7 +418,148 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
       }
     }
 
+    renderLogRow(hasLoggableMinute(segment), segment.round, view.totalRounds);
+
     moveFocusOffDisabledControl();
+  }
+
+  /** True when the timer is in a segment whose minute the reps log row can log (not the gear-up, and a round exists). */
+  function hasLoggableMinute(segment: { round?: number; phase: string }): boolean {
+    return repsAction !== undefined && segment.round !== undefined && segment.phase !== "gearUp";
+  }
+
+  /**
+   * Draws the reps log row for the selected minute. The stepper value is only
+   * reset to the pre-fill (or the saved reps) when the minute changes or a
+   * save just happened (`stepperMinute` cleared), never on a plain 250ms
+   * render, or taps on - and + would be lost.
+   */
+  function renderLogRow(isLoggable: boolean, clockMinute: number | undefined, totalMinutes: number): void {
+    if (repsAction === undefined) return;
+    logRow.hidden = !isLoggable;
+    chipStrip.hidden = !isLoggable;
+    if (!isLoggable || clockMinute === undefined) return;
+
+    selectedMinute = logRowMinuteFor(clockMinute, minuteHold);
+
+    const minuteState = repsAction.describeMinute(selectedMinute);
+    if (stepperMinute !== selectedMinute) {
+      stepperReps = minuteState.reps ?? 0;
+      stepperMinute = selectedMinute;
+    }
+
+    const isBlocked = minuteState.status === "blocked";
+    const buttonState = repsLogButtonState(minuteState, stepperReps);
+
+    setTextIfChanged(logMinuteLabel, `Minute ${selectedMinute}`);
+    setTextIfChanged(repsValueText, String(stepperReps)); // aria-live: rewriting the same text would be announced again
+    setTextIfChanged(logRepsButton, buttonState.label);
+    // A logged-and-equal minute stays enabled (focus stays put); tapping it saves nothing.
+    logRepsButton.disabled = buttonState.disabled;
+    logRepsButton.classList.toggle("timer-log-button-logged", buttonState.isAlreadyLogged);
+    fewerRepsButton.disabled = isBlocked || stepperReps <= MIN_STEPPER_REPS;
+    moreRepsButton.disabled = isBlocked || stepperReps >= MAX_STEPPER_REPS;
+
+    renderChips(clockMinute, selectedMinute, totalMinutes);
+  }
+
+  /**
+   * Draws the minute chips and the total, but only when something they show
+   * could have changed (see `drawnChipSignature`), not on every 250ms render.
+   */
+  function renderChips(clockMinute: number, selected: number, totalMinutes: number): void {
+    if (repsAction === undefined) return;
+
+    const signature = `${clockMinute}:${selected}:${totalMinutes}:${saveCount}`;
+    if (signature === drawnChipSignature) return;
+    drawnChipSignature = signature;
+
+    // Only a different number of minutes (the plan was rebuilt) needs new buttons.
+    if (chipButtons.length !== totalMinutes) {
+      chipButtons = Array.from({ length: totalMinutes }, (_unused, index) => {
+        const minute = index + 1;
+        const chip = element("button", "timer-chip");
+        chip.type = "button";
+        chip.addEventListener("click", () => handleChipTap(minute));
+        return chip;
+      });
+      chipRow.replaceChildren(...chipButtons);
+    }
+
+    chipButtons.forEach((chip, index) => {
+      const minute = index + 1;
+      const minuteState = repsAction.describeMinute(minute);
+      setTextIfChanged(chip, minuteChipText(minuteState));
+      chip.className = minuteChipClassName(minuteState, minute === selected, minute === clockMinute);
+      chip.setAttribute("aria-label", minuteChipAccessibleName(minuteState));
+      chip.setAttribute("aria-pressed", String(minute === selected));
+    });
+
+    const loggedTotal = repsAction.loggedTotal();
+    setTextIfChanged(totalText, `${loggedTotal} total`);
+    totalText.hidden = loggedTotal === 0;
+  }
+
+  /**
+   * A chip was tapped: the log row now applies to that minute (its stepper
+   * starts from the saved reps or the pre-fill) and is held there until that
+   * minute is saved or another chip is tapped. Tapping the chip of the clock's
+   * current minute releases the hold instead, so the row follows the clock.
+   * Works before Start too, so minutes can be filled in without the clock.
+   */
+  function handleChipTap(minute: number): void {
+    options.onUserTap?.();
+    const clockMinute = state.plan.segments[state.segmentIndex]?.round;
+    if (clockMinute === undefined) return;
+
+    minuteHold = minute === clockMinute ? undefined : { minute, reason: "chip" };
+    roundMessage.textContent = "";
+    render();
+  }
+
+  /**
+   * Moves the stepper one rep (within 0..99) for the selected minute and
+   * redraws; saves nothing until Log is tapped. A value that differs from the
+   * minute's saved or pre-fill reps is an unsaved edit, so the row is held on
+   * that minute (the beep must not throw it away); stepping back to the saved
+   * value drops a hold that only the edit created.
+   */
+  function handleRepsStep(direction: 1 | -1): void {
+    options.onUserTap?.();
+    stepperReps = Math.min(MAX_STEPPER_REPS, Math.max(MIN_STEPPER_REPS, stepperReps + direction));
+
+    if (repsAction !== undefined && selectedMinute !== undefined) {
+      const isEdited = stepperReps !== (repsAction.describeMinute(selectedMinute).reps ?? 0);
+      if (isEdited && minuteHold === undefined) minuteHold = { minute: selectedMinute, reason: "edit" };
+      if (!isEdited && minuteHold?.reason === "edit") minuteHold = undefined;
+    }
+    render();
+  }
+
+  /**
+   * Log / Update tapped: saves the stepper's reps for the selected minute (an
+   * edit when the minute is already logged). Tapping "Logged ✓" with an
+   * unchanged value saves nothing. A save error shows in the status line.
+   * After a successful save the hold is released and the stepper starts over
+   * from what describeMinute reports for the (clock) minute.
+   */
+  function handleLogRepsTap(): void {
+    options.onUserTap?.();
+    if (repsAction === undefined || selectedMinute === undefined) return;
+
+    const minuteState = repsAction.describeMinute(selectedMinute);
+    const isUnchanged = isLoggedAndUnchanged(minuteState, stepperReps);
+    if (minuteState.status === "blocked" || isUnchanged) return;
+
+    const errorMessage = repsAction.saveReps(selectedMinute, stepperReps);
+    roundMessage.textContent = errorMessage ?? "";
+    // A saved minute is done: the row goes back to the clock minute (a failed save keeps the hold and the value).
+    if (errorMessage === null) {
+      minuteHold = undefined;
+      stepperMinute = undefined;
+    }
+    saveCount += 1; // the chips and the total re-read the log
+    render();
   }
 
   /**
@@ -341,6 +573,10 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     const focused = document.activeElement;
     if (!(focused instanceof HTMLButtonElement) || !focused.disabled || !overlay.contains(focused)) return;
 
+    // The reps stepper: a - at 0 (or + at 99) hands focus to its opposite button.
+    if (focused === fewerRepsButton && !moreRepsButton.disabled) return moreRepsButton.focus();
+    if (focused === moreRepsButton && !fewerRepsButton.disabled) return fewerRepsButton.focus();
+
     const stepped = setupStepButtons.find((entry) => entry.button === focused);
     const opposite = stepped
       ? setupStepButtons.find((entry) => entry.field === stepped.field && entry.direction !== stepped.direction)
@@ -353,6 +589,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   function handleToggle(): void {
     const now = Date.now();
     if (state.status === "ready") {
+      // A chip picked before Start must not carry into minute 1.
+      minuteHold = undefined;
+      stepperMinute = undefined;
       applyUpdate(startTimer(state, now));
       options.onStart?.();
       scheduleCues();
@@ -480,6 +719,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   toggleButton.addEventListener("click", handleToggle);
   skipButton.addEventListener("click", handleSkip);
   roundButton?.addEventListener("click", handleRoundTap);
+  fewerRepsButton.addEventListener("click", () => handleRepsStep(-1));
+  moreRepsButton.addEventListener("click", () => handleRepsStep(1));
+  logRepsButton.addEventListener("click", handleLogRepsTap);
   document.addEventListener("keydown", handleKeydown);
   document.addEventListener("visibilitychange", refreshFromClock);
   window.addEventListener("hashchange", close);

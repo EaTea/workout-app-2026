@@ -493,7 +493,7 @@ test("after the page was hidden for several segments, becoming visible shows the
   await expect(overlay.locator(".timer-digits")).toHaveText("0:20");
 });
 
-test("Log set on an EMOM timer saves that minute, keeps the timer running, and shows on Today", async ({ page }) => {
+test("Log on an EMOM timer saves that minute, keeps the timer running, and shows on Today", async ({ page }) => {
   await openToday(page);
 
   await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
@@ -502,16 +502,18 @@ test("Log set on an EMOM timer saves that minute, keeps the timer running, and s
   await overlay.getByRole("button", { name: "Start" }).click();
 
   // Minute 1 is the current round; logging it marks it done and the timer carries on running.
-  const logMinuteOne = overlay.getByRole("button", { name: "Log set 1" });
+  await expect(overlay.getByText("Minute 1")).toBeVisible();
+  const logMinuteOne = overlay.getByRole("button", { name: /^Log \d+ reps?$/ });
   await expect(logMinuteOne).toBeEnabled();
   await logMinuteOne.click();
   // Focus stays on the button after a log (it must not jump to Pause).
-  await expect(overlay.getByRole("button", { name: "Logged set 1" })).toBeFocused();
+  await expect(overlay.getByRole("button", { name: /^Logged ✓ \d+ reps?$/ })).toBeFocused();
 
   await page.clock.runFor(61_000);
   await expect(overlay.locator(".timer-ring-number")).toHaveText("2/9");
-  await expect(overlay.getByRole("button", { name: "Log set 2" })).toBeEnabled();
-  await overlay.getByRole("button", { name: "Log set 2" }).click();
+  await expect(overlay.getByText("Minute 2")).toBeVisible();
+  await expect(overlay.getByRole("button", { name: /^Log \d+ reps?$/ })).toBeEnabled();
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
 
   // Closing the timer returns to Today, where the row now shows two of nine sets.
   await overlay.getByRole("button", { name: /Close/ }).click();
@@ -522,6 +524,353 @@ test("Log set on an EMOM timer saves that minute, keeps the timer running, and s
   // The sets are real: after a reload the row still shows them.
   await page.reload();
   await expect(page.locator(".item-row").filter({ hasText: "Pull-ups" }).first().locator(".item-progress")).toContainText("2/9");
+});
+
+/** Opens the pull-up EMOM timer on Day 1 week 1 and starts it; returns the overlay. */
+async function startPullUpEmom(page: Page): Promise<Locator> {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await expect(overlay).toBeVisible();
+  await overlay.getByRole("button", { name: "Start" }).click();
+  return overlay;
+}
+
+/** The saved reps of the pull-up EMOM, minute by minute, read from the stored log (null when nothing is saved). */
+async function savedPullUpReps(page: Page): Promise<number[]> {
+  return page.evaluate(() => {
+    const logKey = Object.keys(window.localStorage).find((key) => key.includes("log"));
+    const stored = logKey ? JSON.parse(window.localStorage.getItem(logKey) ?? "{}") : {};
+    const sets: Array<{ exerciseId: string; setNumber: number; reps?: number }> = [];
+    const collect = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(collect);
+      else if (node && typeof node === "object") {
+        const record = node as Record<string, unknown>;
+        if (typeof record.exerciseId === "string" && typeof record.setNumber === "number") sets.push(record as never);
+        else Object.values(record).forEach(collect);
+      }
+    };
+    collect(stored);
+    return sets.filter((set) => set.exerciseId.includes("pull")).sort((a, b) => a.setNumber - b.setNumber).map((set) => set.reps ?? -1);
+  });
+}
+
+test("the EMOM rep stepper logs different reps for different minutes", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const value = overlay.locator(".timer-log-value");
+
+  // Minute 1 at the pre-fill, minute 2 at the pre-fill (the number just logged), minute 3 one lower.
+  await expect(overlay.getByText("Minute 1")).toBeVisible();
+  const prefill = Number(await value.textContent());
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+
+  await page.clock.runFor(61_000);
+  await expect(overlay.getByText("Minute 2")).toBeVisible();
+  await expect(value).toHaveText(String(prefill));
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+
+  await page.clock.runFor(60_000);
+  await expect(overlay.getByText("Minute 3")).toBeVisible();
+  await overlay.getByRole("button", { name: "Fewer reps" }).click();
+  await expect(value).toHaveText(String(prefill - 1));
+  // The stepper keeps its value across the timer's own redraws.
+  await page.clock.runFor(1_000);
+  await expect(value).toHaveText(String(prefill - 1));
+  await overlay.getByRole("button", { name: `Log ${prefill - 1} reps` }).click();
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  await page.reload();
+
+  expect(await savedPullUpReps(page)).toEqual([prefill, prefill, prefill - 1]);
+  await expect(page.locator(".item-row").filter({ hasText: "Pull-ups" }).first().locator(".item-progress")).toContainText("3/9");
+});
+
+test("on a logged EMOM minute, changing the stepper and tapping Update changes the saved reps", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const value = overlay.locator(".timer-log-value");
+
+  const prefill = Number(await value.textContent());
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(overlay.getByRole("button", { name: `Logged ✓ ${prefill} reps` })).toBeVisible();
+
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await expect(overlay.getByRole("button", { name: `Update to ${prefill + 1} reps` })).toBeVisible();
+  await overlay.getByRole("button", { name: `Update to ${prefill + 1} reps` }).click();
+  await expect(overlay.getByRole("button", { name: `Logged ✓ ${prefill + 1} reps` })).toBeVisible();
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  expect(await savedPullUpReps(page)).toEqual([prefill + 1]);
+});
+
+test("the 250ms redraws do not rewrite the stepper value, so a screen reader is not told it again", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  await overlay.getByRole("button", { name: "More reps" }).click();
+
+  await overlay.locator(".timer-log-value").evaluate((node) => {
+    const scope = window as unknown as { __valueMutations: number };
+    scope.__valueMutations = 0;
+    new MutationObserver((records) => { scope.__valueMutations += records.length; })
+      .observe(node, { childList: true, characterData: true, subtree: true });
+  });
+
+  await page.clock.runFor(3_000);
+  expect(await page.evaluate(() => (window as unknown as { __valueMutations: number }).__valueMutations)).toBe(0);
+});
+
+test("the EMOM stepper stops at 0 and the Log button names a single rep", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const fewer = overlay.getByRole("button", { name: "Fewer reps" });
+
+  while (await fewer.isEnabled()) await fewer.click();
+  await expect(overlay.locator(".timer-log-value")).toHaveText("0");
+  await expect(overlay.getByRole("button", { name: "Log 0 reps" })).toBeVisible();
+
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await expect(overlay.getByRole("button", { name: "Log 1 rep" })).toBeVisible();
+});
+
+/** The minute chip with this accessible-name prefix, e.g. "Minute 3". */
+function minuteChip(overlay: Locator, minute: number): Locator {
+  return overlay.getByRole("button", { name: new RegExp(`^Minute ${minute}, `) });
+}
+
+test("minute chips: fill a forgotten minute from the timer, then the row goes straight back to the clock minute", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const prefill = Number(await overlay.locator(".timer-log-value").textContent());
+  await expect(overlay.getByText("total")).toBeHidden();
+
+  // Minutes 1 and 2 are logged at the pre-fill, then the clock runs on to minute 4 without minute 3.
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName(`Minute 1, ${prefill} reps`);
+  await expect(overlay.getByText(`${prefill} total`)).toBeVisible();
+  await page.clock.runFor(61_000);
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await page.clock.runFor(120_000);
+  await expect(overlay.getByText("Minute 4")).toBeVisible();
+  await expect(minuteChip(overlay, 3)).toHaveAccessibleName("Minute 3, not logged");
+  await expect(minuteChip(overlay, 4)).toHaveAttribute("aria-pressed", "true");
+
+  // Tap minute 3, change the number, log it. The log row says Minute 3 and is held there across the clock's redraws (the pick is unsaved).
+  await minuteChip(overlay, 3).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+  await expect(minuteChip(overlay, 3)).toHaveAttribute("aria-pressed", "true");
+  await overlay.getByRole("button", { name: "Fewer reps" }).click();
+  await page.clock.runFor(1_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+  await overlay.getByRole("button", { name: `Log ${prefill - 1} reps` }).click();
+
+  await expect(minuteChip(overlay, 3)).toHaveAccessibleName(`Minute 3, ${prefill - 1} reps`);
+  await expect(minuteChip(overlay, 3)).toHaveText(String(prefill - 1));
+  await expect(overlay.getByText(`${prefill * 3 - 1} total`)).toBeVisible();
+
+  // The save released the hold: the row is back on minute 4, and the next Log tap logs minute 4.
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 4");
+  await expect(minuteChip(overlay, 4)).toHaveAttribute("aria-pressed", "true");
+  await expect(minuteChip(overlay, 4)).toHaveAccessibleName("Minute 4, not logged");
+  const minuteFourReps = Number(await overlay.locator(".timer-log-value").textContent());
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(minuteChip(overlay, 4)).toHaveAccessibleName(`Minute 4, ${minuteFourReps} reps`);
+
+  // Minute 5 starts: the row follows the clock.
+  await page.clock.runFor(60_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 5");
+  await expect(minuteChip(overlay, 5)).toHaveAttribute("aria-pressed", "true");
+  await expect(minuteChip(overlay, 3)).toHaveAttribute("aria-pressed", "false");
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  expect(await savedPullUpReps(page)).toEqual([prefill, prefill, prefill - 1, minuteFourReps]);
+});
+
+test("minute chips: an unsaved chip pick stays held when the next minute starts, until it is saved", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  await page.clock.runFor(1_000);
+
+  await minuteChip(overlay, 3).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+
+  // Minute 2 starts: the hold keeps the row on minute 3.
+  await page.clock.runFor(60_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 3");
+
+  // Tapping the chip of the clock's minute releases the hold.
+  await minuteChip(overlay, 2).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 2");
+  await expect(minuteChip(overlay, 2)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("minute chips: an unsaved stepper edit survives the minute change, and saving puts the row on the clock minute", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const value = overlay.locator(".timer-log-value");
+  const prefill = Number(await value.textContent());
+
+  // 3 seconds left in minute 1: edit the number twice, then let the beep pass.
+  await page.clock.runFor(57_000);
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await page.clock.runFor(5_000);
+
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+  await expect(value).toHaveText(String(prefill + 2));
+
+  await overlay.getByRole("button", { name: `Log ${prefill + 2} reps` }).click();
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName(`Minute 1, ${prefill + 2} reps`);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 2");
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  expect(await savedPullUpReps(page)).toEqual([prefill + 2]);
+});
+
+test("minute chips: a chip picked before Start does not carry into minute 1", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+
+  await minuteChip(overlay, 5).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 5");
+
+  await overlay.getByRole("button", { name: "Start" }).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+  await expect(minuteChip(overlay, 1)).toHaveAttribute("aria-pressed", "true");
+  await page.clock.runFor(1_000);
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+});
+
+test("minute chips: tapping a logged earlier minute and tapping Update fixes it, and the total follows", async ({ page }) => {
+  const overlay = await startPullUpEmom(page);
+  const prefill = Number(await overlay.locator(".timer-log-value").textContent());
+
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await page.clock.runFor(61_000);
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(overlay.getByText(`${prefill * 2} total`)).toBeVisible();
+
+  await minuteChip(overlay, 1).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 1");
+  await expect(overlay.getByRole("button", { name: `Logged ✓ ${prefill} reps` })).toBeVisible();
+  await overlay.getByRole("button", { name: "More reps" }).click();
+  await overlay.getByRole("button", { name: `Update to ${prefill + 1} reps` }).click();
+
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName(`Minute 1, ${prefill + 1} reps`);
+  await expect(overlay.getByText(`${prefill * 2 + 1} total`)).toBeVisible();
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  expect(await savedPullUpReps(page)).toEqual([prefill + 1, prefill]);
+});
+
+test("minute chips: a minute skipped on the log screen shows as skipped, and logging it from the timer clears the skip", async ({ page }) => {
+  await openToday(page);
+  const pullUpRow = page.locator(".item-row").filter({ hasText: "Pull-ups" }).first();
+  await pullUpRow.locator(".item-open").click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Today", exact: true }).click();
+  await expect(pullUpRow.locator(".item-progress")).toContainText("1 skipped");
+
+  // Chips work before Start: minute 1 is skipped, and logging it from the ready timer replaces the skip.
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName("Minute 1, skipped");
+  await expect(minuteChip(overlay, 1)).toHaveText("skip");
+  await minuteChip(overlay, 2).click();
+  await expect(overlay.locator(".timer-log-minute")).toHaveText("Minute 2");
+  await minuteChip(overlay, 1).click();
+  await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+  await expect(minuteChip(overlay, 1)).toHaveAccessibleName(/^Minute 1, \d+ reps?$/);
+
+  await overlay.getByRole("button", { name: /Close/ }).click();
+  await expect(pullUpRow.locator(".item-progress")).not.toContainText("skipped");
+  await expect(pullUpRow.locator(".item-progress")).toContainText("1/9");
+});
+
+test.describe("on an iPhone SE sized screen", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test("the EMOM timer fits without scrolling, Pause, Skip and Log included", async ({ page }) => {
+    const overlay = await startPullUpEmom(page);
+    await page.clock.runFor(1_000);
+
+    const viewportHeight = 667;
+    // Log a minute first so the total line is drawn too; the nine chips must all be on screen.
+    await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+    await expect(overlay.locator(".timer-chips-total")).toBeVisible();
+    const chips = overlay.locator(".timer-chip");
+    expect(await chips.count()).toBe(9);
+    for (const chip of await chips.all()) {
+      const box = await chip.boundingBox();
+      expect(box, "chip is drawn").not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewportHeight);
+      expect(box!.height).toBeGreaterThanOrEqual(36);
+    }
+    const totalBox = await overlay.locator(".timer-chips-total").boundingBox();
+    expect(totalBox!.y + totalBox!.height).toBeLessThanOrEqual(viewportHeight);
+
+    for (const name of [/Pause/, /Skip/, /^Logged ✓ \d+ reps?$/, /Close/]) {
+      const box = await overlay.getByRole("button", { name }).boundingBox();
+      expect(box, `${name} is drawn`).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewportHeight);
+    }
+
+    // A gap between Log and Pause, so a low tap on Log cannot hit Pause; the saved state is the quiet grey, not the primary blue.
+    const logBox = await overlay.getByRole("button", { name: /^Logged ✓ \d+ reps?$/ }).boundingBox();
+    const pauseBox = await overlay.getByRole("button", { name: /Pause/ }).boundingBox();
+    expect(pauseBox!.y - (logBox!.y + logBox!.height)).toBeGreaterThanOrEqual(8);
+    await expect(overlay.locator(".timer-log-button")).toHaveClass(/timer-log-button-logged/);
+
+    const overflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
+  });
+});
+
+test.describe("on a 320 x 568 screen (iPhone SE, first generation)", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  /** Asserts the overlay does not scroll and every named control and all nine chips lie inside the viewport. */
+  async function expectEmomFits(overlay: Locator, controlNames: RegExp[]): Promise<void> {
+    const overflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
+
+    const boxes = [];
+    const chips = overlay.locator(".timer-chip");
+    expect(await chips.count()).toBe(9);
+    for (const chip of await chips.all()) boxes.push(await chip.boundingBox());
+    for (const name of controlNames) boxes.push(await overlay.getByRole("button", { name }).boundingBox());
+
+    for (const box of boxes) {
+      expect(box, "control is drawn").not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(568);
+    }
+
+    // All nine chips on one row, and tall enough to tap.
+    const chipBoxes = boxes.slice(0, 9);
+    expect(new Set(chipBoxes.map((box) => Math.round(box!.y))).size).toBe(1);
+    for (const box of chipBoxes) expect(box!.height).toBeGreaterThanOrEqual(36);
+  }
+
+  test("the 9-minute EMOM fits without scrolling when ready, running and finished", async ({ page }) => {
+    await openToday(page);
+    await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+    const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+    await expect(overlay).toBeVisible();
+    await expectEmomFits(overlay, [/^Start$/, /Skip/, /^Log \d+ reps?$/, /Close/]);
+
+    await overlay.getByRole("button", { name: "Start" }).click();
+    await page.clock.runFor(1_000);
+    await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
+    await expect(overlay.locator(".timer-chips-total")).toBeVisible();
+    await expectEmomFits(overlay, [/Pause/, /Skip/, /^Logged ✓ \d+ reps?$/, /Close/]);
+
+    await page.clock.runFor(9 * 60_000);
+    await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+    const finishedOverflow = await overlay.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+    expect(finishedOverflow.scroll).toBeLessThanOrEqual(finishedOverflow.client);
+    const doneBox = await overlay.getByRole("button", { name: "Done" }).boundingBox();
+    expect(doneBox!.y + doneBox!.height).toBeLessThanOrEqual(568);
+  });
 });
 
 test("after a set, Today scrolls to the next unfinished exercise, not the top", async ({ page }) => {
