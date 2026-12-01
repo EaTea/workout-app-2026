@@ -261,6 +261,124 @@ test("a rest timer from a set: default 30s, raise to 35s, finish cue and buzz", 
   await expect(page.getByRole("button", { name: "Rest 35s, Med ball slams" })).toBeFocused();
 });
 
+/**
+ * Opens the rest timer behind `buttonName` on Today, freezes the fake clock a
+ * little ahead of now (so every runFor below is exact, with no real time
+ * flowing in between) and presses Start.
+ */
+async function startFrozenRest(page: Page, buttonName: string): Promise<Locator> {
+  await openToday(page);
+  await page.getByRole("button", { name: buttonName, exact: true }).click();
+  const overlay = page.getByRole("dialog", { name: "Rest timer" });
+
+  const pageNowMs = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(pageNowMs + 100));
+  await overlay.getByRole("button", { name: "Start" }).click();
+  return overlay;
+}
+
+test("a finished rest shows Done, then closes by itself after 1.5s and returns focus to the rest button", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
+  const restButton = page.getByRole("button", { name: "Rest 30s, Med ball slams" });
+
+  // Just past the 30s finish: DONE is showing and the overlay is still open.
+  await page.clock.runFor(30_500);
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+
+  // About 1.2s after finishing, still open (the close is due 1.5s after finishing).
+  await page.clock.runFor(700);
+  await expect(overlay).toBeVisible();
+
+  // Past 1.5s after finishing, it has closed without any tap.
+  await page.clock.runFor(1_000);
+  await expect(overlay).toBeHidden();
+  await expect(restButton).toBeFocused();
+});
+
+test("Skip on a running rest finishes it, and it closes by itself 1.5s later", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
+
+  await overlay.getByRole("button", { name: "Skip ›" }).click();
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+
+  await page.clock.runFor(1_200);
+  await expect(overlay).toBeVisible();
+
+  await page.clock.runFor(500);
+  await expect(overlay).toBeHidden();
+});
+
+test("tapping Done inside the 1.5s closes at once and leaves no tap guard behind", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
+
+  await page.clock.runFor(30_500);
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+  await page.clock.runFor(500);
+  await overlay.getByRole("button", { name: "Done" }).click();
+  await expect(overlay).toBeHidden();
+
+  // No time has passed since the close: a guard would still swallow this tap on a real control.
+  await page.getByRole("button", { name: "Rest 30s, Med ball slams" }).click();
+  await expect(page.getByRole("dialog", { name: "Rest timer" })).toBeVisible();
+
+  // The cancelled auto-close does not fire later and shut the new overlay.
+  await page.clock.runFor(2_000);
+  await expect(page.getByRole("dialog", { name: "Rest timer" })).toBeVisible();
+});
+
+test("the between-pairs rest also closes by itself after it finishes", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 45s after each superset");
+
+  await page.clock.runFor(45_500);
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+  await page.clock.runFor(1_000);
+  await expect(overlay).toBeVisible();
+
+  await page.clock.runFor(700);
+  await expect(overlay).toBeHidden();
+});
+
+test("a rest that finishes while the page is hidden stays open until the page is visible again, then closes 1.5s later", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
+  const setVisibility = (state: "hidden" | "visible") =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+
+  // Hidden, the rest runs out and keeps ticking for several more seconds: Ed has not seen DONE, so it stays open.
+  await setVisibility("hidden");
+  await page.clock.runFor(30_500);
+  await page.clock.runFor(5_000);
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+
+  // Visible again: the countdown starts now, so it is still open shortly after and closed after 1.5s.
+  await setVisibility("visible");
+  await page.clock.runFor(1_000);
+  await expect(overlay).toBeVisible();
+  await page.clock.runFor(600);
+  await expect(overlay).toBeHidden();
+});
+
+test("an EMOM timer still shows Done and stays open well after it finishes", async ({ page }) => {
+  await openToday(page);
+
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  await page.clock.runFor(9 * 60_000 + 500);
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+
+  // Well past the rest timer's 1.5s close delay: it is still waiting for Done.
+  await page.clock.runFor(5_000);
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+});
+
 test("the superset block has a between-pairs rest button defaulting to 45s", async ({ page }) => {
   await openToday(page);
 

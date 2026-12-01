@@ -6,6 +6,7 @@ import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
+import { justFinished } from "./timerFinish";
 import {
   isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
   skipButtonAccessibleName, skipButtonText, type MinuteHold,
@@ -22,7 +23,11 @@ import type { TimerRepsAction } from "./timerSetLogging";
  *        buttons ──start/pause/resume/skip(now)──▶ new state ──render()
  *        engine events (one batch per update) ──▶ options.onEvents (beeps and buzzes)
  *        every tap inside the overlay ──▶ options.onUserTap (unlock/resume audio)
- *   Escape / Close / hashchange / Back (popstate) ──▶ close() ──▶ loop stopped, page restored
+ *   Escape / Close / Done / hashchange / Back (popstate) ──▶ close() ──▶ loop stopped, page restored
+ *   finished + options.closeAfterFinishMs ──timeout──▶ autoClose() ──▶ close()
+ *                                                        (countdown runs only while the page is visible)
+ *                                                        └──▶ tap guard: swallows clicks for AUTO_CLOSE_TAP_GUARD_MS
+ *                                                             (a tap meant for Done must not hit the screen behind)
  *   Opening pushes a same-URL history entry (backToClose.ts) so Back closes the overlay;
  *   closing any other way pops that entry again.
  *
@@ -45,6 +50,15 @@ import type { TimerRepsAction } from "./timerSetLogging";
 
 /** How often the clock display is refreshed. Time itself comes from Date.now(), so this only affects smoothness. */
 const REFRESH_INTERVAL_MS = 250;
+
+/**
+ * How long after an automatic close (never a user close) clicks anywhere on the
+ * page are swallowed. A user who habitually taps Done after a rest may land
+ * that tap just after the overlay vanished; without the guard it would hit
+ * whatever sits behind (the bottom nav, or a stepper). 600ms covers a tap
+ * already on its way without making the next deliberate tap feel dead.
+ */
+const AUTO_CLOSE_TAP_GUARD_MS = 600;
 
 /** Selector for things that can take keyboard focus inside the overlay. */
 const FOCUSABLE = "button:not([disabled])";
@@ -138,6 +152,19 @@ export interface TimerViewOptions {
    * they are only for a timer that has not started.
    */
   startImmediately?: boolean;
+  /**
+   * Closes the overlay by itself this many milliseconds after the timer
+   * finishes (however it finishes: running out, Skip, or catching up after
+   * sleep). Used by the rest timer, where the DONE screen is only one more tap
+   * before the next set; the short delay leaves time to hear the finish cue
+   * and see DONE. Absent for timers whose DONE screen is a useful end marker
+   * (EMOM, heavy bag, wall sit), which wait for Done. Closing by hand first
+   * cancels the pending auto-close. The countdown only runs while the page is
+   * visible: if the timer finishes while hidden, or the page is hidden mid-countdown,
+   * it starts (again) when the page is visible. After an auto-close, clicks are swallowed
+   * for AUTO_CLOSE_TAP_GUARD_MS (see `swallowClicksBriefly`).
+   */
+  closeAfterFinishMs?: number;
 }
 
 /** What `openTimer` gives back to the caller. */
@@ -167,11 +194,35 @@ function stepperButton(symbol: string, accessibleName: string): HTMLButtonElemen
   return button;
 }
 
+/**
+ * Swallows every click on the page for `durationMs`, then removes itself.
+ *
+ * Used right after the rest overlay closes by itself (timerView.ts
+ * `autoClose`). A capture listener on `document` runs before any handler on
+ * the page, so stopping the click here keeps buttons, steppers and links
+ * (iOS navigates links on click) from seeing it. Only "click" is blocked, so
+ * scrolling and presses already in progress are unaffected. It lives outside
+ * the overlay because the overlay is gone by then.
+ */
+function swallowClicksBriefly(durationMs: number): void {
+  function swallowClick(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  document.addEventListener("click", swallowClick, true);
+  window.setTimeout(() => document.removeEventListener("click", swallowClick, true), durationMs);
+}
+
 /** Opens the full-screen timer for `plan`, ready to start. The caller's focused element regains focus on close. */
 export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): TimerHandle {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let state: TimerState = createTimerState(plan);
   let isClosed = false;
+  /** Pending auto-close timeout (see `closeAfterFinishMs`); undefined until the timer finishes, and while the page is hidden. */
+  let autoCloseTimeoutId: number | undefined;
+  /** True once the timer finished and an auto-close is wanted; the countdown itself only runs while the page is visible. */
+  let isAutoCloseArmed = false;
   let lastRenderedWholeSecond = -1;
   /** "segmentIndex:remainingSec" of the last second reported to onSecondTick, so each second is reported once. */
   let lastReportedSecond = "";
@@ -317,9 +368,67 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   // --- Behaviour ---
 
+  /**
+   * Arms the auto-close when the caller asked for one (`closeAfterFinishMs`).
+   * Called by applyUpdate on the update that finishes the timer; close()
+   * clears the pending timeout. The countdown only runs while the page is
+   * visible (see `syncAutoCloseWithVisibility`), so Ed never comes back to a
+   * screen that closed while he wasn't looking and never showed DONE:
+   *
+   *   finished while visible ──▶ countdown starts now
+   *   finished while hidden  ──▶ armed, waits ──page visible──▶ countdown starts
+   *   hidden mid-countdown   ──▶ countdown cancelled ──page visible──▶ full countdown again
+   */
+  function scheduleAutoClose(): void {
+    if (options.closeAfterFinishMs === undefined || isAutoCloseArmed) return;
+    isAutoCloseArmed = true;
+    syncAutoCloseWithVisibility();
+  }
+
+  /**
+   * Makes the countdown match the page's visibility: cancelled while hidden,
+   * (re)started in full when visible and armed. Called when auto-close is armed
+   * and on every visibilitychange. Does nothing until the timer has finished.
+   */
+  function syncAutoCloseWithVisibility(): void {
+    if (!isAutoCloseArmed) return;
+
+    if (document.visibilityState === "hidden") {
+      window.clearTimeout(autoCloseTimeoutId);
+      autoCloseTimeoutId = undefined;
+    } else if (autoCloseTimeoutId === undefined) {
+      autoCloseTimeoutId = window.setTimeout(autoClose, options.closeAfterFinishMs);
+    }
+  }
+
+  /**
+   * Handles the page being hidden or shown: catches the clock up first (a wake
+   * may finish the timer), then lines the auto-close countdown up with the
+   * visibility. Registered as the document's visibilitychange listener.
+   */
+  function handleVisibilityChange(): void {
+    refreshFromClock();
+    syncAutoCloseWithVisibility();
+  }
+
+  /**
+   * Fires when the auto-close countdown ends: closes the overlay exactly like a
+   * user close, then guards against a tap that was aimed at the (just removed)
+   * Done button. Only this route installs the guard; Done, Close, Escape and
+   * Back are the user's own action, so nothing stray is on its way.
+   */
+  function autoClose(): void {
+    if (isClosed) return;
+    close();
+    swallowClicksBriefly(AUTO_CLOSE_TAP_GUARD_MS);
+  }
+
   /** Stores the engine's new state, forwards its events to the caller, and redraws. */
   function applyUpdate(update: TimerUpdate): void {
+    // Compare against the status before it is overwritten: only the update that finishes the timer may start the auto-close.
+    const didJustFinish = justFinished(state.status, update);
     state = update.state;
+    if (didJustFinish) scheduleAutoClose();
     if (update.events.length > 0) options.onEvents?.(update.events);
     render();
   }
@@ -676,11 +785,12 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     isClosed = true;
 
     window.clearInterval(refreshLoopId);
+    window.clearTimeout(autoCloseTimeoutId);
     screenWakeLock.dispose();
     options.cues?.cancelScheduled();
     stopWatchingAudioState?.();
     document.removeEventListener("keydown", handleKeydown);
-    document.removeEventListener("visibilitychange", refreshFromClock);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
     window.removeEventListener("hashchange", close);
     backToClose.release();
     for (const region of backgroundRegions) {
@@ -723,7 +833,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   moreRepsButton.addEventListener("click", () => handleRepsStep(1));
   logRepsButton.addEventListener("click", handleLogRepsTap);
   document.addEventListener("keydown", handleKeydown);
-  document.addEventListener("visibilitychange", refreshFromClock);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener("hashchange", close);
 
   render();
