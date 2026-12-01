@@ -68,6 +68,42 @@ test("a rest started by Log set returns to the log screen by itself when it fini
   await expect(page.locator(".log-set-current .log-stepper-button").first()).toBeFocused();
 });
 
+test("a tap aimed at Done just after the rest closes by itself does nothing, and taps work again afterwards", async ({ page }) => {
+  await seedSettings(page);
+  await page.goto("/?date=2026-11-09");
+  await row(page, "Med ball slams").locator(".item-open").click();
+  const logScreenUrl = page.url();
+
+  await page.getByRole("button", { name: "✓ Log set · rest 0:30" }).click();
+  await expect(restTimer(page)).toBeVisible();
+
+  // Where Ed's thumb goes for Done: remember it before the overlay disappears.
+  const toggleBox = await restTimer(page).locator(".timer-button-primary").boundingBox();
+  expect(toggleBox).not.toBeNull();
+  const tapX = toggleBox!.x + toggleBox!.width / 2;
+  const tapY = toggleBox!.y + toggleBox!.height / 2;
+
+  // Freeze time (a little ahead of now) so the guard window can be stepped through exactly.
+  const pageNowMs = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(pageNowMs + 100));
+  await page.clock.runFor(30_500);
+  await expect(restTimer(page).getByRole("button", { name: "Done" })).toBeVisible();
+  await page.clock.runFor(1_500);
+  await expect(restTimer(page)).toBeHidden();
+
+  // The tap lands 100ms after the close: swallowed.
+  await page.clock.runFor(100);
+  await page.mouse.click(tapX, tapY);
+  expect(page.url()).toBe(logScreenUrl);
+  await expect(page.getByRole("heading", { name: "Med ball slams" })).toBeVisible();
+  await expect(page.locator(".log-set-current").getByRole("status", { name: "reps" })).toHaveText("6");
+
+  // Past the guard window a real control works again.
+  await page.clock.runFor(700);
+  await page.getByRole("button", { name: "Decrease reps" }).click();
+  await expect(page.locator(".log-set-current").getByRole("status", { name: "reps" })).toHaveText("5");
+});
+
 test("log two sets of med ball slams, with rest timers, and see them again after a reload", async ({ page }) => {
   await seedSettings(page);
   await page.goto("/?date=2026-11-09");

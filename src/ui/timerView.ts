@@ -23,7 +23,10 @@ import type { TimerRepsAction } from "./timerSetLogging";
  *        buttons ──start/pause/resume/skip(now)──▶ new state ──render()
  *        engine events (one batch per update) ──▶ options.onEvents (beeps and buzzes)
  *        every tap inside the overlay ──▶ options.onUserTap (unlock/resume audio)
- *   Escape / Close / hashchange / Back (popstate) ──▶ close() ──▶ loop stopped, page restored
+ *   Escape / Close / Done / hashchange / Back (popstate) ──▶ close() ──▶ loop stopped, page restored
+ *   finished + options.closeAfterFinishMs ──timeout──▶ autoClose() ──▶ close()
+ *                                                        └──▶ tap guard: swallows clicks for AUTO_CLOSE_TAP_GUARD_MS
+ *                                                             (a tap meant for Done must not hit the screen behind)
  *   Opening pushes a same-URL history entry (backToClose.ts) so Back closes the overlay;
  *   closing any other way pops that entry again.
  *
@@ -46,6 +49,15 @@ import type { TimerRepsAction } from "./timerSetLogging";
 
 /** How often the clock display is refreshed. Time itself comes from Date.now(), so this only affects smoothness. */
 const REFRESH_INTERVAL_MS = 250;
+
+/**
+ * How long after an automatic close (never a user close) clicks anywhere on the
+ * page are swallowed. A user who habitually taps Done after a rest may land
+ * that tap just after the overlay vanished; without the guard it would hit
+ * whatever sits behind (the bottom nav, or a stepper). 600ms covers a tap
+ * already on its way without making the next deliberate tap feel dead.
+ */
+const AUTO_CLOSE_TAP_GUARD_MS = 600;
 
 /** Selector for things that can take keyboard focus inside the overlay. */
 const FOCUSABLE = "button:not([disabled])";
@@ -146,7 +158,8 @@ export interface TimerViewOptions {
    * before the next set; the short delay leaves time to hear the finish cue
    * and see DONE. Absent for timers whose DONE screen is a useful end marker
    * (EMOM, heavy bag, wall sit), which wait for Done. Closing by hand first
-   * cancels the pending auto-close.
+   * cancels the pending auto-close. After an auto-close, clicks are swallowed
+   * for AUTO_CLOSE_TAP_GUARD_MS (see `swallowClicksBriefly`).
    */
   closeAfterFinishMs?: number;
 }
@@ -176,6 +189,26 @@ function stepperButton(symbol: string, accessibleName: string): HTMLButtonElemen
   button.type = "button";
   button.setAttribute("aria-label", accessibleName);
   return button;
+}
+
+/**
+ * Swallows every click on the page for `durationMs`, then removes itself.
+ *
+ * Used right after the rest overlay closes by itself (timerView.ts
+ * `autoClose`). A capture listener on `document` runs before any handler on
+ * the page, so stopping the click here keeps buttons, steppers and links
+ * (iOS navigates links on click) from seeing it. Only "click" is blocked, so
+ * scrolling and presses already in progress are unaffected. It lives outside
+ * the overlay because the overlay is gone by then.
+ */
+function swallowClicksBriefly(durationMs: number): void {
+  function swallowClick(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  document.addEventListener("click", swallowClick, true);
+  window.setTimeout(() => document.removeEventListener("click", swallowClick, true), durationMs);
 }
 
 /** Opens the full-screen timer for `plan`, ready to start. The caller's focused element regains focus on close. */
@@ -337,7 +370,19 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
    */
   function scheduleAutoClose(): void {
     if (options.closeAfterFinishMs === undefined || autoCloseTimeoutId !== undefined) return;
-    autoCloseTimeoutId = window.setTimeout(close, options.closeAfterFinishMs);
+    autoCloseTimeoutId = window.setTimeout(autoClose, options.closeAfterFinishMs);
+  }
+
+  /**
+   * Fires when the auto-close countdown ends: closes the overlay exactly like a
+   * user close, then guards against a tap that was aimed at the (just removed)
+   * Done button. Only this route installs the guard; Done, Close, Escape and
+   * Back are the user's own action, so nothing stray is on its way.
+   */
+  function autoClose(): void {
+    if (isClosed) return;
+    close();
+    swallowClicksBriefly(AUTO_CLOSE_TAP_GUARD_MS);
   }
 
   /** Stores the engine's new state, forwards its events to the caller, and redraws. */
