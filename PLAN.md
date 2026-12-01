@@ -3635,6 +3635,89 @@ does not reuse the summary text, so the two land in either order. PR #54
 2. **Log button per minute.** *Assumed: yes, one tap a minute stays the
    norm, rather than logging all minutes at the end.*
 
+### Plan: close the rest timer by itself when it finishes *(design)*
+
+Ed's ask (1 Dec): "Why is it that when a rest timer is completed it just
+stays on that screen and I have to press done to continue?" After the
+explanation below, he agreed to the proposed fix ("Sounds good").
+
+**Why it waits today.** Every timer (rest, EMOM, heavy bag, wall sit,
+gear-up) is the same overlay, `openTimer` in `ui/timerView.ts`. When a
+timer reaches zero it plays the finish cue, shows DONE and turns the big
+button into "Done"; that button, ✕ Close, Escape and Back are the only
+ways out. PR 2 only said "finished timers say Done". Nothing ever asked
+the rest timer to leave by itself, so it never does. For a multi-round
+timer the DONE screen is a useful end marker; for a rest between sets it
+is one more tap before the next set.
+
+**How it should behave.**
+
+```
+ Rest running ──0:00──▶ finish cue + DONE ──1.5 s──▶ overlay closes by itself
+                              │                          (back on Today or the
+                              └─ Done / ✕ / Back ──────▶  log screen, focus
+                                 within the 1.5 s         returned as today)
+```
+
+- *Rest timers only.* A rest timer (Today's "Rest 30s" buttons, the
+  between-pairs rest, and the rest that "Log set" starts) closes about
+  1.5 s after it finishes. The pause leaves time to hear the finish cue
+  (about 0.7 s) and see DONE, so the close never looks like a crash.
+- *Other timers unchanged.* EMOM, heavy bag, wall sit and the gear-up
+  break still wait for Done, because their DONE screen ends a whole block
+  and the EMOM screen holds the minute chips Ed may still want to fix.
+- *Done still works.* Tapping Done, ✕ Close, Escape or Back during the
+  1.5 s closes at once; the pending auto-close is cancelled so nothing
+  runs twice (`close()` is already safe to call twice).
+- *Skip.* Skipping a rest finishes it, so it closes the same way.
+- *After sleep.* If the phone was locked when the rest ended, the timer
+  catches up on wake and closes 1.5 s later. Ed lands back on the screen
+  he started from, which is where he'd go next anyway.
+- *Unchanged:* the finish cue and buzz, the remembered rest length, the
+  wake lock while the overlay is open, and where focus goes on close.
+
+**Code.**
+
+- `ui/timerView.ts`: a new option, `closeAfterFinishMs`. When an update
+  moves the timer into `finished` and the option is set, the overlay
+  schedules `close()` after that many milliseconds. `close()` clears the
+  pending timeout. The option lives in the overlay, not in each caller,
+  so the handle returned by `openTimer` isn't needed inside its own events.
+- `ui/restTimer.ts`: passes `closeAfterFinishMs: REST_CLOSE_DELAY_MS`
+  (1500). No other caller passes it.
+- No change to the log, wire types or storage.
+
+**Tests.**
+
+- Unit: a small pure helper deciding whether an update just finished the
+  timer (status went from running to finished, or a `finished` event is in
+  the batch), tested for a normal finish, a Skip, a caught-up batch, and a
+  pause (no close).
+- E2E (`e2e/timer.spec.ts`): a rest from Today closes by itself about
+  1.5 s after it ends and focus returns to the rest button; tapping Done
+  inside the 1.5 s also closes it; a rest started by "Log set" returns to
+  the log screen by itself; an EMOM still shows Done and stays open after
+  2 s. The existing rest tests that tap Done keep passing (they tap inside
+  the window).
+
+**Milestones.**
+
+- **This plan** *(design)*
+- **Rest timer closes by itself** *(behavior change)*
+  1. [ ] `closeAfterFinishMs` on the timer overlay, with the pure helper
+     and its unit tests.
+  2. [ ] The rest timer passes it; E2E for the cases above.
+  3. [ ] README: the rest timer closes by itself after it finishes.
+  4. [ ] Challenger review fixes (each its own commit).
+  - **Merge point:** a finished rest returns Ed to his session without a
+    tap, and every other timer behaves as before.
+
+**Open questions for Ed** (with the answer I'm assuming):
+
+1. **Delay.** *Assumed: 1.5 s.* Shorter risks cutting off the cue;
+   longer feels like waiting again.
+2. **A setting to turn it off.** *Assumed: no*, unless Ed asks.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
