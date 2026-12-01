@@ -25,6 +25,7 @@ import type { TimerRepsAction } from "./timerSetLogging";
  *        every tap inside the overlay ──▶ options.onUserTap (unlock/resume audio)
  *   Escape / Close / Done / hashchange / Back (popstate) ──▶ close() ──▶ loop stopped, page restored
  *   finished + options.closeAfterFinishMs ──timeout──▶ autoClose() ──▶ close()
+ *                                                        (countdown runs only while the page is visible)
  *                                                        └──▶ tap guard: swallows clicks for AUTO_CLOSE_TAP_GUARD_MS
  *                                                             (a tap meant for Done must not hit the screen behind)
  *   Opening pushes a same-URL history entry (backToClose.ts) so Back closes the overlay;
@@ -158,7 +159,9 @@ export interface TimerViewOptions {
    * before the next set; the short delay leaves time to hear the finish cue
    * and see DONE. Absent for timers whose DONE screen is a useful end marker
    * (EMOM, heavy bag, wall sit), which wait for Done. Closing by hand first
-   * cancels the pending auto-close. After an auto-close, clicks are swallowed
+   * cancels the pending auto-close. The countdown only runs while the page is
+   * visible: if the timer finishes while hidden, or the page is hidden mid-countdown,
+   * it starts (again) when the page is visible. After an auto-close, clicks are swallowed
    * for AUTO_CLOSE_TAP_GUARD_MS (see `swallowClicksBriefly`).
    */
   closeAfterFinishMs?: number;
@@ -216,8 +219,10 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let state: TimerState = createTimerState(plan);
   let isClosed = false;
-  /** Pending auto-close timeout (see `closeAfterFinishMs`); undefined until the timer finishes. */
+  /** Pending auto-close timeout (see `closeAfterFinishMs`); undefined until the timer finishes, and while the page is hidden. */
   let autoCloseTimeoutId: number | undefined;
+  /** True once the timer finished and an auto-close is wanted; the countdown itself only runs while the page is visible. */
+  let isAutoCloseArmed = false;
   let lastRenderedWholeSecond = -1;
   /** "segmentIndex:remainingSec" of the last second reported to onSecondTick, so each second is reported once. */
   let lastReportedSecond = "";
@@ -364,13 +369,46 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   // --- Behaviour ---
 
   /**
-   * Starts the auto-close countdown when the caller asked for one
-   * (`closeAfterFinishMs`). Called by applyUpdate on the update that finishes
-   * the timer; close() clears the pending timeout.
+   * Arms the auto-close when the caller asked for one (`closeAfterFinishMs`).
+   * Called by applyUpdate on the update that finishes the timer; close()
+   * clears the pending timeout. The countdown only runs while the page is
+   * visible (see `syncAutoCloseWithVisibility`), so Ed never comes back to a
+   * screen that closed while he wasn't looking and never showed DONE:
+   *
+   *   finished while visible ──▶ countdown starts now
+   *   finished while hidden  ──▶ armed, waits ──page visible──▶ countdown starts
+   *   hidden mid-countdown   ──▶ countdown cancelled ──page visible──▶ full countdown again
    */
   function scheduleAutoClose(): void {
-    if (options.closeAfterFinishMs === undefined || autoCloseTimeoutId !== undefined) return;
-    autoCloseTimeoutId = window.setTimeout(autoClose, options.closeAfterFinishMs);
+    if (options.closeAfterFinishMs === undefined || isAutoCloseArmed) return;
+    isAutoCloseArmed = true;
+    syncAutoCloseWithVisibility();
+  }
+
+  /**
+   * Makes the countdown match the page's visibility: cancelled while hidden,
+   * (re)started in full when visible and armed. Called when auto-close is armed
+   * and on every visibilitychange. Does nothing until the timer has finished.
+   */
+  function syncAutoCloseWithVisibility(): void {
+    if (!isAutoCloseArmed) return;
+
+    if (document.visibilityState === "hidden") {
+      window.clearTimeout(autoCloseTimeoutId);
+      autoCloseTimeoutId = undefined;
+    } else if (autoCloseTimeoutId === undefined) {
+      autoCloseTimeoutId = window.setTimeout(autoClose, options.closeAfterFinishMs);
+    }
+  }
+
+  /**
+   * Handles the page being hidden or shown: catches the clock up first (a wake
+   * may finish the timer), then lines the auto-close countdown up with the
+   * visibility. Registered as the document's visibilitychange listener.
+   */
+  function handleVisibilityChange(): void {
+    refreshFromClock();
+    syncAutoCloseWithVisibility();
   }
 
   /**
@@ -752,7 +790,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     options.cues?.cancelScheduled();
     stopWatchingAudioState?.();
     document.removeEventListener("keydown", handleKeydown);
-    document.removeEventListener("visibilitychange", refreshFromClock);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
     window.removeEventListener("hashchange", close);
     backToClose.release();
     for (const region of backgroundRegions) {
@@ -795,7 +833,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   moreRepsButton.addEventListener("click", () => handleRepsStep(1));
   logRepsButton.addEventListener("click", handleLogRepsTap);
   document.addEventListener("keydown", handleKeydown);
-  document.addEventListener("visibilitychange", refreshFromClock);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener("hashchange", close);
 
   render();

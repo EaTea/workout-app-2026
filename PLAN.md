@@ -3708,7 +3708,19 @@ is one more tap before the next set.
      and its unit tests.
   2. [x] The rest timer passes it; E2E for the cases above.
   3. [x] README: the rest timer closes by itself after it finishes.
-  4. [ ] Challenger review fixes (each its own commit).
+  4. [x] Challenger review fixes (each its own commit):
+     - *Tap guard (new).* An auto-close swallows clicks for 600 ms, so a
+       habitual tap on Done that lands just after the close can't hit the
+       screen behind (the bottom nav's Today link, or the next set's reps
+       stepper). A close Ed makes himself has no guard. *For Ed to confirm.*
+     - *Hidden page.* The 1.5 s countdown only runs while the page is
+       visible, so a rest that ends with the phone in a pocket (Android,
+       desktop) still shows DONE when Ed looks again, then closes.
+     - E2E for Skip, an early Done, the between-pairs rest and a frozen
+       clock in the timing checks.
+  - *Drift from the plan above:* the helper only compares the status
+    before and after an update (no event check); it's equivalent for the
+    engine and simpler.
   - **Merge point:** a finished rest returns Ed to his session without a
     tap, and every other timer behaves as before.
 

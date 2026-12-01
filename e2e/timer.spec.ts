@@ -339,6 +339,29 @@ test("the between-pairs rest also closes by itself after it finishes", async ({ 
   await expect(overlay).toBeHidden();
 });
 
+test("a rest that finishes while the page is hidden stays open until the page is visible again, then closes 1.5s later", async ({ page }) => {
+  const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
+  const setVisibility = (state: "hidden" | "visible") =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+
+  // Hidden, the rest runs out and keeps ticking for several more seconds: Ed has not seen DONE, so it stays open.
+  await setVisibility("hidden");
+  await page.clock.runFor(30_500);
+  await page.clock.runFor(5_000);
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+
+  // Visible again: the countdown starts now, so it is still open shortly after and closed after 1.5s.
+  await setVisibility("visible");
+  await page.clock.runFor(1_000);
+  await expect(overlay).toBeVisible();
+  await page.clock.runFor(600);
+  await expect(overlay).toBeHidden();
+});
+
 test("an EMOM timer still shows Done and stays open well after it finishes", async ({ page }) => {
   await openToday(page);
 
