@@ -3706,7 +3706,7 @@ is one more tap before the next set.
 - **Rest timer closes by itself** *(behavior change)*
   1. [x] `closeAfterFinishMs` on the timer overlay, with the pure helper
      and its unit tests.
-  2. [ ] The rest timer passes it; E2E for the cases above.
+  2. [x] The rest timer passes it; E2E for the cases above.
   3. [ ] README: the rest timer closes by itself after it finishes.
   4. [ ] Challenger review fixes (each its own commit).
   - **Merge point:** a finished rest returns Ed to his session without a

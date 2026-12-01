@@ -261,6 +261,46 @@ test("a rest timer from a set: default 30s, raise to 35s, finish cue and buzz", 
   await expect(page.getByRole("button", { name: "Rest 35s, Med ball slams" })).toBeFocused();
 });
 
+test("a finished rest shows Done, then closes by itself after 1.5s and returns focus to the rest button", async ({ page }) => {
+  await openToday(page);
+
+  const restButton = page.getByRole("button", { name: "Rest 30s, Med ball slams" });
+  await restButton.click();
+  const overlay = page.getByRole("dialog", { name: "Rest timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  // Just past the 30s finish: DONE is showing and the overlay is still open.
+  await page.clock.runFor(30_500);
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+
+  // About 1.2s after finishing, still open (the close is due 1.5s after finishing).
+  await page.clock.runFor(700);
+  await expect(overlay).toBeVisible();
+
+  // Past 1.5s after finishing, it has closed without any tap.
+  await page.clock.runFor(1_000);
+  await expect(overlay).toBeHidden();
+  await expect(restButton).toBeFocused();
+});
+
+test("an EMOM timer still shows Done and stays open well after it finishes", async ({ page }) => {
+  await openToday(page);
+
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  await page.clock.runFor(9 * 60_000 + 500);
+  await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+
+  // Well past the rest timer's 1.5s close delay: it is still waiting for Done.
+  await page.clock.runFor(5_000);
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
+});
+
 test("the superset block has a between-pairs rest button defaulting to 45s", async ({ page }) => {
   await openToday(page);
 

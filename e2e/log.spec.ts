@@ -47,6 +47,27 @@ function setRow(page: Page, label: string) {
   return page.locator(".log-set-row", { hasText: label });
 }
 
+test("a rest started by Log set returns to the log screen by itself when it finishes", async ({ page }) => {
+  await seedSettings(page);
+  await page.goto("/?date=2026-11-09");
+  await row(page, "Med ball slams").locator(".item-open").click();
+
+  await page.getByRole("button", { name: "✓ Log set · rest 0:30" }).click();
+  await expect(restTimer(page)).toBeVisible();
+
+  // The 30s rest ends: DONE shows, then the overlay closes with no tap.
+  await page.clock.runFor(30_500);
+  await expect(restTimer(page).getByRole("button", { name: "Done" })).toBeVisible();
+  await page.clock.runFor(2_000);
+  await expect(restTimer(page)).toBeHidden();
+
+  // Back on the log screen, on the next set, with focus on its stepper.
+  await expect(page.getByRole("heading", { name: "Med ball slams" })).toBeVisible();
+  await expect(setRow(page, "Set 1")).toContainText("6 reps");
+  await expect(page.locator(".log-set-current")).toContainText("Set 2");
+  await expect(page.locator(".log-set-current .log-stepper-button").first()).toBeFocused();
+});
+
 test("log two sets of med ball slams, with rest timers, and see them again after a reload", async ({ page }) => {
   await seedSettings(page);
   await page.goto("/?date=2026-11-09");
