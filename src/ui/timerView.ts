@@ -6,6 +6,7 @@ import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
+import { justFinished } from "./timerFinish";
 import {
   isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
   skipButtonAccessibleName, skipButtonText, type MinuteHold,
@@ -138,6 +139,16 @@ export interface TimerViewOptions {
    * they are only for a timer that has not started.
    */
   startImmediately?: boolean;
+  /**
+   * Closes the overlay by itself this many milliseconds after the timer
+   * finishes (however it finishes: running out, Skip, or catching up after
+   * sleep). Used by the rest timer, where the DONE screen is only one more tap
+   * before the next set; the short delay leaves time to hear the finish cue
+   * and see DONE. Absent for timers whose DONE screen is a useful end marker
+   * (EMOM, heavy bag, wall sit), which wait for Done. Closing by hand first
+   * cancels the pending auto-close.
+   */
+  closeAfterFinishMs?: number;
 }
 
 /** What `openTimer` gives back to the caller. */
@@ -172,6 +183,8 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let state: TimerState = createTimerState(plan);
   let isClosed = false;
+  /** Pending auto-close timeout (see `closeAfterFinishMs`); undefined until the timer finishes. */
+  let autoCloseTimeoutId: number | undefined;
   let lastRenderedWholeSecond = -1;
   /** "segmentIndex:remainingSec" of the last second reported to onSecondTick, so each second is reported once. */
   let lastReportedSecond = "";
@@ -317,9 +330,22 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   // --- Behaviour ---
 
+  /**
+   * Starts the auto-close countdown when the caller asked for one
+   * (`closeAfterFinishMs`). Called by applyUpdate on the update that finishes
+   * the timer; close() clears the pending timeout.
+   */
+  function scheduleAutoClose(): void {
+    if (options.closeAfterFinishMs === undefined || autoCloseTimeoutId !== undefined) return;
+    autoCloseTimeoutId = window.setTimeout(close, options.closeAfterFinishMs);
+  }
+
   /** Stores the engine's new state, forwards its events to the caller, and redraws. */
   function applyUpdate(update: TimerUpdate): void {
+    // Compare against the status before it is overwritten: only the update that finishes the timer may start the auto-close.
+    const didJustFinish = justFinished(state.status, update);
     state = update.state;
+    if (didJustFinish) scheduleAutoClose();
     if (update.events.length > 0) options.onEvents?.(update.events);
     render();
   }
@@ -676,6 +702,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     isClosed = true;
 
     window.clearInterval(refreshLoopId);
+    window.clearTimeout(autoCloseTimeoutId);
     screenWakeLock.dispose();
     options.cues?.cancelScheduled();
     stopWatchingAudioState?.();
