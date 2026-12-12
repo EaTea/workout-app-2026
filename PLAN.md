@@ -3821,8 +3821,9 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    "in progress" (`isSessionInProgress`, without its 45-minute idle
    limit): warm-ups and unstarted optional items don't count, skipped
    sets count as done. Every other condition is unchanged: the real today
-   only, nothing logged today, an allowed pair in `program.json`, the same
-   week, neither date already in an active combine, not across a break.
+   only, nothing logged today, today not already in an active combine,
+   not across a break. Allowed pairs don't apply to a finish (rule 6).
+   Yesterday may be the host of a combine (rule 7) but not a donor.
    A fully done yesterday offers nothing.
 2. *What is added.* The added day is built as now, then trimmed before the
    merge: an item whose sets are all done (logged or skipped) on its own
@@ -3843,9 +3844,33 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    the first set of the combined session is logged; the combine lapses if
    today ends with nothing logged; a `?date=` look at 9 Nov shows "Day 1
    done with Day 2 on 10 Nov".
-6. *Not covered.* A part-done day whose pair with today isn't allowed (Day
-   4 then Day 5, or Day 6 then the rest day) gets no offer, as a missed
-   day doesn't. See open question 1.
+6. *Pairs.* A finish ignores `program.json`'s combining pairs (Ed, 12
+   Dec: "finishing should ignore the limits"). Going back to PR 23 rule
+   1's reasons, only two "yesterday into today" cases were blocked, and
+   for a finish each needs at most one guard:
+   - *Day 4 into Day 5.* The pair was left out because swings, single-leg
+     RDL and back extensions load the lower back three times in one
+     session. A finish carries only Day 4's leftovers, so this only
+     happens when the swings or the RDL are still to do. **Guard:** when
+     either is carried in, Day 5's back extensions are left out, the same
+     way a combine leaves out optional core items.
+   - *Day 6 into the rest day.* Blocked only because the rest day isn't a
+     training day, so there was nothing to combine with. Nothing clashes:
+     Day 6's leftovers become a short session on the rest day, worded
+     "Finish Day 6 today". **No guard.** Ed gives up part of his rest day,
+     and that's his call when he taps it.
+   - The other reasons (two upper or two lower days, crossing into a new
+     week) can't happen between yesterday and today, because days
+     alternate upper and lower and the rest day ends each week. Days
+     either side of a break are still never joined.
+7. *A finish that is itself left part done.* Day 1 is part done, its rest
+   is added to Day 2, and that combined session is also left part done.
+   On Day 3 the offer is **"Finish Day 2 today"** with Day 2's own
+   leftovers only. Day 1's leftovers are dropped: they are two days old,
+   and carrying them again would put three days into one session. If
+   Ed tapped "Finish Day 1 today" on Day 2 but logged nothing, that
+   combine lapses (PR 23 rule 6) and Day 3 offers "Add missed Day 2"
+   as now. Day 1 is then two days back and isn't offered.
 
 **Code.**
 
@@ -3885,7 +3910,11 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
 | 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
-| 12 Nov W2 D4 | 13 Nov W2 D5 | 1 set | none | no offer ([4, 5] isn't a pair) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up only | none | "Finish Day 4 today"; D5 back extensions left out |
+| 14 Nov W2 D6 | 15 Nov W2 rest | warm-up, skater bounds | none | "Finish Day 6 today", a short session on the rest day |
+| 9 Nov D1, finished on 10 Nov D2 | 11 Nov W2 D3 | 10 Nov: some of D1 and D2 | none | "Finish Day 2 today" with Day 2's leftovers only |
+| 10 Nov W2 D2 | 12 Nov W2 D4 | 2 sets on 10 Nov, nothing on 11 Nov | none | "Add missed Day 3" (as now); Day 2 not offered (two days back) |
 
 **Milestones.**
 
@@ -3893,8 +3922,10 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 - **Finish a part-done day today** *(behavior change)*
   1. [ ] `setsLeft` split out of `isSessionInProgress` (no behaviour
      change, existing tests pass).
-  2. [ ] The offer accepts a part-done missed day, with its wording.
-  3. [ ] `remainingPartOf` and the length rule.
+  2. [ ] The offer accepts a part-done yesterday (any pair, the rest day as
+     host, a combined yesterday's own day only), with its wording.
+  3. [ ] `remainingPartOf`, the Day 5 back-extension guard and the
+     length rule.
   4. [ ] Rows, the log screen and timers count a carried item's sets from
      both dates; E2E for the flow above.
   5. [ ] README: finishing a part-done day.
@@ -3904,10 +3935,8 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 
 **Open questions for Ed** (with the answer I'm assuming):
 
-1. **Pairs.** *Assumed: the same allowed pairs as combining*, so Day 4
-   into Day 5 and Day 6 into the rest day get no offer. Alternative: allow
-   any day into the next for a finish, or let the rest day take Day 6's
-   leftovers on its own.
+1. **Day 4 into Day 5.** *Assumed: Day 5's back extensions are left out*
+   when swings or the RDL are carried in (rule 6).
 2. **Yesterday's warm-up.** *Assumed: left out* once anything was logged
    yesterday.
 3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
