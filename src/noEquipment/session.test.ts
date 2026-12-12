@@ -198,6 +198,29 @@ describe("yesterdayRemainderFor", () => {
     expect(dayTwoOnly.loggedSetCount).toBe(1);
   });
 
+  it("counts the rows the finish actually brings: a started side plank (optional, dropped for time) is not one of them", () => {
+    // 9 Nov (W2 D1): warm-up and slams (all 6) and pull-ups done; side plank has 1 of 2 sets, so setsLeft counts it.
+    const sets = [
+      ...Array.from({ length: 2 }, (_unused, index) => setOn("2026-11-09", 1, "ytwi", 1, index + 1)),
+      ...Array.from({ length: 2 }, (_unused, index) => setOn("2026-11-09", 1, "pallof_press", 1, index + 1)),
+      ...Array.from({ length: 6 }, (_unused, index) => setOn("2026-11-09", 1, "med_ball_slam", 2, index + 1)),
+      setOn("2026-11-09", 1, "side_plank", 5, 1),
+    ];
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets } } };
+
+    const { session: yesterdayAlone } = buildSwappedSession(program, settings, log, new Map(), "2026-11-09");
+    const countedBySetsLeft = setsLeft(yesterdayAlone, log, "2026-11-09").itemsWithSetsLeft;
+    const remainder = yesterdayRemainderFor(program, settings, log, new Map(), new Map(), [], new Map(), "2026-11-10")!;
+
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", finish);
+    const carriedRowCount = blockSlotsOf(session).filter((slot) => slot.source.day === 1).reduce((count, slot) => count + slot.block.items.length, 0);
+
+    expect(blockSlotsOf(session).flatMap((slot) => slot.block.items.map((item) => item.exercise.id))).not.toContain("side_plank");
+    expect(countedBySetsLeft).toBe(carriedRowCount + 1);
+    expect(remainder.itemsWithSetsLeft).toBe(carriedRowCount);
+  });
+
   it("is undefined when yesterday is the rest day, before the start, or the program has no session there", () => {
     expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-16")).toBeUndefined(); // yesterday 15 Nov is the rest day
     expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-02")).toBeUndefined(); // yesterday is before the start
@@ -377,5 +400,62 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
     const eleventh = sessionOn("2026-11-11");
     expect(tenth.kind === "combined" && tenth.days).toEqual([1, 2]);
     expect(eleventh.kind === "combined" && eleventh.days).toEqual([2, 3]);
+  });
+  describe("choices made on the added date (yesterday) carry into the finish", () => {
+    const yesterday = "2026-11-09";
+    const finish = { hostDay: 2, addedDay: 1, addedDate: yesterday, finish: true as const };
+    /** Day 1's warm-up and one slam logged yesterday; the rest of Day 1 is left. */
+    const partDoneLog: WorkoutLog = { sessions: { [yesterday]: { date: yesterday, programWeek: 2, day: 1, sets: [...setsOf(yesterday, 1, "ytwi", 1, 2), ...setsOf(yesterday, 1, "med_ball_slam", 2, 1)] } } };
+    const boxingSkippedYesterday = new Map([[yesterday, new Set(["1:6"])]]);
+
+    it("yesterday's skipped boxing stays skipped in the carried part: no heavy bag row, and the offer count equals the carried rows", () => {
+      const remainder = yesterdayRemainderFor(program, settings, partDoneLog, new Map(), boxingSkippedYesterday, [], new Map(), "2026-11-10")!;
+
+      const { session } = buildSwappedSessionFor(program, settings, partDoneLog, new Map(), new Map([["2026-11-10", finish]]), "2026-11-10", "2026-11-10", boxingSkippedYesterday);
+      if (session.kind !== "combined") throw new Error("expected a combined session");
+      const carriedRows = blockSlotsOf(session).filter((slot) => slot.source.day === 1 && !slot.block.skipped).flatMap((slot) => slot.block.items);
+      const boxingBlock = blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 6)!.block;
+
+      expect(boxingBlock.skipped).toBe(true);
+      expect(carriedRows.map((item) => item.exercise.id)).not.toContain("heavy_bag");
+      expect(remainder.itemsWithSetsLeft).toBe(carriedRows.length);
+    });
+
+    it("without a skip the boxing block is carried, and a skip stored under the host date works as before", () => {
+      const rowsOfBoxing = (skips: Map<string, Set<string>>) => {
+        const { session } = buildSwappedSessionFor(program, settings, partDoneLog, new Map(), new Map([["2026-11-10", finish]]), "2026-11-10", "2026-11-10", skips);
+        if (session.kind !== "combined") throw new Error("expected a combined session");
+        return blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 6)!.block.skipped === true;
+      };
+
+      expect(rowsOfBoxing(new Map())).toBe(false);
+      expect(rowsOfBoxing(new Map([["2026-11-10", new Set(["1:6"])]]))).toBe(true);
+    });
+
+    it("a skip stored yesterday never hides a block that already has sets logged (logged sets win)", () => {
+      const startedBoxing: WorkoutLog = { sessions: { [yesterday]: { ...partDoneLog.sessions[yesterday]!, sets: [...partDoneLog.sessions[yesterday]!.sets, ...setsOf(yesterday, 1, "heavy_bag", 6, 1)] } } };
+
+      const { session } = buildSwappedSessionFor(program, settings, startedBoxing, new Map(), new Map([["2026-11-10", finish]]), "2026-11-10", "2026-11-10", boxingSkippedYesterday);
+      if (session.kind !== "combined") throw new Error("expected a combined session");
+
+      expect(blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 6)?.block.skipped).not.toBe(true);
+    });
+
+    it("an injury add-back chosen yesterday carries over: the pull-up EMOM is back (halved) in the carried part", () => {
+      const shoulder = [{ area: "shoulder" as const, side: "both" as const, from: "2026-11-01" }];
+      const pullUpIn = (choices: Map<string, Map<string, "addBack">>) => {
+        const { session } = buildSwappedCombinedSession(program, settings, partDoneLog, new Map(), "2026-11-10", finish, new Set(), shoulder, choices);
+        return blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 3)?.block.items[0];
+      };
+
+      const leftOut = pullUpIn(new Map());
+      const addedBackYesterday = pullUpIn(new Map([[yesterday, new Map([["3:pull_up", "addBack" as const]])]]));
+      const addedBackToday = pullUpIn(new Map([["2026-11-10", new Map([["1.3:pull_up", "addBack" as const]])]]));
+
+      expect(leftOut?.leftOut).toBeDefined();
+      expect(addedBackYesterday?.leftOut).toBeUndefined();
+      expect(addedBackYesterday?.exercise.id).toBe("pull_up");
+      expect(addedBackToday?.leftOut).toBeUndefined();
+    });
   });
 });

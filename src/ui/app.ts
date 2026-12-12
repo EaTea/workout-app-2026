@@ -382,6 +382,18 @@ export function startApp(
   }
 
   /**
+   * The added date of the shown date's FINISH combine when `blockKey` is a block of the day it finishes
+   * (its skips are stored under that date too), else undefined. Used by `handleSetBlockSkipped`.
+   */
+  function finishedDateOwningBlock(blockKey: OptionalBlockKey): string | undefined {
+    const combine = combines.get(shownDate);
+    if (combine === undefined || combine.finish !== true) return undefined;
+
+    const isBlockOfFinishedDay = blockKey.startsWith(`${combine.addedDay}:`);
+    return isBlockOfFinishedDay ? combine.addedDate : undefined;
+  }
+
+  /**
    * "Skip boxing" / "Box" / "Add it back" tapped on the shown date: stores the
    * choice for that block (`setBlockSkipped`) and re-renders Today, which then
    * shows or hides the block and its minutes. Returns null on success or the
@@ -395,6 +407,17 @@ export function startApp(
     if (!result.ok) return result.error;
 
     skippedOptionalBlocks = result.skipsByDate;
+
+    // A finish also reads the skips stored under its added date (yesterday's choice). Boxing it today
+    // must clear that one too, or the block would stay skipped (the two dates' skips are merged).
+    const finishedDate = finishedDateOwningBlock(blockKey);
+    if (!skipped && finishedDate !== undefined && skippedOptionalBlocks.get(finishedDate)?.has(blockKey)) {
+      const clearedResult = setBlockSkipped(localStorage, storageKeys.optionalBlockChoices, finishedDate, blockKey, false);
+      if (!clearedResult.ok) return clearedResult.error;
+
+      skippedOptionalBlocks = clearedResult.skipsByDate;
+    }
+
     render();
     // The tapped button is gone after the re-render: focus its counterpart, as the No equipment tick does.
     document.querySelector<HTMLElement>(`[data-optional-block-key="${CSS.escape(blockKey)}"][data-optional-block-control="${focusAfter}"]`)?.focus();
