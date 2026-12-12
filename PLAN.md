@@ -3802,7 +3802,7 @@ as a missed one, and only what is left of it is added to today:
 ```
  9 Nov (W2 D1): warm-up and med ball slams logged, then bed
  10 Nov (W2 D2), relaunch, nothing logged today yet
-   Today · Day 2 ─▶ [ Finish Day 1 today (3 exercises left) ]
+   Today · Day 2 ─▶ [ Finish Day 1 today (5 exercises left) ]
         tap ──▶ Today · Week 2 · Day 2 + rest of Day 1
                   D2 warm-up                        (D1 warm-up left out: done yesterday)
                   D2 split-squat jumps               (D1 slams left out: all 6 sets done)
@@ -3838,7 +3838,7 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    numbered 1 to 4 and saved on today's date with their own day (PR 24).
    Where the plan's target changes from set to set (the calf raise), the
    targets of the sets already done are dropped from the front. History
-   shows sets 1–2 on 9 Nov and sets 1–4 under "Week 2 · Day 2 + Day 1" on
+   shows sets 1–2 on 9 Nov and sets 1–4 under "Week 2 · Day 1 + Day 2" on
    10 Nov. Last night's sets are edited in History, as now.
 4. *Length.* The header adds only the minutes of what is left: the added
    day's `targetMinutes` scaled by the share of its required sets left,
@@ -3911,7 +3911,8 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
 | 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
-| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (calf raise left); D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions left out (the RDL is carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up only | none | "Finish Day 4 today"; D5 back extensions left out |
 | 14 Nov W2 D6 | 15 Nov W2 rest | warm-up, skater bounds | none | "Finish Day 6 today", a short session on the rest day |
 | 9 Nov D1, finished on 10 Nov D2 | 11 Nov W2 D3 | 10 Nov: some of D1 and D2 | none | "Finish Day 2 today" with Day 2's leftovers only |
@@ -3955,6 +3956,21 @@ Rules (changes to PR 23's rules; everything not listed works as there):
        as it offers no combine.
      - [x] *A finish's added date is not a donor.* It was trained, so its
        own view keeps its session instead of "Day N done with Day M".
+     - [x] *Yesterday's choices come across.* The carried part reads its
+       skipped boxing and injury add-back / half-sets choices from its own
+       date as well as today's (either date's choice holds; boxing it
+       today clears yesterday's skip). The offer's "N exercises left" is
+       counted from the finish it would build, so it matches the rows.
+     - [x] *Plan text:* the Day 4 worked example (warm-up and swings
+       leave the RDL to do, so the back extensions go), the diagram's
+       exercise count, and History's heading.
+     - *Not changed, on purpose:* the guard's exercise ids stay in code
+       (one guard, for one pair; moving it into `program.json` can follow
+       if more appear); "Last time" for a carried row is last night's
+       partial sets, as for any logged set.
+     - *For Ed:* a part-done plain combine (its next day is a donor)
+       can't be finished, and a day never started on a finish's host date
+       can't be added as missed later.
   - **Merge point:** after a relaunch past midnight, Ed can add the rest
     of yesterday's session to today, and plain combines work as before.
 
