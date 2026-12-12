@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CombinesByDate } from "../combine/model";
 import type { WorkoutLog } from "../log/model";
-import { activeCombineOn, activeDonorOn, combineOffersFor, donorOnDate, isLapsedCombine } from "./combineOffers";
+import type { SessionRemainder } from "../log/sessionProgress";
+import { activeCombineOn, activeDonorOn, combineOffersFor, donorOnDate, isFinishCombine, isLapsedCombine } from "./combineOffers";
 import { parseProgram } from "./parse";
 
 /**
@@ -35,8 +36,9 @@ function offers(
   startDate: string | null = START,
   forProgram = program,
   realToday: string = today,
+  yesterdayRemainder: SessionRemainder | undefined = undefined,
 ): string[] {
-  return combineOffersFor(forProgram, startDate, [], today, log, combines, realToday).map((offer) => `${offer.kind} ${offer.day} ${offer.date}`);
+  return combineOffersFor(forProgram, startDate, [], today, log, combines, realToday, yesterdayRemainder).map((offer) => `${offer.kind} ${offer.day} ${offer.date}`);
 }
 
 describe("combineOffersFor, worked examples", () => {
@@ -45,7 +47,7 @@ describe("combineOffersFor, worked examples", () => {
   });
 
   it("gives the record to store with the offer", () => {
-    expect(combineOffersFor(program, START, [], "2026-11-09", EMPTY_LOG, NO_COMBINES, "2026-11-09")[0]!.combine).toEqual({ hostDay: 1, addedDay: 2, addedDate: "2026-11-10" });
+    expect(combineOffersFor(program, START, [], "2026-11-09", EMPTY_LOG, NO_COMBINES, "2026-11-09", undefined)[0]!.combine).toEqual({ hostDay: 1, addedDay: 2, addedDate: "2026-11-10" });
   });
 
   it("12 Nov (W2 D4), Day 3 not logged: Add missed Day 3, and no Add Day 5", () => {
@@ -225,5 +227,176 @@ describe("combineOffersFor, stale combines do not block offers", () => {
 
     // With the new start date 10 Nov is W2 D1 (3 Nov start), so Day 2 is 11 Nov.
     expect(offers("2026-11-10", EMPTY_LOG, stale, "2026-11-03")).toEqual(["addNext 2 2026-11-11"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// "Finish Day N today" (a part-done yesterday)
+// ---------------------------------------------------------------------------
+
+/** What `setsLeft` would report for a part-done yesterday: some sets logged, `exercisesLeft` exercises to do. */
+function partDone(exercisesLeft: number, loggedSetCount = 2): SessionRemainder {
+  return { loggedSetCount, itemsWithSetsLeft: exercisesLeft, requiredSetsLeft: exercisesLeft * 2 };
+}
+
+/** The offers on `today` (also the real today) as "kind day date left" text, given yesterday's remainder. */
+function finishOffers(today: string, log: WorkoutLog, remainder: SessionRemainder | undefined, combines: CombinesByDate = NO_COMBINES): string[] {
+  return combineOffersFor(program, START, [], today, log, combines, today, remainder).map((offer) => `${offer.kind} ${offer.day} ${offer.date} ${offer.exercisesLeft}`);
+}
+
+describe("combineOffersFor, finish (worked examples)", () => {
+  it("9 Nov D1 part done, 10 Nov D2 nothing logged: Finish Day 1 (3 left) after Add Day 3, no Add missed", () => {
+    expect(finishOffers("2026-11-10", logOn("2026-11-09"), partDone(3))).toEqual(["addNext 3 2026-11-11 0", "finish 1 2026-11-09 3"]);
+  });
+
+  it("gives the record to store: host Day 2, added Day 1 from 9 Nov", () => {
+    const offer = combineOffersFor(program, START, [], "2026-11-10", logOn("2026-11-09"), NO_COMBINES, "2026-11-10", partDone(3)).find((candidate) => candidate.kind === "finish")!;
+    expect(offer.combine).toEqual({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09" });
+    expect(isFinishCombine("2026-11-10", offer.combine, logOn("2026-11-09"))).toBe(true);
+  });
+
+  it("every required set done yesterday: no finish, and no Add missed either (something is logged)", () => {
+    expect(finishOffers("2026-11-10", logOn("2026-11-09"), { loggedSetCount: 5, itemsWithSetsLeft: 0, requiredSetsLeft: 0 })).toEqual(["addNext 3 2026-11-11 0"]);
+  });
+
+  it("nothing logged yesterday: Add missed Day 1 as before", () => {
+    expect(finishOffers("2026-11-10", EMPTY_LOG, { loggedSetCount: 0, itemsWithSetsLeft: 6, requiredSetsLeft: 12 })).toEqual(["addNext 3 2026-11-11 0", "addMissed 1 2026-11-09 0"]);
+  });
+
+  it("a set logged today: no offer", () => {
+    expect(finishOffers("2026-11-10", logOn("2026-11-09", "2026-11-10"), partDone(3))).toEqual([]);
+  });
+
+  it("11 Nov D3 -> 12 Nov D4 (a pair): Finish Day 3", () => {
+    expect(finishOffers("2026-11-12", logOn("2026-11-11"), partDone(2))).toEqual(["finish 3 2026-11-11 2"]);
+  });
+
+  it("12 Nov D4 -> 13 Nov D5 (not a pair): Finish Day 4, with Add Day 6 first", () => {
+    expect(finishOffers("2026-11-13", logOn("2026-11-12"), partDone(4))).toEqual(["addNext 6 2026-11-14 0", "finish 4 2026-11-12 4"]);
+  });
+
+  it("14 Nov D6 -> 15 Nov rest day: Finish Day 6 only (no Add buttons on the rest day)", () => {
+    expect(finishOffers("2026-11-15", logOn("2026-11-14"), partDone(2))).toEqual(["finish 6 2026-11-14 2"]);
+  });
+
+  it("the rest day with Day 6 untouched or done: nothing", () => {
+    expect(finishOffers("2026-11-15", EMPTY_LOG, undefined)).toEqual([]);
+    expect(finishOffers("2026-11-15", logOn("2026-11-14"), { loggedSetCount: 3, itemsWithSetsLeft: 0, requiredSetsLeft: 0 })).toEqual([]);
+  });
+
+  it("rule 7: Day 1 finished on 10 Nov (a host), Day 2's leftovers on 11 Nov: Finish Day 2 only, Day 1 never offered", () => {
+    const combines: CombinesByDate = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }]]);
+    // Both days' sets are on 10 Nov; the remainder passed in is Day 2's own (2 exercises left).
+    expect(finishOffers("2026-11-11", logOn("2026-11-09", "2026-11-10"), partDone(2), combines)).toEqual(["addNext 4 2026-11-12 0", "finish 2 2026-11-10 2"]);
+  });
+
+  it("10 Nov D2 -> 12 Nov D4 with 11 Nov empty: Add missed Day 3 (as now), Day 2 not offered (two days back)", () => {
+    expect(finishOffers("2026-11-12", logOn("2026-11-10"), undefined)).toEqual(["addMissed 3 2026-11-11 0"]);
+  });
+});
+
+describe("combineOffersFor, finish (when it is not offered)", () => {
+  it("not on a ?date preview of another date", () => {
+    expect(combineOffersFor(program, START, [], "2026-11-10", logOn("2026-11-09"), NO_COMBINES, "2026-11-12", partDone(3))).toEqual([]);
+  });
+
+  it("not when yesterday is across a break", () => {
+    const breakOnTenth = [{ from: "2026-11-10", to: "2026-11-11" }];
+    // 11 Nov is the first day back: program day 2 (10 Nov was a break day), so 10 Nov is not Day 1.
+    const offersAfterBreak = combineOffersFor(program, START, breakOnTenth, "2026-11-11", logOn("2026-11-10"), NO_COMBINES, "2026-11-11", partDone(3));
+    expect(offersAfterBreak.map((offer) => offer.kind)).not.toContain("finish");
+  });
+
+  it("not when yesterday is a donor date of an active combine", () => {
+    // Day 3 (11 Nov) was folded into Day 2 on 10 Nov: its date is a donor, whatever is logged there.
+    const combines: CombinesByDate = new Map([["2026-11-10", { hostDay: 2, addedDay: 3, addedDate: "2026-11-11" }]]);
+    expect(finishOffers("2026-11-12", logOn("2026-11-10", "2026-11-11"), partDone(2), combines)).toEqual([]);
+  });
+
+  it("not on Day 1 of a week (the rest day ends each week), whatever the remainder", () => {
+    expect(finishOffers("2026-11-16", logOn("2026-11-15"), partDone(2))).toEqual(["addNext 2 2026-11-17 0"]);
+  });
+
+  it("not when today is already a host or donor", () => {
+    const combines: CombinesByDate = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }]]);
+    expect(finishOffers("2026-11-10", logOn("2026-11-09"), partDone(3), combines)).toEqual([]);
+  });
+
+  it("not before the start, after the program, or without a remainder", () => {
+    expect(finishOffers("2026-11-10", logOn("2026-11-09"), undefined)).toEqual(["addNext 3 2026-11-11 0"]);
+    expect(combineOffersFor(program, START, [], "2026-11-01", logOn("2026-10-31"), NO_COMBINES, "2026-11-01", partDone(1))).toEqual([]);
+    expect(combineOffersFor(program, START, [], "2026-12-28", logOn("2026-12-27"), NO_COMBINES, "2026-12-28", partDone(1))).toEqual([]);
+  });
+
+  it("not when yesterday has a remainder but no logged sets", () => {
+    expect(finishOffers("2026-11-10", logOn("2026-11-09"), { loggedSetCount: 0, itemsWithSetsLeft: 3, requiredSetsLeft: 3 })).toEqual(["addNext 3 2026-11-11 0"]);
+  });
+});
+
+describe("isFinishCombine", () => {
+  const combine = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+
+  it("is true for the day before the host date with a set logged on it", () => {
+    expect(isFinishCombine("2026-11-10", combine, logOn("2026-11-09"))).toBe(true);
+  });
+
+  it("is false when nothing is logged on the added date (a plain Add missed Day, its sets are on the host date)", () => {
+    expect(isFinishCombine("2026-11-10", combine, logOn("2026-11-10"))).toBe(false);
+    expect(isFinishCombine("2026-11-10", combine, EMPTY_LOG)).toBe(false);
+  });
+
+  it("is false when the added date is not the day before (Add Day next, or two days back)", () => {
+    expect(isFinishCombine("2026-11-09", { hostDay: 1, addedDay: 2, addedDate: "2026-11-10" }, logOn("2026-11-10"))).toBe(false);
+    expect(isFinishCombine("2026-11-11", { hostDay: 3, addedDay: 1, addedDate: "2026-11-09" }, logOn("2026-11-09"))).toBe(false);
+  });
+});
+
+describe("activeCombineOn and finish combines", () => {
+  it("accepts a Day 4 -> 5 finish (not an allowed pair) once Day 4 has a set", () => {
+    const finish: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-13", finish, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toBeDefined();
+    expect(activeDonorOn(program, START, [], "2026-11-12", finish, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toEqual({ day: 4, hostDay: 5, hostDate: "2026-11-13" });
+  });
+
+  it("still rejects a non-finish [4, 5] combine (nothing logged on Day 4's date)", () => {
+    const missed: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-13", missed, logOn("2026-11-13"), "2026-11-13")).toBeUndefined();
+  });
+
+  it("accepts a Day 6 -> rest day finish (the host is not a training day)", () => {
+    const finish: CombinesByDate = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14" }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-15", finish, logOn("2026-11-14", "2026-11-15"), "2026-11-15")).toBeDefined();
+    expect(activeDonorOn(program, START, [], "2026-11-14", finish, logOn("2026-11-14", "2026-11-15"), "2026-11-15")).toBeDefined();
+  });
+
+  it("still rejects a rest-day host that is not a finish", () => {
+    const missed: CombinesByDate = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14" }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-15", missed, logOn("2026-11-15"), "2026-11-15")).toBeUndefined();
+  });
+
+  it("rejects a finish whose host day does not match the date, or whose added day is the rest day", () => {
+    const wrongHost: CombinesByDate = new Map([["2026-11-13", { hostDay: 4, addedDay: 3, addedDate: "2026-11-12" }]]);
+    expect(activeCombineOn(program, START, [], "2026-11-13", wrongHost, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toBeUndefined();
+
+    // Day 7 (the rest day) cannot be finished into Day 1 of the next week: added day has no training.
+    const restAdded: CombinesByDate = new Map([["2026-11-16", { hostDay: 1, addedDay: 7, addedDate: "2026-11-15" }]]);
+    expect(activeCombineOn(program, START, [], "2026-11-16", restAdded, logOn("2026-11-15", "2026-11-16"), "2026-11-16")).toBeUndefined();
+  });
+
+  it("rule 7: yesterday is both a host (of Day 1) and the added date of today's finish; both stay active", () => {
+    const combines: CombinesByDate = new Map([
+      ["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }],
+      ["2026-11-11", { hostDay: 3, addedDay: 2, addedDate: "2026-11-10" }],
+    ]);
+    const log = logOn("2026-11-09", "2026-11-10", "2026-11-11");
+
+    expect(activeCombineOn(program, START, [], "2026-11-10", combines, log, "2026-11-11")).toBeDefined();
+    expect(activeCombineOn(program, START, [], "2026-11-11", combines, log, "2026-11-11")).toBeDefined();
+    // 10 Nov is the donor date of the finish on 11 Nov.
+    expect(activeDonorOn(program, START, [], "2026-11-10", combines, log, "2026-11-11")).toEqual({ day: 2, hostDay: 3, hostDate: "2026-11-11" });
   });
 });

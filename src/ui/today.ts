@@ -389,7 +389,7 @@ function renderTrainingDay(
   // "Short on time? Add Day N to today" and "Add missed Day N to today", right under the header so they are
   // seen without scrolling. Only on the real today, while nothing is logged and the pair is allowed.
   if (combine !== undefined) {
-    const offers = combineOffersFor(program, startDate, breaks, date, log, combine.combines, combine.realToday);
+    const offers = combineOffersFor(program, startDate, breaks, date, log, combine.combines, combine.realToday, undefined /* TODO(next step): yesterdayRemainderFor */);
     if (offers.length > 0) parts.push(renderCombineOffers(offers, combine.actions));
   }
 

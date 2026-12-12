@@ -3923,8 +3923,10 @@ Rules (changes to PR 23's rules; everything not listed works as there):
   1. [x] `setsLeft` split out of `isSessionInProgress` (no behaviour
      change, existing tests pass). It returns the logged set count and
      the items and sets left, so the offer can word "N exercises left".
-  2. [ ] The offer accepts a part-done yesterday (any pair, the rest day as
-     host, a combined yesterday's own day only), with its wording.
+  2. [x] The offer accepts a part-done yesterday (any pair, the rest day as
+     host, a combined yesterday's own day only). Pure logic only: a stored
+     combine counts as a finish when its added date is the day before and
+     has sets (`isFinishCombine`); Today wires the offer in step 4.
   3. [ ] `remainingPartOf`, the Day 5 back-extension guard and the
      length rule.
   4. [ ] Rows, the log screen and timers count a carried item's sets from

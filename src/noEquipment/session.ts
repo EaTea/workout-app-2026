@@ -3,6 +3,8 @@ import type { WorkoutLog } from "../log/model";
 import type { OptionalBlockKey, SkippedBlocksByDate } from "../optionalBlocks/model";
 import { applySkippedBlocks } from "../optionalBlocks/session";
 import { combineSessions, type CombinedSession } from "../program/combine";
+import { setsLeft, type SessionRemainder } from "../log/sessionProgress";
+import { addDaysToDate } from "../program/calendar";
 import { activeCombineOn } from "../program/combineOffers";
 import { applyNoEquipmentChoices } from "../program/noEquipment";
 import type { Program } from "../program/model";
@@ -221,4 +223,40 @@ export function buildSwappedSessionFor(
   if (combine !== undefined) return buildSwappedCombinedSession(program, settings, log, ticks, date, combine, skippedBlockKeys, injuries, injuryChoices);
 
   return buildSwappedSession(program, settings, log, ticks, date, skippedBlockKeys, injuries, injuryChoices);
+}
+
+/**
+ * What is left of YESTERDAY's own program day, for the "Finish Day N today"
+ * offer. Builds yesterday's plain single-day session with
+ * `buildSwappedSession` (never the combined one, so a yesterday that hosted a
+ * combine counts only its own day's items: PLAN.md rule 7; sets logged in a
+ * combined session carry their own `day`, which `setsLeft` matches) and
+ * counts it with `setsLeft`. Yesterday's skipped optional blocks come from
+ * `skippedBlocks` under yesterday's date, its ticks from `ticks` under the
+ * same date (`buildSwappedSession` reads them). Returns undefined when
+ * yesterday is not a training session or the session cannot be built.
+ *
+ *   today ─▶ yesterday ─▶ buildSwappedSession ─▶ setsLeft ─▶ combineOffersFor(.., yesterdayRemainder)
+ */
+export function yesterdayRemainderFor(
+  program: Program,
+  settings: TrainingSettings,
+  log: WorkoutLog,
+  ticks: NoEquipmentTicks,
+  skippedBlocks: SkippedBlocksByDate,
+  injuries: readonly Injury[],
+  injuryChoices: InjuryChoices,
+  today: string,
+): SessionRemainder | undefined {
+  const yesterday = addDaysToDate(today, -1);
+
+  try {
+    const { session } = buildSwappedSession(program, settings, log, ticks, yesterday, skippedBlocks.get(yesterday) ?? NO_SKIPPED_BLOCKS, injuries, injuryChoices);
+    if (session.kind !== "training") return undefined;
+
+    return setsLeft(session, log, yesterday);
+  } catch {
+    // A program gap on yesterday: nothing to finish.
+    return undefined;
+  }
 }

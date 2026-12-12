@@ -6,7 +6,7 @@ import { parseProgram } from "../program/parse";
 import { buildSession, type SessionView } from "../program/schedule";
 import type { TrainingSettings } from "../settings/model";
 import type { NoEquipmentTicks } from "./model";
-import { buildSwappedCombinedSession, buildSwappedSession, buildSwappedSessionFor } from "./session";
+import { buildSwappedCombinedSession, buildSwappedSession, buildSwappedSessionFor, yesterdayRemainderFor } from "./session";
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 const settings: TrainingSettings = {
@@ -161,5 +161,44 @@ describe("buildSwappedCombinedSession and buildSwappedSessionFor", () => {
     const hostSlams = session.blocks.flatMap((block) => block.parts).find((part) => part.source.day === 1 && part.source.blockPosition === 2)!.block.items[0]!;
     expect(hostSlams.exercise.id).toBe("med_ball_slam");
     expect(hostSlams.sets).toHaveLength(3); // 3 x 6 on W4 D1, per the worked examples
+  });
+});
+
+describe("yesterdayRemainderFor", () => {
+  /** Logs one set on `date`, as the given day, for the exercise at a block position. */
+  function setOn(date: string, day: number, exerciseId: string, blockPosition: number, setNumber: number): WorkoutLog["sessions"][string]["sets"][number] {
+    return { exerciseId, day, blockPosition, setNumber, reps: 6, loggedAt: new Date(`${date}T22:00:00Z`) };
+  }
+
+  it("counts a plain yesterday's logged sets and what is left", () => {
+    // 9 Nov is W2 D1; today is 10 Nov. Two med ball slams (block 2) logged yesterday.
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: [setOn("2026-11-09", 1, "med_ball_slam", 2, 1), setOn("2026-11-09", 1, "med_ball_slam", 2, 2)] } } };
+
+    const remainder = yesterdayRemainderFor(program, settings, log, new Map(), new Map(), [], new Map(), "2026-11-10")!;
+
+    expect(remainder.loggedSetCount).toBe(2);
+    expect(remainder.itemsWithSetsLeft).toBeGreaterThan(0);
+  });
+
+  it("is zero logged for an untouched yesterday", () => {
+    expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-10")!.loggedSetCount).toBe(0);
+  });
+
+  it("counts only the host day's own items when yesterday was a combined session (rule 7)", () => {
+    // 10 Nov hosted Day 2 + Day 1; a Day 1 set and a Day 2 set are logged on it. Today is 11 Nov.
+    const log: WorkoutLog = {
+      sessions: { "2026-11-10": { date: "2026-11-10", programWeek: 2, day: 2, sets: [setOn("2026-11-10", 1, "med_ball_slam", 2, 1), setOn("2026-11-10", 2, "split_squat_jump", 2, 1)] } },
+    };
+    const dayTwoOnly = yesterdayRemainderFor(program, settings, log, new Map(), new Map(), [], new Map(), "2026-11-11")!;
+    const dayOneSetRemoved: WorkoutLog = { sessions: { "2026-11-10": { ...log.sessions["2026-11-10"]!, sets: [log.sessions["2026-11-10"]!.sets[1]!] } } };
+
+    // Day 1's set is ignored: removing it changes nothing.
+    expect(dayTwoOnly).toEqual(yesterdayRemainderFor(program, settings, dayOneSetRemoved, new Map(), new Map(), [], new Map(), "2026-11-11"));
+    expect(dayTwoOnly.loggedSetCount).toBe(1);
+  });
+
+  it("is undefined when yesterday is the rest day, before the start, or the program has no session there", () => {
+    expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-16")).toBeUndefined(); // yesterday 15 Nov is the rest day
+    expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-02")).toBeUndefined(); // yesterday is before the start
   });
 });
