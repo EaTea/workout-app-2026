@@ -3775,6 +3775,128 @@ is one more tap before the next set.
    longer feels like waiting again.
 2. **A setting to turn it off.** *Assumed: no*, unless Ed asks.
 
+### Plan: finish a session left unfinished overnight *(design)*
+
+Ed's ask (12 Dec): he asked what happens to a session started late at
+night and left part done, and after the answer below said that the gap
+("no way back to an unfinished session once the date moves on") is
+"kinda annoying".
+
+**What happens today.** Sets are filed under the local calendar date the
+session was opened on (`shownDate` in `ui/app.ts`, and the date in every
+`#/log/<date>/...` address), so logging past midnight is already safe
+while the app stays open. But when the app is relaunched after midnight
+(the home-screen app always starts at `start_url`, with no date in it),
+Today opens on the new date. The old session's logged sets are in
+History, which can edit or delete them but not add the missing ones, and
+"Add missed Day" only offers a day with nothing logged. The only way back
+is typing `?date=YYYY-MM-DD` in a browser tab, which the home-screen app
+can't do.
+
+**How it should behave.**
+
+```
+ relaunch on 10 Nov, nothing logged today yet, 9 Nov part done
+   Today (10 Nov) ─▶ card: "Day 1 from yesterday isn't finished (8 of 22 sets)"
+                           [ Finish it ]   [ Not now ]
+        Finish it ──▶ shownDate = 9 Nov ──▶ Today shows 9 Nov's session,
+                                            "Finishing yesterday's session"
+                                            banner with [ Back to today ]
+        Back to today ─▶ shownDate = 10 Nov (as the new-day banner does now)
+        Not now ──▶ card hidden for 9 Nov (remembered on this device)
+```
+
+- *When the card shows.* On Today, when the shown date is the real today
+  (not a `?date=` preview), yesterday's session (the calendar date before,
+  as built for Today, with its swaps, combines, skipped boxing and injury
+  choices) has at least one set logged and at least one required set left,
+  counted exactly as the keep-awake check counts "in progress" (warm-ups
+  and unstarted optional items don't count, skipped sets count as done),
+  but with no 45-minute idle limit. It also needs: nothing logged on today
+  yet, and "Not now" not tapped for that date.
+- *Only yesterday.* Two days back is a different case (a missed day, not
+  an interrupted session) and is not offered. The next morning still
+  counts, because the date before is still yesterday.
+- *Finish it* moves the pinned shown date back to yesterday, the same way
+  the new-day banner moves it forward, so Today, its rows, the log screen,
+  the timers and "Log set" all work on yesterday's session unchanged.
+  Logging to a past date is already allowed (backfilling).
+- *The banner.* While the shown date is a resumed yesterday, the top of
+  Today shows "Finishing yesterday's session" (same amber banner, button
+  "Back to today") in place of "It's a new day". Tapping it, or a
+  relaunch, goes back to the real today. The card is gone once yesterday
+  has no sets left.
+- *Screen stays awake* for the resumed session as for today's (rule 8,
+  with its 45-minute idle timeout counted from the last set): the
+  "date is the real today" condition also accepts the resumed date.
+- *Unchanged:* where sets are saved, History, "Add missed Day", combines,
+  the check-in and retest cards (they still can't save on a date that
+  isn't the real today).
+
+**Code.**
+
+- `log/sessionProgress.ts`: split the counting out of
+  `isSessionInProgress` into `hasSetsLeft(session, log, date)` (pure, no
+  clock); `isSessionInProgress` keeps its idle timeout on top. Same
+  behaviour, so its tests stay as they are.
+- `log/unfinishedYesterday.ts` (new, pure): `unfinishedYesterdayOffer`
+  takes the program, settings, log, the stored per-date choices, the
+  dismissed date and the real today, and returns `{ date, dayNumber,
+  setsDone, setsPlanned }` or undefined.
+- Storage: the "Not now" date in its own key (`<program>.unfinished-
+  dismissed`), with a wire type and `toWire`/`fromWire` like
+  `retestDismissed`. A bad stored value reads as "not dismissed".
+- `ui/unfinishedCard.ts` (new): the card. `ui/newDayBanner.ts`: a second
+  wording for the resumed case. `ui/app.ts`: an `isResumedYesterday` flag
+  next to `shownDate`, the card's handlers, and the wake-lock condition.
+- No change to the log or its wire type.
+
+**Tests.**
+
+- Unit: `hasSetsLeft` (as the existing in-progress cases, minus the
+  timeout); `unfinishedYesterdayOffer` for the worked examples below; the
+  dismissed-date wire round trip and a corrupt value.
+- E2E (`e2e/today.spec.ts`): log one set at 23:30, relaunch at 00:30, see
+  the card, Finish it, log a set and find it under yesterday, Back to
+  today; Not now survives a reload; no card after a fully logged
+  yesterday, or once today has a set, or in a `?date=` preview; the
+  resumed session keeps the screen awake (`e2e/wakeLock.spec.ts`).
+
+**Worked examples** (9 Nov is Day 1, 10 Nov is Day 2, real today 10 Nov):
+
+| 9 Nov logged | 10 Nov logged | Not now | Card? |
+| --- | --- | --- | --- |
+| 1 of 6 med ball slams, nothing else | none | no | yes, Day 1 |
+| every required set (warm-up unlogged) | none | no | no |
+| nothing | none | no | no (a missed day, not this card) |
+| 1 set | 1 set | no | no |
+| 1 set | none | tapped on 10 Nov | no |
+| 1 set on 8 Nov only (real today 10 Nov) | none | no | no (not yesterday) |
+
+**Milestones.**
+
+- **This plan** *(design)*
+- **Finish yesterday's session** *(behavior change)*
+  1. [ ] `hasSetsLeft` split out of `isSessionInProgress` (no behaviour
+     change, existing tests pass).
+  2. [ ] `unfinishedYesterdayOffer` and its unit tests.
+  3. [ ] The "Not now" date: wire type, storage and tests.
+  4. [ ] The card, Finish it, the resumed banner, and the E2E above.
+  5. [ ] Keep the screen awake for a resumed session, with E2E.
+  6. [ ] README: the unfinished-session card.
+  7. [ ] Challenger review fixes, each its own commit.
+  - **Merge point:** after a relaunch past midnight, Ed can finish the
+    session he started and get back to today, and nothing else changes.
+
+**Open questions for Ed** (with the answer I'm assuming):
+
+1. **Only yesterday?** *Assumed: yes.* Older part-done sessions stay as
+   they are.
+2. **Hide the card once today has a set logged?** *Assumed: yes*, so it
+   doesn't nag after he has moved on.
+3. **Wording.** *Assumed:* "Day 1 from yesterday isn't finished (8 of 22
+   sets)" with "Finish it" and "Not now".
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
