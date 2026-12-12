@@ -1,5 +1,6 @@
 import { setsLeft, setsNeededToComplete } from "../log/sessionProgress";
 import type { WorkoutLog } from "../log/model";
+import { countSetsForItem } from "../log/itemSets";
 import { setsForItem, skippedSetNumbersForItem } from "../log/operations";
 import type { TrainingSessionView } from "./combine";
 import type { DayNumber, Program } from "./model";
@@ -40,7 +41,7 @@ const MINUTES_STEP = 5;
  *
  *   warm-up blocks                         ──▶ left out (done before the session stopped)
  *   item with all required sets done       ──▶ left out
- *   item with some sets done               ──▶ kept as it is (full set count, for now)
+ *   item with some sets done               ──▶ kept, cut to its sets left (`cutToSetsLeft`)
  *   optional item nothing was done for     ──▶ kept (the merge drops it for time)
  *   block with no items left               ──▶ left out
  *   remaining blocks                       ──▶ keep their own `position` (sets are keyed by it)
@@ -63,7 +64,9 @@ export function remainingPartOf(session: TrainingSessionView, log: WorkoutLog, d
       continue;
     }
 
-    const keptItems = block.items.filter((item) => !isItemDone(item, block, session.dayNumber, log, date));
+    const keptItems = block.items
+      .filter((item) => !isItemDone(item, block, session.dayNumber, log, date))
+      .map((item) => cutToSetsLeft(item, block, session.dayNumber, log, date));
     if (keptItems.length > 0) keptBlocks.push({ ...block, items: keptItems });
   }
 
@@ -85,6 +88,62 @@ function isItemDone(item: ItemView, block: BlockView, day: DayNumber, log: Worko
   if (doneCount === 0) return false;
 
   return doneCount >= setsNeededToComplete(item, block);
+}
+
+/**
+ * Rule 3: a part-done item carries only its sets left, so Today shows
+ * "4 sets" for slams with 2 of 6 done, numbered 1..4. Called by
+ * `remainingPartOf` for every item it keeps; an untouched item (or one an
+ * injury leaves out) is returned as it is, with no `carriedFromYesterday`.
+ *
+ * How the cut works follows how `countSetsForItem` defines the item's count,
+ * so the cut item's count is exactly what is left:
+ *
+ *   item.sets given     ──▶ drop the SetViews of the done set numbers (not
+ *                           "the first N"), so each remaining set keeps its
+ *                           own target (the calf raise's heavy set, then the
+ *                           moderate ones, stays right whichever were done)
+ *   EMOM                ──▶ minutes - done
+ *   interval (rounds)   ──▶ min and max both reduced by done (min >= 1, max >= min)
+ *   block-level rounds  ──▶ NOT cut: the block's rounds are shared by all of
+ *                           its items, so one item's progress cannot change
+ *                           them. Only `carriedFromYesterday` is set. (No item
+ *                           in the shipped programs is like this today: the
+ *                           only block rounds sit on warm-ups, which a finish
+ *                           leaves out.)
+ *
+ * Does not change its input.
+ */
+function cutToSetsLeft(item: ItemView, block: BlockView, day: DayNumber, log: WorkoutLog, date: string): ItemView {
+  if (item.leftOut !== undefined) return item;
+
+  const exerciseId = item.exercise.id;
+  const loggedSetNumbers = setsForItem(log, date, block.position, exerciseId, day).map((loggedSet) => loggedSet.setNumber);
+  const skippedSetNumbers = skippedSetNumbersForItem(log, date, block.position, exerciseId, day);
+  const doneSetNumbers = new Set([...loggedSetNumbers, ...skippedSetNumbers]);
+  const doneCount = loggedSetNumbers.length + skippedSetNumbers.length;
+  if (doneCount === 0) return item;
+
+  const carriedFromYesterday = { done: doneCount, total: countSetsForItem(item, block) };
+
+  if (item.sets.length > 0) {
+    // 1-based set numbers: set number n is `item.sets[n - 1]`.
+    const setsNotDone = item.sets.filter((_setView, index) => !doneSetNumbers.has(index + 1));
+    return { ...item, sets: setsNotDone, carriedFromYesterday };
+  }
+
+  if (item.format === "emom" && item.minutes !== undefined) {
+    return { ...item, minutes: item.minutes - doneCount, carriedFromYesterday };
+  }
+
+  if (item.format === "interval" && item.rounds) {
+    const min = Math.max(1, item.rounds.min - doneCount);
+    const max = Math.max(min, item.rounds.max - doneCount);
+    return { ...item, rounds: { min, max }, carriedFromYesterday };
+  }
+
+  // Block-level rounds (see above), or a one-set item (already dropped as done).
+  return { ...item, carriedFromYesterday };
 }
 
 /**

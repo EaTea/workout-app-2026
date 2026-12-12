@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countSetsForItem } from "../log/itemSets";
 import type { LoggedSet, WorkoutLog } from "../log/model";
+import { setsLeft, setsNeededToComplete } from "../log/sessionProgress";
 import type { TrainingSettings } from "../settings/model";
 import type { TrainingSessionView } from "./combine";
 import { LOWER_BACK_HEAVY_EXERCISE_IDS, remainingPartOf, withoutBackExtensionsWhenLowerBackLoaded } from "./finish";
 import { parseProgram } from "./parse";
-import { buildSession } from "./schedule";
+import { buildSession, type BlockView } from "./schedule";
 
 /**
  * Tests for the pure parts of a "finish" (PLAN.md rules 2, 4 and 6), using the
@@ -38,6 +39,16 @@ function logWith(date: string, sets: LoggedSet[]): WorkoutLog {
   return { sessions: { [date]: { date, sets } } };
 }
 
+/** The program day number of a training session. */
+function dayNumberOf(session: TrainingSessionView): number {
+  return session.dayNumber;
+}
+
+/** `session` with only the block at `position`, as a part to cut. */
+function dayWithOnlyBlock(session: TrainingSessionView, position: number): TrainingSessionView {
+  return { ...session, blocks: session.blocks.filter((block) => block.position === position) };
+}
+
 /** "position:exercise ids" of every block, e.g. "3:pull_up". */
 function outline(session: TrainingSessionView): string[] {
   return session.blocks.map((block) => `${block.position}:${block.items.map((item) => item.exercise.id).join("&")}`);
@@ -59,13 +70,122 @@ describe("remainingPartOf", () => {
     expect(part.blocks.map((block) => block.position)).toEqual([3, 4, 5, 6]);
   });
 
-  it("keeps a part-done item as it is, with its full set count", () => {
+  it("cuts a part-done EMOM to its minutes left and records what was done", () => {
+    // Day 1's pull-ups are an EMOM of 9 minutes: 3 done leaves 6.
     const log = logWith(DAY_ONE_DATE, [...warmUpAndSlams, ...setsLogged(DAY_ONE_DATE, 1, 3, "pull_up", 3)]);
 
     const pullUp = remainingPartOf(dayOne, log, DAY_ONE_DATE).blocks[0]!.items[0]!;
 
     expect(pullUp.exercise.id).toBe("pull_up");
-    expect(countSetsForItem(pullUp, dayOne.blocks[2]!)).toBe(9);
+    expect(pullUp.minutes).toBe(6);
+    expect(countSetsForItem(pullUp, dayOne.blocks[2]!)).toBe(6);
+    expect(pullUp.carriedFromYesterday).toEqual({ done: 3, total: 9 });
+  });
+
+  it("cuts slams 2 of 6 logged to 4 sets left", () => {
+    const log = logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 2));
+
+    const slams = remainingPartOf(dayOne, log, DAY_ONE_DATE).blocks[0]!.items[0]!;
+
+    expect(slams.exercise.id).toBe("med_ball_slam");
+    expect(slams.sets).toHaveLength(4);
+    expect(slams.carriedFromYesterday).toEqual({ done: 2, total: 6 });
+  });
+
+  it("keeps the targets of the sets not done when done sets are not contiguous (1 and 3 done)", () => {
+    // Calf raise is Day 6's block 3 (14 Nov): heavy 8-10, then 15-25, 15-25.
+    const daySixDate = "2026-11-14";
+    const daySix = trainingOn(daySixDate);
+    const calfRaiseBlock = daySix.blocks.find((block) => block.position === 3)!;
+    const calfRaise = calfRaiseBlock.items[0]!;
+    expect(calfRaise.exercise.id).toBe("single_leg_calf_raise");
+    expect(calfRaise.sets.map((setView) => setView.target)).toEqual([
+      { kind: "range", min: 8, max: 10 },
+      { kind: "range", min: 15, max: 25 },
+      { kind: "range", min: 15, max: 25 },
+    ]);
+
+    // Set 1 (the heavy one) logged: the two moderate sets are left.
+    const heavyDone = logWith(daySixDate, setsLogged(daySixDate, dayNumberOf(daySix), 3, "single_leg_calf_raise", 1));
+    const afterHeavy = remainingPartOf(dayWithOnlyBlock(daySix, 3), heavyDone, daySixDate).blocks[0]!.items[0]!;
+    expect(afterHeavy.sets.map((setView) => setView.target)).toEqual([
+      { kind: "range", min: 15, max: 25 },
+      { kind: "range", min: 15, max: 25 },
+    ]);
+
+    // Sets 1 and 3 done (3 skipped): only set 2's target is left.
+    const day = dayNumberOf(daySix);
+    const log: WorkoutLog = {
+      sessions: {
+        [daySixDate]: {
+          date: daySixDate,
+          day,
+          sets: setsLogged(daySixDate, day, 3, "single_leg_calf_raise", 1),
+          skippedSets: [{ exerciseId: "single_leg_calf_raise", day, blockPosition: 3, setNumber: 3 }],
+        },
+      },
+    };
+    const afterOneAndThree = remainingPartOf(dayWithOnlyBlock(daySix, 3), log, daySixDate).blocks[0]!.items[0]!;
+    expect(afterOneAndThree.sets.map((setView) => setView.target)).toEqual([{ kind: "range", min: 15, max: 25 }]);
+    expect(afterOneAndThree.carriedFromYesterday).toEqual({ done: 2, total: 3 });
+  });
+
+  it("keeps sets 2, 4, 5 and 6 of the slams when sets 1 and 3 are done", () => {
+    const log = logWith(DAY_ONE_DATE, [...setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 1), { ...setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 3)[2]! }]);
+    // Give each slam set a distinguishable target so the kept ones can be identified.
+    const slamBlock = dayOne.blocks.find((block) => block.position === 2)!;
+    const numbered: TrainingSessionView = {
+      ...dayOne,
+      blocks: dayOne.blocks.map((block) =>
+        block === slamBlock
+          ? { ...block, items: [{ ...block.items[0]!, sets: block.items[0]!.sets.map((_setView, index) => ({ target: { kind: "fixed" as const, count: index + 1 } })) }] }
+          : block,
+      ),
+    };
+
+    const slams = remainingPartOf(numbered, log, DAY_ONE_DATE).blocks[0]!.items[0]!;
+
+    expect(slams.sets.map((setView) => setView.target)).toEqual([2, 4, 5, 6].map((count) => ({ kind: "fixed", count })));
+  });
+
+  it("cuts a part-done heavy bag's rounds range by what was done, and drops it at its minimum", () => {
+    const heavyBagBlock = dayOne.blocks.find((block) => block.position === 6)!;
+    expect(heavyBagBlock.items[0]!.rounds).toEqual({ min: 4, max: 5 });
+
+    const bag = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 6, "heavy_bag", 2)), DAY_ONE_DATE).blocks.find((block) => block.position === 6)!.items[0]!;
+    expect(bag.rounds).toEqual({ min: 2, max: 3 });
+    expect(bag.carriedFromYesterday).toEqual({ done: 2, total: 5 });
+
+    const atMinimum = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 6, "heavy_bag", 4)), DAY_ONE_DATE);
+    expect(outline(atMinimum)).not.toContain("6:heavy_bag");
+  });
+
+  it("leaves an untouched item as it is, with no carriedFromYesterday", () => {
+    const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, warmUpAndSlams), DAY_ONE_DATE);
+
+    for (const block of part.blocks) for (const item of block.items) expect(item.carriedFromYesterday).toBeUndefined();
+  });
+
+  it("leaves an item with block-level rounds uncut, but records what was done", () => {
+    const sharedRoundsBlock: BlockView = { ...dayOne.blocks[2]!, rounds: { min: 3, max: 3 } };
+    const pullUpItem = { ...sharedRoundsBlock.items[0]!, format: "straight sets" as const, sets: [], minutes: undefined };
+    const session: TrainingSessionView = { ...dayOne, blocks: [{ ...sharedRoundsBlock, items: [pullUpItem] }] };
+
+    const item = remainingPartOf(session, logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 3, "pull_up", 1)), DAY_ONE_DATE).blocks[0]!.items[0]!;
+
+    expect(item.sets).toEqual([]);
+    expect(countSetsForItem(item, sharedRoundsBlock)).toBe(3);
+    expect(item.carriedFromYesterday).toEqual({ done: 1, total: 3 });
+  });
+
+  it("gives setsLeft and setsNeededToComplete the cut counts", () => {
+    const log = logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 2));
+    const part = remainingPartOf(dayOne, log, DAY_ONE_DATE);
+    const slamBlock = part.blocks[0]!;
+
+    expect(setsNeededToComplete(slamBlock.items[0]!, slamBlock)).toBe(4);
+    // Nothing is logged for the cut part on a fresh date: its slams need 4, not 6 - 2.
+    expect(setsLeft(part, { sessions: {} }, DAY_ONE_DATE).requiredSetsLeft).toBe(4 + 9 + 2 + 4 + 3 + 4);
   });
 
   it("counts skipped sets as done", () => {
@@ -95,6 +215,13 @@ describe("remainingPartOf", () => {
 
     const plankDone = [...warmUpAndSlams, ...setsLogged(DAY_ONE_DATE, 1, 5, "side_plank", 2)];
     expect(outline(remainingPartOf(dayOne, logWith(DAY_ONE_DATE, plankDone), DAY_ONE_DATE))).toContain("5:back_extension&hanging_leg_raise");
+  });
+
+  it("scales the minutes from the uncut session, so a part-done item counts only what is left", () => {
+    // 6 slams, 2 done: 26 of 28 required sets left, 50 x 26/28 = 46.4, to 45.
+    const log = logWith(DAY_ONE_DATE, [...setsLogged(DAY_ONE_DATE, 1, 1, "ytwi", 2), ...setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 2)]);
+
+    expect(remainingPartOf(dayOne, log, DAY_ONE_DATE).targetMinutes).toBe(45);
   });
 
   it("scales the minutes by the share of required sets left, to the nearest 5", () => {

@@ -3831,12 +3831,15 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    added day has anything logged, **its warm-up blocks are left out** too
    (they were done before the session stopped). Today's own day is never
    trimmed. The rest merges with `combineSessions` as before.
-3. *A part-done item.* An item with some sets done yesterday shows its
-   full set count, with yesterday's sets counted ("2/6"), and the next set
-   to log is the first one not done. New sets are saved on today's date
-   with their own day (PR 24), so History shows sets 1–2 on 9 Nov and sets
-   3–6 under "Week 2 · Day 2 + Day 1" on 10 Nov. "Last time" and the
-   exports keep working, since each set keeps its day.
+3. *A part-done item* carries only its sets left (Ed chose this on 12 Dec
+   over counting across both dates, which would have made every screen
+   read two dates). Med ball slams with 2 of 6 done yesterday show as
+   "0/4" today, with a note "2 of 6 done yesterday"; today's sets are
+   numbered 1 to 4 and saved on today's date with their own day (PR 24).
+   Where the plan's target changes from set to set (the calf raise), the
+   targets of the sets already done are dropped from the front. History
+   shows sets 1–2 on 9 Nov and sets 1–4 under "Week 2 · Day 2 + Day 1" on
+   10 Nov. Last night's sets are edited in History, as now.
 4. *Length.* The header adds only the minutes of what is left: the added
    day's `targetMinutes` scaled by the share of its required sets left,
    rounded to 5 (an estimate, as now).
@@ -3883,10 +3886,9 @@ Rules (changes to PR 23's rules; everything not listed works as there):
   missed day), which picks the wording.
 - `program/combine.ts`: a pure `remainingPartOf(session, log, date)`
   trims the added day (rule 2) before `combineSessions`; the length rule.
-- `ui/today.ts` / `ui/logScreen.ts` / `ui/timerSetLogging.ts`: the row
-  count and next set of a carried item also count sets logged on the
-  added day's own date (rule 3). This is the only place that reads two
-  dates for one row, so it gets one helper, `setsDoneForRow`.
+- `program/finish.ts`: `remainingPartOf` also cuts a part-done item down
+  to its sets left and records `carriedFromYesterday: { done, total }` on
+  it, which Today shows as the note. Nothing else reads two dates.
 - No change to the combine record, its wire type, the log or the export:
   whether a combine is a "finish" is read from the log (the added date
   has sets), not stored.
@@ -3894,8 +3896,8 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 **Tests.**
 
 - Unit: `setsLeft`; the offer for each worked example below;
-  `remainingPartOf` (done items, empty blocks and warm-ups left out, today
-  untouched); the minutes; a carried "2/6" item's next set is 3.
+  `remainingPartOf` (done items, empty blocks and warm-ups left out, a
+  part-done item cut to its sets left, today untouched); the minutes.
 - E2E (`e2e/combine.spec.ts`): log the warm-up and two slam sets at 23:30,
   relaunch at 00:30 on the next day, tap "Finish Day 1 today", log a set
   of the carried item and of a Day 2 item, check History and storage, and
@@ -3905,7 +3907,7 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 
 | Yesterday | Today | Logged yesterday | Logged today | Expected |
 | --- | --- | --- | --- | --- |
-| 9 Nov W2 D1 | 10 Nov W2 D2 | warm-up, 2 of 6 slams | none | "Finish Day 1 today", D1 warm-up left out, slams "2/6" |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | warm-up, 2 of 6 slams | none | "Finish Day 1 today", D1 warm-up left out, slams "0/4" with "2 of 6 done yesterday" |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | every required set | none | no offer |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
@@ -3933,10 +3935,14 @@ Rules (changes to PR 23's rules; everything not listed works as there):
      minutes never below the host's own). A finish reads the added day's
      swap choices from its own date first, so a row logged as the original
      last night can't flip to its swap today.
-  4. [ ] Rows, the log screen and timers count a carried item's sets from
-     both dates; E2E for the flow above.
-  5. [ ] README: finishing a part-done day.
-  6. [ ] Challenger review fixes, each its own commit.
+  4. [x] A part-done item carries only its sets left, with its
+     "done yesterday" count (pure, in `remainingPartOf`). No program item
+     counts its sets from block-level rounds outside a warm-up, so that
+     case is left uncut (tested by hand-built session only).
+  5. [ ] Today: the offer (also on the rest day), the "Day 2 + rest of
+     Day 1" header, the note on carried rows; E2E for the flow above.
+  6. [ ] README: finishing a part-done day.
+  7. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** after a relaunch past midnight, Ed can add the rest
     of yesterday's session to today, and plain combines work as before.
 

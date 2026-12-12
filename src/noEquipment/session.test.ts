@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WorkoutLog } from "../log/model";
-import { isSessionInProgress, setsLeft } from "../log/sessionProgress";
+import { isSessionInProgress, setsLeft, setsNeededToComplete } from "../log/sessionProgress";
 import { blockSlotsOf } from "../program/combine";
 import { parseProgram } from "../program/parse";
 import { buildSession, type SessionView } from "../program/schedule";
@@ -302,6 +302,33 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
     expect(session.finishOf).toBe(6);
     expect(rowsOf(session)).toEqual(["D6#2", "D6#3", "D6#4", "D6#5"]); // all of Day 6 except the warm-up
     expect(session.targetMinutes).toBeGreaterThanOrEqual(5);
+  });
+
+  it("a carried part-done row has only its sets left, and a set logged on the host date counts against them (via buildSwappedSessionFor)", () => {
+    // Day 1's slams (block 2): 2 of 6 done on 9 Nov. Finished on 10 Nov (Day 2).
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "med_ball_slam", 2, 2) } } };
+    const combines = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }]]);
+
+    const carriedSlams = (currentLog: WorkoutLog) => {
+      const { session } = buildSwappedSessionFor(program, settings, currentLog, new Map(), combines, "2026-11-10", "2026-11-10");
+      if (session.kind !== "combined") throw new Error("expected a combined session");
+      return { session, row: blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 2)!.block.items[0]! };
+    };
+
+    const before = carriedSlams(log);
+    expect(before.row.sets).toHaveLength(4);
+    expect(before.row.carriedFromYesterday).toEqual({ done: 2, total: 6 });
+
+    // Set 1 of today's numbering: host date, day = added day, the slams' original block position.
+    const withSetOne: WorkoutLog = {
+      sessions: { ...log.sessions, "2026-11-10": { date: "2026-11-10", programWeek: 2, day: 2, sets: setsOf("2026-11-10", 1, "med_ball_slam", 2, 1) } },
+    };
+    const after = carriedSlams(withSetOne);
+    const slamSlot = blockSlotsOf(after.session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 2)!;
+
+    // The cut row needs 4; one logged today leaves 3 (the row is still counted among the items with sets left).
+    expect(setsNeededToComplete(slamSlot.block.items[0]!, slamSlot.block)).toBe(4);
+    expect(setsLeft(after.session, withSetOne, "2026-11-10").requiredSetsLeft - setsLeft(after.session, log, "2026-11-10").requiredSetsLeft).toBe(-1);
   });
 
   it("a combine whose added date has no sets is not a finish: both days in full, as before", () => {
