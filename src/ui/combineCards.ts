@@ -29,9 +29,30 @@ export interface CombineActions {
   onUndo: () => string | null;
 }
 
-/** The label on an offer's button: "Short on time? Add Day 2 to today" or "Add missed Day 1 to today". */
+/**
+ * The label on an offer's button: "Short on time? Add Day 2 to today", "Add
+ * missed Day 1 to today" or, for a part-done yesterday, "Finish Day 1 today
+ * (3 exercises left)" ("1 exercise left" for one). Used by `renderCombineOffers`
+ * below and by the E2E tests, which find the button by this text.
+ */
 export function offerButtonLabel(offer: CombineOffer): string {
-  return offer.kind === "addNext" ? `Short on time? Add Day ${offer.day} to today` : `Add missed Day ${offer.day} to today`;
+  switch (offer.kind) {
+    case "addNext":
+      return `Short on time? Add Day ${offer.day} to today`;
+    case "addMissed":
+      return `Add missed Day ${offer.day} to today`;
+    case "finish":
+      return `Finish Day ${offer.day} today (${offer.exercisesLeft} ${offer.exercisesLeft === 1 ? "exercise" : "exercises"} left)`;
+  }
+}
+
+/**
+ * The note under a carried row of a finish: "2 of 6 done yesterday". `done`
+ * and `total` come from `ItemView.carriedFromYesterday` (program/finish.ts);
+ * the row itself shows only the sets still to do ("0/4").
+ */
+export function carriedNoteText(carried: { done: number; total: number }): string {
+  return `${carried.done} of ${carried.total} done yesterday`;
 }
 
 /** The text of the note on a day plan: "Combined with Day 2 on 10 Nov". */

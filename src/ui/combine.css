@@ -92,3 +92,10 @@
   margin: 0 0 4px;
   color: var(--muted);
 }
+
+/* "2 of 6 done yesterday" under a carried row's name (a finish). */
+.item-carried-note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}

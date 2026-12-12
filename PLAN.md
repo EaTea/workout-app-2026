@@ -3939,8 +3939,12 @@ Rules (changes to PR 23's rules; everything not listed works as there):
      "done yesterday" count (pure, in `remainingPartOf`). No program item
      counts its sets from block-level rounds outside a warm-up, so that
      case is left uncut (tested by hand-built session only).
-  5. [ ] Today: the offer (also on the rest day), the "Day 2 + rest of
+  5. [x] Today: the offer (also on the rest day), the "Day 2 + rest of
      Day 1" header, the note on carried rows; E2E for the flow above.
+     - *Drift:* a row with nothing logged shows no "0/N" anywhere in the
+       app, so a carried row shows its cut dose ("4 × 6") and the note
+       until its first set; then "1/4". History's heading stays "Day 1 +
+       Day 2" (it reads the log, which has no "rest of" notion).
   6. [ ] README: finishing a part-done day.
   7. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** after a relaunch past midnight, Ed can add the rest

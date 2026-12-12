@@ -13,6 +13,45 @@ async function seedAt(page: Page, isoDate: string): Promise<void> {
   await page.clock.install({ time: new Date(`${isoDate}T12:00:00`) });
 }
 
+/** Like `seedAt`, but at an exact local date and time ("2026-11-09T23:30:00"), for tests that cross midnight. */
+async function seedAtTime(page: Page, localDateTime: string): Promise<void> {
+  await page.addInitScript((settings) => {
+    window.localStorage.setItem("explosive-endurance.settings", JSON.stringify(settings));
+  }, { version: 1, startDate: "2026-11-02", maxReps: { pull_up: 12, dip: 15 } });
+  await page.clock.install({ time: new Date(localDateTime) });
+}
+
+/** One seeded set in the stored (wire) shape: `day`, block position and exercise name the row it belongs to. */
+interface SeedSet {
+  exerciseId: string;
+  day: number;
+  blockPosition: number;
+  setNumber: number;
+}
+
+/**
+ * Stores one logged session before the app first loads, as if last night's
+ * sets had been logged: `date` is the day the session was opened on, `day`
+ * its program day. Used by the tests that only need "yesterday part done"
+ * as a starting point rather than the way to get there.
+ */
+async function seedLoggedSession(page: Page, date: string, week: number, day: number, sets: SeedSet[]): Promise<void> {
+  const wireSets = sets.map((set) => ({ ...set, reps: 6, loggedAt: `${date}T20:00:00.000Z` }));
+  await page.addInitScript((log) => {
+    window.localStorage.setItem("explosive-endurance.log", JSON.stringify(log));
+  }, { version: 1, sessions: [{ date, programWeek: week, day, sets: wireSets }] });
+}
+
+/** Opens a Today row's log screen, logs one set, closes a rest timer if one started, and returns to Today. */
+async function logOneSetOf(page: Page, name: string): Promise<void> {
+  await row(page, name).locator(".item-open").click();
+  await page.getByRole("button", { name: /^✓ Log set/ }).click();
+  // Warm-ups and timed holds label their sets "Round 1" rather than "Set 1", so wait for any logged row.
+  await expect(page.locator(".log-set-row").first()).toBeVisible();
+  if (await restTimer(page).isVisible()) await restTimer(page).getByRole("button", { name: "✕ Close" }).click();
+  await page.getByRole("link", { name: "Back to Today", exact: true }).click();
+}
+
 /** The stored (wire) log session for `date`, read from localStorage. */
 async function storedSessionOn(page: Page, date: string) {
   return page.evaluate((wantedDate) => {
@@ -314,4 +353,144 @@ test("on the donor date of a combine, a break starts tomorrow so the folded-in d
   await expect(page.locator(".break-section")).toContainText("Coming up");
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Day 2 done with Day 1 on 9 Nov" })).toBeVisible();
+});
+
+// ---------------------------------------------------------------------------
+// Finish a part-done day by adding it to today (PLAN.md "finish a part-done day")
+// ---------------------------------------------------------------------------
+
+/** 9 Nov (Day 1) warm-up plus two of six med ball slams, as seeded sets. */
+const DAY_ONE_PART_DONE: SeedSet[] = [
+  { exerciseId: "ytwi", day: 1, blockPosition: 1, setNumber: 1 },
+  { exerciseId: "med_ball_slam", day: 1, blockPosition: 2, setNumber: 1 },
+  { exerciseId: "med_ball_slam", day: 1, blockPosition: 2, setNumber: 2 },
+];
+
+test("finish: log Day 1 late at night, relaunch after midnight, finish it on 10 Nov, sets land on the right dates", async ({ page }) => {
+  await seedAtTime(page, "2026-11-09T23:30:00");
+  await page.goto("/");
+  await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1")).toBeVisible();
+
+  // Log the warm-up and two slams through the UI (the way Ed would).
+  await logOneSetOf(page, "YTWI");
+  await row(page, "Med ball slams").locator(".item-open").click();
+  for (const setLabel of ["Set 1", "Set 2"]) {
+    await page.getByRole("button", { name: /^✓ Log set/ }).click();
+    await expect(page.locator(".log-set-row", { hasText: setLabel })).toBeVisible();
+    if (await restTimer(page).isVisible()) await restTimer(page).getByRole("button", { name: "✕ Close" }).click();
+  }
+  await page.getByRole("link", { name: "Back to Today", exact: true }).click();
+  await expect(row(page, "Med ball slams").locator(".item-progress")).toHaveText("2/6");
+
+  // Past midnight, then a relaunch (the home-screen app starts at "/").
+  await page.clock.runFor(60 * 60_000);
+  await page.goto("/");
+  await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2")).toBeVisible();
+
+  // Left of Day 1: slams, pull-ups, dips, back extension, hanging leg raise, heavy bag (the warm-up and the optional side plank do not count).
+  const finishButton = page.getByRole("button", { name: "Finish Day 1 today (6 exercises left)" });
+  await expect(finishButton).toBeVisible();
+  await expect(page.getByRole("button", { name: /Add missed/ })).toHaveCount(0);
+  await finishButton.click();
+
+  // The header names Day 2 first, then what is left of Day 1.
+  await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2 + rest of Day 1")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lower: knee + rest of Upper: pull" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo combine" })).toBeVisible();
+
+  // Day 1's warm-up was done last night; the slams carry only their 4 sets left, with a note.
+  await expect(row(page, "YTWI")).toHaveCount(0);
+  await expect(row(page, "Cossack")).toHaveCount(1);
+  await expect(row(page, "Med ball slams").locator(".item-day-label")).toHaveText("D1");
+  // Nothing logged today, so no "0/4" progress text yet; the dose already shows only the 4 sets left.
+  await expect(row(page, "Med ball slams").locator(".item-progress")).toHaveCount(0);
+  await expect(row(page, "Med ball slams").locator(".item-dose-main")).toHaveText("4 × 6");
+  await expect(row(page, "Med ball slams").locator(".item-carried-note")).toHaveText("2 of 6 done yesterday");
+  await expect(row(page, "Pull-ups").locator(".item-carried-note")).toHaveCount(0);
+
+  // Log one slams set (set 1 of the 4 left) and one Day 2 set.
+  await logOneSetOf(page, "Med ball slams");
+  await expect(row(page, "Med ball slams").locator(".item-progress")).toHaveText("1/4");
+  await logOneSetOf(page, "Split-squat jumps");
+  await expect(row(page, "Split-squat jumps").locator(".item-progress")).toHaveText("1/5");
+  await expect(page.getByRole("button", { name: "Undo combine" })).toHaveCount(0);
+
+  // Storage: 9 Nov keeps its three sets; the new ones are on 10 Nov, each with its own day and block position.
+  type StoredSet = { exerciseId: string; day?: number; blockPosition: number; setNumber: number };
+  const nineNov = await storedSessionOn(page, "2026-11-09");
+  expect(nineNov.sets).toHaveLength(3);
+  const tenNov = await storedSessionOn(page, "2026-11-10");
+  expect(tenNov.day).toBe(2);
+  expect(tenNov.sets.map((set: StoredSet) => [set.exerciseId, set.day, set.blockPosition, set.setNumber])).toEqual([
+    ["med_ball_slam", 1, 2, 1],
+    ["split_squat_jump", 2, 2, 1],
+  ]);
+
+  // History shows both dates.
+  await page.goto("/#/history");
+  await expect(page.locator(".history-session-header")).toHaveText(["10 Nov · Week 2 · Day 1 + Day 2", "9 Nov · Week 2 · Day 1 · Upper: pull"]);
+});
+
+test("finish: Undo before logging brings back plain Day 2 and the offer", async ({ page }) => {
+  await seedAtTime(page, "2026-11-10T00:30:00");
+  await seedLoggedSession(page, "2026-11-09", 2, 1, DAY_ONE_PART_DONE);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: /^Finish Day 1 today/ }).click();
+  await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2 + rest of Day 1")).toBeVisible();
+
+  await page.getByRole("button", { name: "Undo combine" }).click();
+  await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lower: knee" })).toBeVisible();
+  await expect(row(page, "Med ball slams")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Finish Day 1 today (6 exercises left)" })).toBeVisible();
+});
+
+test("finish: Day 6 part done, relaunch on the rest day, the leftovers become the rest day's session", async ({ page }) => {
+  await seedAtTime(page, "2026-11-15T09:00:00");
+  await seedLoggedSession(page, "2026-11-14", 2, 6, [
+    { exerciseId: "cossack_squat", day: 6, blockPosition: 1, setNumber: 1 },
+    { exerciseId: "lateral_skater_bound", day: 6, blockPosition: 2, setNumber: 1 },
+  ]);
+  await page.goto("/");
+
+  // The rest-day card carries the offer (and only it).
+  await expect(page.getByRole("heading", { name: "Rest day" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Add .*Day/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Finish Day 6 today \(\d+ exercises? left\)$/ }).click();
+
+  await expect(page.getByText("15 Nov · Week 2 of 8 · Rest of Day 6")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rest of Lower: ankle" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo combine" })).toBeVisible();
+
+  // Only the leftovers: no warm-up, the skater bounds cut down to their sets left, the rest in full.
+  await expect(row(page, "Cossack")).toHaveCount(0);
+  await expect(row(page, "Skater")).toContainText("1 of");
+  await expect(row(page, "Skater").locator(".item-carried-note")).toContainText("done yesterday");
+  await expect(row(page, "Wall sit")).toHaveCount(1);
+
+  // A set logs on 15 Nov under Day 6; 14 Nov keeps its sets.
+  await logOneSetOf(page, "Wall sit");
+  const fifteenth = await storedSessionOn(page, "2026-11-15");
+  expect(fifteenth.sets.map((set: { exerciseId: string; day?: number }) => [set.exerciseId, set.day])).toEqual([["wall_sit", 6]]);
+  expect((await storedSessionOn(page, "2026-11-14")).sets).toHaveLength(2);
+  await expect(page.getByRole("button", { name: "Undo combine" })).toHaveCount(0);
+
+  // After a reload the combined session is still what Today shows.
+  await page.reload();
+  await expect(page.getByText("15 Nov · Week 2 of 8 · Rest of Day 6")).toBeVisible();
+});
+
+test("finish: Day 4 with only the warm-up logged, on Day 5 the back extensions are left out", async ({ page }) => {
+  await seedAtTime(page, "2026-11-13T09:00:00");
+  await seedLoggedSession(page, "2026-11-12", 2, 4, [{ exerciseId: "single_leg_hip_thrust", day: 4, blockPosition: 1, setNumber: 1 }]);
+  await page.goto("/");
+
+  // Plain Day 5 has back extensions; Day 4 -> Day 5 is not an allowed pair but a finish ignores that.
+  await expect(row(page, "Back extension")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Finish Day 4 today/ }).click();
+
+  await expect(page.getByText("13 Nov · Week 2 of 8 · Day 5 + rest of Day 4")).toBeVisible();
+  await expect(row(page, "Kettlebell swings")).toHaveCount(1);
+  await expect(row(page, "Back extension")).toHaveCount(0);
 });

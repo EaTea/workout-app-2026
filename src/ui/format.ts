@@ -82,12 +82,14 @@ export function formatSessionKicker(calendarDate: string, week: number, lengthWe
 }
 
 /**
- * Kicker of a combined session: "9 Nov · Week 2 of 8 · Day 1 + Day 2". Used
- * by Today when two days were merged on one date (PR 25).
+ * Kicker of a combined session: "9 Nov · Week 2 of 8 · Day 1 + Day 2".
+ * `daysText` is the already-worded days part ("Day 1 + Day 2", "Day 2 + rest
+ * of Day 1", "Rest of Day 6"), which `combinedHeadingOf` (combinedHeading.ts)
+ * produces so a finish and a normal combine share one place for their wording.
+ * Used by Today when two days were merged on one date (PR 25).
  */
-export function formatCombinedSessionKicker(calendarDate: string, week: number, lengthWeeks: number, days: readonly number[]): string {
-  const dayText = days.map((day) => `Day ${day}`).join(" + ");
-  return `${formatShortDate(calendarDate)}${DOT}Week ${week} of ${lengthWeeks}${DOT}${dayText}`;
+export function formatCombinedSessionKicker(calendarDate: string, week: number, lengthWeeks: number, daysText: string): string {
+  return `${formatShortDate(calendarDate)}${DOT}Week ${week} of ${lengthWeeks}${DOT}${daysText}`;
 }
 
 /** "Week 1 of 8 · Day 7". Only used by `formatSessionKicker`. */
