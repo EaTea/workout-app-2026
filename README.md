@@ -20,7 +20,8 @@ vibration). For an EMOM that records reps, a row under the clock shows the minut
 sooner when you tap "Ready". The heavy bag and Day 6 wall sit rows have a "Start timer"
 interval timer and rows with a prescribed rest (and superset blocks) have a
 "Rest 30s" button, all with adjustable numbers before Start. The Back button or gesture closes an open timer
-(and stays on the same screen). The screen stays awake while a timer is open,
+(and stays on the same screen). A rest timer closes by itself about 1.5 s after it
+finishes (tap Done to close it sooner); the other timers wait on Done. The screen stays awake while a timer is open,
 and on Today and the log screen while a session is in progress (from its first
 logged set until every set is logged, or until midnight; needs a browser with the Screen Wake Lock API, e.g. iOS Safari 16.4+), and
 Today shows an "It's a new day" banner (with a button to switch) if left open past midnight.

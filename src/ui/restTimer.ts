@@ -14,9 +14,22 @@ import { openTimer } from "./timerView";
  *                                   ▼
  *                           adjustedRests (restMemory.ts, one page load)
  *
+ * When the rest finishes, the overlay shows DONE for `REST_CLOSE_DELAY_MS` and
+ * then closes by itself (the "close after finish" option in timerView.ts):
+ *
+ *   running ──0:00──▶ finish cue + DONE ──1.5 s──▶ overlay closes, onClose runs
+ *                           └─ Done / ✕ / Back within 1.5 s ─▶ closes at once
+ *
  * Both callers build `memoryKey` with `restMemoryKey(date, blockPosition,
  * exerciseId)`, so a rest adjusted from one place is the default in the other.
  */
+
+/**
+ * How long a finished rest shows DONE before it closes by itself. Long enough
+ * to hear the finish cue (about 0.7 s) and see DONE, short enough that Ed isn't
+ * waiting again. Passed to the timer overlay as `closeAfterFinishMs`.
+ */
+export const REST_CLOSE_DELAY_MS = 1500;
 
 /**
  * Rest lengths Ed adjusted and started during this page load (see restMemory.ts).
@@ -55,7 +68,9 @@ export interface RestTimerOptions {
  * the length before Start; with `startImmediately` it opens already running
  * and the stepper is not shown. Starting remembers the chosen length under
  * `memoryKey` for the rest of the page load. The timer's finish cue tells Ed
- * to begin the next set.
+ * to begin the next set, and the overlay then closes by itself after
+ * `REST_CLOSE_DELAY_MS` (Done, Close, Escape or Back close it sooner), so Ed
+ * returns to Today or the log screen without a tap. `onClose` runs either way.
  */
 export function openRestTimer(range: Range, restName: string, memoryKey: string, options: RestTimerOptions = {}): void {
   const cues = createCuePlayer();
@@ -77,6 +92,7 @@ export function openRestTimer(range: Range, restName: string, memoryKey: string,
     cues,
     onStart: () => adjustedRests.set(memoryKey, chosenSeconds),
     onClose: options.onClose,
+    closeAfterFinishMs: REST_CLOSE_DELAY_MS,
     setup: {
       fields: [
         {
