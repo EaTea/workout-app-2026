@@ -91,6 +91,13 @@ export interface CombinedSession {
   /** The two days, earlier first. */
   days: readonly [DayNumber, DayNumber];
 
+  /**
+   * Set when this is a "finish" (a part-done day added to a later date): the
+   * day that is only partly carried. Lets Today word the header "Day 2 + rest
+   * of Day 1". Absent for a normal combine.
+   */
+  finishOf?: DayNumber;
+
   /** "Upper: pull + Lower: knee": the two focuses, earlier day first. */
   focus: string;
 
@@ -105,15 +112,34 @@ export interface CombinedSession {
   blocks: CombinedBlock[];
 }
 
+/** Options of `combineSessions`. */
+export interface CombineOptions {
+  /**
+   * The day being finished (the added day of a "finish", see
+   * `isFinishCombine`). Its presence skips the allowed-pair check, lets the
+   * OTHER session be the program's rest day (a short session on the rest
+   * day), and keeps the combined minutes from dropping below the host's own.
+   */
+  finishOf?: DayNumber;
+}
+
 /**
  * Builds the combined session for two days of the same week. The two
  * sessions may be given in either order; the lower day number is treated as
  * the earlier day. Throws (a caller bug, since Today only offers allowed
  * pairs) when a session is not a training day, the weeks differ, or the days
  * are not one of `program.combinePairs`.
+ *
+ * With `options.finishOf` (PLAN.md "finish a part-done day", rule 6) the pair
+ * check is skipped and the host may be the rest day, which is treated as a
+ * training session with no blocks and 0 minutes. The savings (-3, -4) can
+ * then exceed what the small carried part adds, so the minutes are clamped to
+ * never go below the host's own minutes. Called by
+ * `buildSwappedCombinedSession` (noEquipment/session.ts).
  */
-export function combineSessions(program: Program, first: SessionView, second: SessionView): CombinedSession {
-  const [earlier, later] = orderedTrainingSessions(program, first, second);
+export function combineSessions(program: Program, first: SessionView, second: SessionView, options: CombineOptions = {}): CombinedSession {
+  const { finishOf } = options;
+  const [earlier, later] = orderedTrainingSessions(program, first, second, finishOf);
 
   const parts = collectBlockParts(earlier, later);
   // Alternate only when each day brings exactly one explosive block and both are set-based.
@@ -141,19 +167,25 @@ export function combineSessions(program: Program, first: SessionView, second: Se
   }
 
   const droppedAny = dropped.optionalItems || dropped.bagRounds;
-  const targetMinutes =
+  const unclampedMinutes =
     earlier.targetMinutes +
     later.targetMinutes -
     (explosiveAlternates ? ALTERNATING_EXPLOSIVE_MINUTES_SAVED : 0) -
     (droppedAny ? DROPPED_EXTRAS_MINUTES_SAVED : 0);
+  // A finish adds only a small carried part, so the savings could take the total below the host's own minutes.
+  const hostMinutes = finishOf === undefined ? 0 : [earlier, later].find((session) => session.dayNumber !== finishOf)?.targetMinutes ?? 0;
+  const targetMinutes = Math.max(unclampedMinutes, hostMinutes);
 
   return {
     kind: "combined",
     week: earlier.week,
     phase: earlier.phase,
-    isDeload: earlier.isDeload,
+    // Both days are of one week, so they agree; the OR covers a rest-day host, whose stand-in cannot know the flag.
+    isDeload: earlier.isDeload || later.isDeload,
     days: [earlier.dayNumber, later.dayNumber],
-    focus: `${earlier.focus} + ${later.focus}`,
+    ...(finishOf === undefined ? {} : { finishOf }),
+    // A rest-day host has no focus: show only the carried day's.
+    focus: [earlier.focus, later.focus].filter((focus) => focus !== "").join(" + "),
     targetMinutes,
     explosiveAlternates,
     droppedForTime: dropped,
@@ -209,23 +241,42 @@ interface CollectedBlocks {
 /**
  * Checks the inputs of `combineSessions` and returns the two training
  * sessions, lower day number first. Throws a readable Error when they cannot
- * be combined; Today never calls it for a pair it did not offer.
+ * be combined; Today never calls it for a pair it did not offer. For a
+ * finish (`finishOf` set) the pair check is skipped and the session that is
+ * NOT `finishOf` may be the rest day, which becomes an empty training session.
  */
-function orderedTrainingSessions(program: Program, first: SessionView, second: SessionView): [TrainingSessionView, TrainingSessionView] {
-  if (first.kind !== "training" || second.kind !== "training") {
+function orderedTrainingSessions(program: Program, first: SessionView, second: SessionView, finishOf?: DayNumber): [TrainingSessionView, TrainingSessionView] {
+  const firstTraining = asTrainingSession(first, finishOf !== undefined && first.kind === "rest" && first.dayNumber !== finishOf);
+  const secondTraining = asTrainingSession(second, finishOf !== undefined && second.kind === "rest" && second.dayNumber !== finishOf);
+  if (firstTraining === undefined || secondTraining === undefined) {
     throw new Error("Only two training days can be combined");
   }
-  if (first.week !== second.week) {
-    throw new Error(`Days of different weeks cannot be combined (week ${first.week} and week ${second.week})`);
+  if (firstTraining.week !== secondTraining.week) {
+    throw new Error(`Days of different weeks cannot be combined (week ${firstTraining.week} and week ${secondTraining.week})`);
   }
 
-  const [earlier, later] = first.dayNumber <= second.dayNumber ? [first, second] : [second, first];
+  const [earlier, later] = firstTraining.dayNumber <= secondTraining.dayNumber ? [firstTraining, secondTraining] : [secondTraining, firstTraining];
   const isAllowedPair = program.combinePairs.some(([earlierDay, laterDay]) => earlierDay === earlier.dayNumber && laterDay === later.dayNumber);
-  if (!isAllowedPair) {
+  if (finishOf === undefined && !isAllowedPair) {
     throw new Error(`Day ${earlier.dayNumber} and day ${later.dayNumber} are not an allowed pair`);
   }
 
   return [earlier, later];
+}
+
+/**
+ * A training session as it is; a rest session (only when `restAllowed`) as a
+ * training session with no blocks, no minutes and no focus, same week, phase
+ * and deload flag, so a finish can be merged into the rest day; anything else
+ * undefined.
+ */
+function asTrainingSession(session: SessionView, restAllowed: boolean): TrainingSessionView | undefined {
+  if (session.kind === "training") return session;
+  if (session.kind === "rest" && restAllowed) {
+    // The rest session carries no deload flag of its own; `combineSessions` takes it from the other session.
+    return { kind: "training", week: session.week, dayNumber: session.dayNumber, phase: session.phase, isDeload: false, focus: "", targetMinutes: 0, blocks: [] };
+  }
+  return undefined;
 }
 
 /**

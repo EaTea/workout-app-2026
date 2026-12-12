@@ -3927,8 +3927,12 @@ Rules (changes to PR 23's rules; everything not listed works as there):
      host, a combined yesterday's own day only). Pure logic only: a stored
      combine counts as a finish when its added date is the day before and
      has sets (`isFinishCombine`); Today wires the offer in step 4.
-  3. [ ] `remainingPartOf`, the Day 5 back-extension guard and the
-     length rule.
+  3. [x] `remainingPartOf` (in `program/finish.ts`), the Day 5
+     back-extension guard and the length rule; `combineSessions` takes
+     `finishOf` (no pair check, a rest-day host counts as an empty day,
+     minutes never below the host's own). A finish reads the added day's
+     swap choices from its own date first, so a row logged as the original
+     last night can't flip to its swap today.
   4. [ ] Rows, the log screen and timers count a carried item's sets from
      both dates; E2E for the flow above.
   5. [ ] README: finishing a part-done day.

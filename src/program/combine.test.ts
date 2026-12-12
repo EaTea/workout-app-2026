@@ -252,3 +252,52 @@ describe("blockSlotsOf", () => {
     ]);
   });
 });
+
+describe("combineSessions with finishOf (a finish ignores the allowed pairs)", () => {
+  it("refuses Day 4 + Day 5 without the option and builds it with finishOf 4", () => {
+    expect(() => combineDates("2026-11-13", "2026-11-12")).toThrow(/not an allowed pair/);
+
+    const combined = combineSessions(program, sessionOn("2026-11-13"), sessionOn("2026-11-12"), { finishOf: 4 });
+
+    expect(combined.days).toEqual([4, 5]);
+    expect(combined.finishOf).toBe(4);
+    expect(combined.blocks.map((block) => block.parts.map((part) => `D${part.source.day}#${part.source.blockPosition}`).join("+"))).toContain("D4#3");
+  });
+
+  it("leaves finishOf off a normal combine", () => {
+    expect("finishOf" in combineDates("2026-11-09", "2026-11-10")).toBe(false);
+  });
+
+  it("never goes below the host's own minutes: a 5-minute carried part's savings are clamped", () => {
+    const carried = sessionOn("2026-11-09");
+    if (carried.kind !== "training") throw new Error("expected training");
+    // Merging drops Day 1's side plank and bag round (-4), so a carried part worth 0 minutes would give 30 + 0 - 4 = 26.
+    const nothingCarried = { ...carried, targetMinutes: 0 };
+
+    const combined = combineSessions(program, sessionOn("2026-11-10"), nothingCarried, { finishOf: 1 });
+
+    expect(combined.targetMinutes).toBe(30); // clamped to Day 2's own minutes
+  });
+
+  it("accepts the rest day as the host: Day 6's part becomes a short session on the rest day", () => {
+    const rest = sessionOn("2026-11-15");
+    expect(rest.kind).toBe("rest");
+
+    const carried = sessionOn("2026-11-14");
+    if (carried.kind !== "training") throw new Error("expected training");
+    const combined = combineSessions(program, rest, carried, { finishOf: 6 });
+
+    expect(combined.days).toEqual([6, 7]);
+    expect(combined.finishOf).toBe(6);
+    expect(combined.week).toBe(carried.week);
+    expect(combined.phase).toBe(carried.phase);
+    expect(combined.focus).toBe(carried.focus);
+    expect(combined.targetMinutes).toBe(carried.targetMinutes);
+    expect(outline(combined.blocks)).toEqual(carried.blocks.map((block) => `${block.type}|single|D6#${block.position}:${block.items.map((item) => item.exercise.id).join("&")}`));
+  });
+
+  it("still refuses a rest day without finishOf, or when the rest day is the finished day", () => {
+    expect(() => combineSessions(program, sessionOn("2026-11-15"), sessionOn("2026-11-14"))).toThrow(/training/);
+    expect(() => combineSessions(program, sessionOn("2026-11-15"), sessionOn("2026-11-14"), { finishOf: 7 })).toThrow(/training/);
+  });
+});

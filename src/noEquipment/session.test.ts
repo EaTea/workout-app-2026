@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { WorkoutLog } from "../log/model";
-import { isSessionInProgress } from "../log/sessionProgress";
+import { isSessionInProgress, setsLeft } from "../log/sessionProgress";
+import { blockSlotsOf } from "../program/combine";
 import { parseProgram } from "../program/parse";
 import { buildSession, type SessionView } from "../program/schedule";
 import type { TrainingSettings } from "../settings/model";
@@ -200,5 +201,113 @@ describe("yesterdayRemainderFor", () => {
   it("is undefined when yesterday is the rest day, before the start, or the program has no session there", () => {
     expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-16")).toBeUndefined(); // yesterday 15 Nov is the rest day
     expect(yesterdayRemainderFor(program, settings, noSets, new Map(), new Map(), [], new Map(), "2026-11-02")).toBeUndefined(); // yesterday is before the start
+  });
+});
+
+describe("buildSwappedCombinedSession for a stored finish (part-done day added to the next date)", () => {
+  /** A set logged on `date` for `day`. */
+  function setOn(date: string, day: number, exerciseId: string, blockPosition: number, setNumber: number): WorkoutLog["sessions"][string]["sets"][number] {
+    return { exerciseId, day, blockPosition, setNumber, reps: 6, loggedAt: new Date(`${date}T22:00:00Z`) };
+  }
+
+  /** `count` sets of an item. */
+  function setsOf(date: string, day: number, exerciseId: string, blockPosition: number, count: number): WorkoutLog["sessions"][string]["sets"] {
+    return Array.from({ length: count }, (_unused, index) => setOn(date, day, exerciseId, blockPosition, index + 1));
+  }
+
+  /** "D<day>#<position>" of every row, in the order Today shows them. */
+  function rowsOf(session: ReturnType<typeof buildSwappedCombinedSession>["session"]): string[] {
+    return session.blocks.flatMap((block) => block.parts.map((part) => `D${part.source.day}#${part.source.blockPosition}`));
+  }
+
+  it("9 Nov (W2 D1) warm-up and slams done, finished on 10 Nov (D2): Day 1's warm-up and slams are left out", () => {
+    const dayOneSets = [...setsOf("2026-11-09", 1, "ytwi", 1, 2), ...setsOf("2026-11-09", 1, "pallof_press", 1, 2), ...setsOf("2026-11-09", 1, "med_ball_slam", 2, 6)];
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: dayOneSets } } };
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", finish);
+
+    expect(session.days).toEqual([1, 2]);
+    expect(session.finishOf).toBe(1);
+    // Day 2's own warm-up and jumps stay in full; Day 1 brings blocks 3 to 6 with their own positions.
+    expect(rowsOf(session)).toEqual(["D2#1", "D2#2", "D1#3", "D2#3", "D1#4", "D2#4", "D1#5", "D1#6"]);
+    // Day 2 (30) plus the 40 minutes left of Day 1 (22 of 28 sets), less 4 for dropped extras.
+    expect(session.targetMinutes).toBe(30 + 40 - 4);
+  });
+
+  it("sets saved on the host date with day = 1 are found by the row's own day and position (blockSlotsOf)", () => {
+    const dayOneSets = setsOf("2026-11-09", 1, "ytwi", 1, 2);
+    const hostSets = setsOf("2026-11-10", 1, "pull_up", 3, 2); // a carried row: host date, day = added day, original position 3
+    const log: WorkoutLog = {
+      sessions: {
+        "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: dayOneSets },
+        "2026-11-10": { date: "2026-11-10", programWeek: 2, day: 2, sets: hostSets },
+      },
+    };
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", finish);
+    const carriedPullUp = blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 3)!;
+
+    expect(carriedPullUp.block.items[0]!.exercise.id).toBe("pull_up");
+    expect(setsLeft(session, log, "2026-11-10").loggedSetCount).toBe(2);
+  });
+
+  it("reads the added day's swap from the ticks and sets of the ADDED date, and locks it", () => {
+    // Day 1 ticked "No equipment" for its pull-ups on 9 Nov (plain key) and logged a warm-up set there.
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "ytwi", 1, 2) } } };
+    const ticks: NoEquipmentTicks = new Map([["2026-11-09", new Set(["3:pull_up"])]]);
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+
+    const { session } = buildSwappedCombinedSession(program, settings, log, ticks, "2026-11-10", finish);
+    const carriedBlock = blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 3)!.block;
+
+    expect(carriedBlock.items[0]!.exercise.id).not.toBe("pull_up");
+    expect(carriedBlock.items[0]!.swappedFrom?.id).toBe("pull_up");
+  });
+
+  it("Day 4 swings carried into Day 5 (13 Nov): Day 5's back extensions are left out, its other rows stay", () => {
+    const log: WorkoutLog = { sessions: { "2026-11-12": { date: "2026-11-12", programWeek: 2, day: 4, sets: setsOf("2026-11-12", 4, "single_leg_hip_thrust", 1, 2) } } };
+    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" };
+
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-13", finish);
+    const exerciseIds = blockSlotsOf(session).flatMap((slot) => slot.block.items.map((item) => item.exercise.id));
+
+    expect(session.days).toEqual([4, 5]);
+    expect(exerciseIds).toContain("kettlebell_swing");
+    expect(exerciseIds).not.toContain("back_extension");
+    expect(exerciseIds).toContain("hanging_leg_raise");
+  });
+
+  it("Day 4 with swings and RDL done: Day 5 keeps its back extensions", () => {
+    const sets = [...setsOf("2026-11-12", 4, "kettlebell_swing", 2, 8), ...setsOf("2026-11-12", 4, "single_leg_rdl", 3, 3)];
+    const log: WorkoutLog = { sessions: { "2026-11-12": { date: "2026-11-12", programWeek: 2, day: 4, sets } } };
+    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" };
+
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-13", finish);
+
+    expect(blockSlotsOf(session).flatMap((slot) => slot.block.items.map((item) => item.exercise.id))).toContain("back_extension");
+  });
+
+  it("Day 6 finished on the rest day (15 Nov): a short session with only the carried blocks, via buildSwappedSessionFor", () => {
+    const sets = [...setsOf("2026-11-14", 6, "cossack_squat", 1, 2), ...setsOf("2026-11-14", 6, "single_leg_hip_thrust", 1, 2), ...setsOf("2026-11-14", 6, "lateral_skater_bound", 2, 2)];
+    const log: WorkoutLog = { sessions: { "2026-11-14": { date: "2026-11-14", programWeek: 2, day: 6, sets } } };
+    const combines = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14" }]]);
+
+    const { session } = buildSwappedSessionFor(program, settings, log, new Map(), combines, "2026-11-15", "2026-11-15");
+
+    expect(session.kind).toBe("combined");
+    if (session.kind !== "combined") return;
+    expect(session.days).toEqual([6, 7]);
+    expect(session.finishOf).toBe(6);
+    expect(rowsOf(session)).toEqual(["D6#2", "D6#3", "D6#4", "D6#5"]); // all of Day 6 except the warm-up
+    expect(session.targetMinutes).toBeGreaterThanOrEqual(5);
+  });
+
+  it("a combine whose added date has no sets is not a finish: both days in full, as before", () => {
+    const { session } = buildSwappedCombinedSession(program, settings, noSets, new Map(), "2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" });
+
+    expect(session.finishOf).toBeUndefined();
+    expect(rowsOf(session)).toContain("D1#1");
   });
 });

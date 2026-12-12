@@ -11,8 +11,10 @@ export const SESSION_IDLE_TIMEOUT_MILLISECONDS = 45 * 60 * 1000;
  * How many sets an item needs before it counts as complete. Normally every
  * set (`countSetsForItem`), but a heavy-bag item with a rounds range such as
  * 4-5 is complete at the low end: Ed stopping at 4 rounds has done the session.
+ * Shared by `setsLeft` here and by `remainingPartOf` (program/finish.ts), so
+ * "done" means the same thing for the offer and for what a finish carries.
  */
-function setsNeededToComplete(item: ItemView, block: BlockView): number {
+export function setsNeededToComplete(item: ItemView, block: BlockView): number {
   if (item.format === "interval" && item.rounds) return item.rounds.min;
   return countSetsForItem(item, block);
 }
