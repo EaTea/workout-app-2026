@@ -3775,12 +3775,15 @@ is one more tap before the next set.
    longer feels like waiting again.
 2. **A setting to turn it off.** *Assumed: no*, unless Ed asks.
 
-### Plan: finish a session left unfinished overnight *(design)*
+### Plan: finish a part-done day by adding it to today *(design)*
 
 Ed's ask (12 Dec): he asked what happens to a session started late at
-night and left part done, and after the answer below said that the gap
-("no way back to an unfinished session once the date moves on") is
-"kinda annoying".
+night and left part done. After the answer below he said the gap ("no way
+back to an unfinished session once the date moves on") is "kinda
+annoying". The first draft of this plan reopened yesterday's session in
+place of today's. Ed disagreed with that ("I disagree with the finish
+being a replace") and asked for it to "effectively work the same as add
+missing day". This version does that.
 
 **What happens today.** Sets are filed under the local calendar date the
 session was opened on (`shownDate` in `ui/app.ts`, and the date in every
@@ -3788,114 +3791,126 @@ session was opened on (`shownDate` in `ui/app.ts`, and the date in every
 while the app stays open. But when the app is relaunched after midnight
 (the home-screen app always starts at `start_url`, with no date in it),
 Today opens on the new date. The old session's logged sets are in
-History, which can edit or delete them but not add the missing ones, and
-"Add missed Day" only offers a day with nothing logged. The only way back
-is typing `?date=YYYY-MM-DD` in a browser tab, which the home-screen app
-can't do.
+History, which can edit or delete them but not add the missing ones.
+"Add missed Day D−1 to today" (PR 23 rule 2) would be the natural way to
+catch up, but it refuses a day with anything logged on it
+(`canBeAdded` in `program/combineOffers.ts`).
 
-**How it should behave.**
+**How it should behave.** A part-done yesterday is offered the same way
+as a missed one, and only what is left of it is added to today:
 
 ```
- relaunch on 10 Nov, nothing logged today yet, 9 Nov part done
-   Today (10 Nov) ─▶ card: "Day 1 from yesterday isn't finished (8 of 22 sets)"
-                           [ Finish it ]   [ Not now ]
-        Finish it ──▶ shownDate = 9 Nov ──▶ Today shows 9 Nov's session,
-                                            "Finishing yesterday's session"
-                                            banner with [ Back to today ]
-        Back to today ─▶ shownDate = 10 Nov (as the new-day banner does now)
-        Not now ──▶ card hidden for 9 Nov (remembered on this device)
+ 9 Nov (W2 D1): warm-up and med ball slams logged, then bed
+ 10 Nov (W2 D2), relaunch, nothing logged today yet
+   Today · Day 2 ─▶ [ Finish Day 1 today (3 exercises left) ]
+        tap ──▶ Today · Week 2 · Day 2 + rest of Day 1
+                  D2 warm-up                        (D1 warm-up left out: done yesterday)
+                  D2 split-squat jumps               (D1 slams left out: all 6 sets done)
+                  D1 pull-up EMOM · D2 Zercher BSS   (main blocks, as a normal combine)
+                  ...
+                  [ Undo combine ]
+        9 Nov afterwards: its logged sets stay on 9 Nov; the rest are saved on 10 Nov
 ```
 
-- *When the card shows.* On Today, when the shown date is the real today
-  (not a `?date=` preview), yesterday's session (the calendar date before,
-  as built for Today, with its swaps, combines, skipped boxing and injury
-  choices) has at least one set logged and at least one required set left,
-  counted exactly as the keep-awake check counts "in progress" (warm-ups
-  and unstarted optional items don't count, skipped sets count as done),
-  but with no 45-minute idle limit. It also needs: nothing logged on today
-  yet, and "Not now" not tapped for that date.
-- *Only yesterday.* Two days back is a different case (a missed day, not
-  an interrupted session) and is not offered. The next morning still
-  counts, because the date before is still yesterday.
-- *Finish it* moves the pinned shown date back to yesterday, the same way
-  the new-day banner moves it forward, so Today, its rows, the log screen,
-  the timers and "Log set" all work on yesterday's session unchanged.
-  Logging to a past date is already allowed (backfilling).
-- *The banner.* While the shown date is a resumed yesterday, the top of
-  Today shows "Finishing yesterday's session" (same amber banner, button
-  "Back to today") in place of "It's a new day". Tapping it, or a
-  relaunch, goes back to the real today. The card is gone once yesterday
-  has no sets left.
-- *Screen stays awake* for the resumed session as for today's (rule 8,
-  with its 45-minute idle timeout counted from the last set): the
-  "date is the real today" condition also accepts the resumed date.
-- *Unchanged:* where sets are saved, History, "Add missed Day", combines,
-  the check-in and retest cards (they still can't save on a date that
-  isn't the real today).
+Rules (changes to PR 23's rules; everything not listed works as there):
+
+1. *The offer.* "Add missed Day D−1 to today" today needs nothing logged
+   on Day D−1's date. It now also shows, worded **"Finish Day D−1 today
+   (N exercises left)"**, when Day D−1's date has sets logged and still
+   has required sets left, counted exactly as the keep-awake check counts
+   "in progress" (`isSessionInProgress`, without its 45-minute idle
+   limit): warm-ups and unstarted optional items don't count, skipped
+   sets count as done. Every other condition is unchanged: the real today
+   only, nothing logged today, an allowed pair in `program.json`, the same
+   week, neither date already in an active combine, not across a break.
+   A fully done yesterday offers nothing.
+2. *What is added.* The added day is built as now, then trimmed before the
+   merge: an item whose sets are all done (logged or skipped) on its own
+   date is left out, and a block with no items left is left out. When the
+   added day has anything logged, **its warm-up blocks are left out** too
+   (they were done before the session stopped). Today's own day is never
+   trimmed. The rest merges with `combineSessions` as before.
+3. *A part-done item.* An item with some sets done yesterday shows its
+   full set count, with yesterday's sets counted ("2/6"), and the next set
+   to log is the first one not done. New sets are saved on today's date
+   with their own day (PR 24), so History shows sets 1–2 on 9 Nov and sets
+   3–6 under "Week 2 · Day 2 + Day 1" on 10 Nov. "Last time" and the
+   exports keep working, since each set keeps its day.
+4. *Length.* The header adds only the minutes of what is left: the added
+   day's `targetMinutes` scaled by the share of its required sets left,
+   rounded to 5 (an estimate, as now).
+5. *Undo, lapse and the donor date* work as for any combine: Undo until
+   the first set of the combined session is logged; the combine lapses if
+   today ends with nothing logged; a `?date=` look at 9 Nov shows "Day 1
+   done with Day 2 on 10 Nov".
+6. *Not covered.* A part-done day whose pair with today isn't allowed (Day
+   4 then Day 5, or Day 6 then the rest day) gets no offer, as a missed
+   day doesn't. See open question 1.
 
 **Code.**
 
 - `log/sessionProgress.ts`: split the counting out of
-  `isSessionInProgress` into `hasSetsLeft(session, log, date)` (pure, no
-  clock); `isSessionInProgress` keeps its idle timeout on top. Same
-  behaviour, so its tests stay as they are.
-- `log/unfinishedYesterday.ts` (new, pure): `unfinishedYesterdayOffer`
-  takes the program, settings, log, the stored per-date choices, the
-  dismissed date and the real today, and returns `{ date, dayNumber,
-  setsDone, setsPlanned }` or undefined.
-- Storage: the "Not now" date in its own key (`<program>.unfinished-
-  dismissed`), with a wire type and `toWire`/`fromWire` like
-  `retestDismissed`. A bad stored value reads as "not dismissed".
-- `ui/unfinishedCard.ts` (new): the card. `ui/newDayBanner.ts`: a second
-  wording for the resumed case. `ui/app.ts`: an `isResumedYesterday` flag
-  next to `shownDate`, the card's handlers, and the wake-lock condition.
-- No change to the log or its wire type.
+  `isSessionInProgress` into `setsLeft(session, log, date)` (pure, no
+  clock); `isSessionInProgress` keeps its idle limit on top, same
+  behaviour.
+- `program/combineOffers.ts`: `canBeAdded` for the missed day accepts a
+  date with sets left; the offer gains `exercisesLeft` (0 for a plain
+  missed day), which picks the wording.
+- `program/combine.ts`: a pure `remainingPartOf(session, log, date)`
+  trims the added day (rule 2) before `combineSessions`; the length rule.
+- `ui/today.ts` / `ui/logScreen.ts` / `ui/timerSetLogging.ts`: the row
+  count and next set of a carried item also count sets logged on the
+  added day's own date (rule 3). This is the only place that reads two
+  dates for one row, so it gets one helper, `setsDoneForRow`.
+- No change to the combine record, its wire type, the log or the export:
+  whether a combine is a "finish" is read from the log (the added date
+  has sets), not stored.
 
 **Tests.**
 
-- Unit: `hasSetsLeft` (as the existing in-progress cases, minus the
-  timeout); `unfinishedYesterdayOffer` for the worked examples below; the
-  dismissed-date wire round trip and a corrupt value.
-- E2E (`e2e/today.spec.ts`): log one set at 23:30, relaunch at 00:30, see
-  the card, Finish it, log a set and find it under yesterday, Back to
-  today; Not now survives a reload; no card after a fully logged
-  yesterday, or once today has a set, or in a `?date=` preview; the
-  resumed session keeps the screen awake (`e2e/wakeLock.spec.ts`).
+- Unit: `setsLeft`; the offer for each worked example below;
+  `remainingPartOf` (done items, empty blocks and warm-ups left out, today
+  untouched); the minutes; a carried "2/6" item's next set is 3.
+- E2E (`e2e/combine.spec.ts`): log the warm-up and two slam sets at 23:30,
+  relaunch at 00:30 on the next day, tap "Finish Day 1 today", log a set
+  of the carried item and of a Day 2 item, check History and storage, and
+  Undo before logging. The existing combine tests keep passing.
 
-**Worked examples** (9 Nov is Day 1, 10 Nov is Day 2, real today 10 Nov):
+**Worked examples** (start 2 Nov; real today is the later date):
 
-| 9 Nov logged | 10 Nov logged | Not now | Card? |
-| --- | --- | --- | --- |
-| 1 of 6 med ball slams, nothing else | none | no | yes, Day 1 |
-| every required set (warm-up unlogged) | none | no | no |
-| nothing | none | no | no (a missed day, not this card) |
-| 1 set | 1 set | no | no |
-| 1 set | none | tapped on 10 Nov | no |
-| 1 set on 8 Nov only (real today 10 Nov) | none | no | no (not yesterday) |
+| Yesterday | Today | Logged yesterday | Logged today | Expected |
+| --- | --- | --- | --- | --- |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | warm-up, 2 of 6 slams | none | "Finish Day 1 today", D1 warm-up left out, slams "2/6" |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | every required set | none | no offer |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
+| 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | 1 set | none | no offer ([4, 5] isn't a pair) |
 
 **Milestones.**
 
 - **This plan** *(design)*
-- **Finish yesterday's session** *(behavior change)*
-  1. [ ] `hasSetsLeft` split out of `isSessionInProgress` (no behaviour
+- **Finish a part-done day today** *(behavior change)*
+  1. [ ] `setsLeft` split out of `isSessionInProgress` (no behaviour
      change, existing tests pass).
-  2. [ ] `unfinishedYesterdayOffer` and its unit tests.
-  3. [ ] The "Not now" date: wire type, storage and tests.
-  4. [ ] The card, Finish it, the resumed banner, and the E2E above.
-  5. [ ] Keep the screen awake for a resumed session, with E2E.
-  6. [ ] README: the unfinished-session card.
-  7. [ ] Challenger review fixes, each its own commit.
-  - **Merge point:** after a relaunch past midnight, Ed can finish the
-    session he started and get back to today, and nothing else changes.
+  2. [ ] The offer accepts a part-done missed day, with its wording.
+  3. [ ] `remainingPartOf` and the length rule.
+  4. [ ] Rows, the log screen and timers count a carried item's sets from
+     both dates; E2E for the flow above.
+  5. [ ] README: finishing a part-done day.
+  6. [ ] Challenger review fixes, each its own commit.
+  - **Merge point:** after a relaunch past midnight, Ed can add the rest
+    of yesterday's session to today, and plain combines work as before.
 
 **Open questions for Ed** (with the answer I'm assuming):
 
-1. **Only yesterday?** *Assumed: yes.* Older part-done sessions stay as
-   they are.
-2. **Hide the card once today has a set logged?** *Assumed: yes*, so it
-   doesn't nag after he has moved on.
-3. **Wording.** *Assumed:* "Day 1 from yesterday isn't finished (8 of 22
-   sets)" with "Finish it" and "Not now".
+1. **Pairs.** *Assumed: the same allowed pairs as combining*, so Day 4
+   into Day 5 and Day 6 into the rest day get no offer. Alternative: allow
+   any day into the next for a finish, or let the rest day take Day 6's
+   leftovers on its own.
+2. **Yesterday's warm-up.** *Assumed: left out* once anything was logged
+   yesterday.
+3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
 
 ## 6. Worked examples (used as unit-test fixtures)
 
