@@ -3920,8 +3920,9 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 
 - **This plan** *(design)*
 - **Finish a part-done day today** *(behavior change)*
-  1. [ ] `setsLeft` split out of `isSessionInProgress` (no behaviour
-     change, existing tests pass).
+  1. [x] `setsLeft` split out of `isSessionInProgress` (no behaviour
+     change, existing tests pass). It returns the logged set count and
+     the items and sets left, so the offer can word "N exercises left".
   2. [ ] The offer accepts a part-done yesterday (any pair, the rest day as
      host, a combined yesterday's own day only), with its wording.
   3. [ ] `remainingPartOf`, the Day 5 back-extension guard and the

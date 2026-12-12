@@ -6,7 +6,7 @@ import { buildSession, type SessionView } from "../program/schedule";
 import type { TrainingSettings } from "../settings/model";
 import { countSetsForItem } from "./itemSets";
 import type { LoggedSet, WorkoutLog } from "./model";
-import { isSessionInProgress as isInProgressAt, SESSION_IDLE_TIMEOUT_MILLISECONDS } from "./sessionProgress";
+import { isSessionInProgress as isInProgressAt, SESSION_IDLE_TIMEOUT_MILLISECONDS, setsLeft } from "./sessionProgress";
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 const settings: TrainingSettings = { startDate: "2026-11-02", maxReps: { pull_up: 12, dip: 15 }, maxSavedOn: {}, maxHistory: {} };
@@ -46,6 +46,153 @@ function allSetsOf(session: SessionView): LoggedSet[] {
 function logWith(date: string, sets: LoggedSet[]): WorkoutLog {
   return { sessions: sets.length === 0 ? {} : { [date]: { date, sets } } };
 }
+
+/**
+ * W2 D1 as the program defines it (hand-counted from public/program.json):
+ *
+ *   block 1 warm-up       ytwi 2 + pallof_press 2          = 4 sets, never required
+ *   block 2 explosive     med_ball_slam 6
+ *   block 3 mainStrength  pull_up 9
+ *   block 4 miniDose      dip 2
+ *   block 5 core          back_extension 4, hanging_leg_raise 3, side_plank 2 (optional)
+ *   block 6 finisher      heavy_bag 5 rounds, complete at its low end 4
+ *
+ * Required: 6 items, 6 + 9 + 2 + 4 + 3 + 4 = 28 sets. Every set of every item: 4 + 28 + 2 + 1 = 35.
+ */
+const trainingDayRequiredItems = 6;
+const trainingDayRequiredSets = 28;
+const trainingDayWarmupSets = 4;
+const trainingDayAllSets = 35;
+
+describe("setsLeft", () => {
+  it("counts the whole required session as left when nothing is logged", () => {
+    expect(setsLeft(sessionOn(trainingDate), logWith(trainingDate, []), trainingDate)).toEqual({
+      loggedSetCount: 0,
+      itemsWithSetsLeft: trainingDayRequiredItems,
+      requiredSetsLeft: trainingDayRequiredSets,
+    });
+  });
+
+  it("counts a partly logged session: two slams and one pull-up leave all six items open", () => {
+    const session = sessionOn(trainingDate);
+    const sets = allSetsOf(session);
+    const partial = [
+      ...sets.filter((set) => set.exerciseId === "med_ball_slam").slice(0, 2),
+      ...sets.filter((set) => set.exerciseId === "pull_up").slice(0, 1),
+    ];
+    expect(partial).toHaveLength(3);
+
+    expect(setsLeft(session, logWith(trainingDate, partial), trainingDate)).toEqual({
+      loggedSetCount: 3,
+      itemsWithSetsLeft: trainingDayRequiredItems,
+      requiredSetsLeft: trainingDayRequiredSets - 3,
+    });
+  });
+
+  it("drops an item from the count once all its sets are logged", () => {
+    const session = sessionOn(trainingDate);
+    const sets = allSetsOf(session);
+    const allSlams = sets.filter((set) => set.exerciseId === "med_ball_slam");
+    expect(allSlams).toHaveLength(6);
+
+    expect(setsLeft(session, logWith(trainingDate, allSlams), trainingDate)).toEqual({
+      loggedSetCount: 6,
+      itemsWithSetsLeft: trainingDayRequiredItems - 1,
+      requiredSetsLeft: trainingDayRequiredSets - 6,
+    });
+  });
+
+  it("has nothing left when every set is logged", () => {
+    const session = sessionOn(trainingDate);
+
+    expect(setsLeft(session, logWith(trainingDate, allSetsOf(session)), trainingDate)).toEqual({
+      loggedSetCount: trainingDayAllSets,
+      itemsWithSetsLeft: 0,
+      requiredSetsLeft: 0,
+    });
+  });
+
+  it("counts warm-up sets as logged but leaves the required work untouched", () => {
+    const session = sessionOn(trainingDate);
+    const warmupSets = allSetsOf(session).filter((set) => set.blockPosition === 1);
+    expect(warmupSets).toHaveLength(trainingDayWarmupSets);
+
+    expect(setsLeft(session, logWith(trainingDate, warmupSets), trainingDate)).toEqual({
+      loggedSetCount: trainingDayWarmupSets,
+      itemsWithSetsLeft: trainingDayRequiredItems,
+      requiredSetsLeft: trainingDayRequiredSets,
+    });
+  });
+
+  it("does not count an unstarted optional item (side plank) as left", () => {
+    const session = sessionOn(trainingDate);
+    const withoutSidePlank = allSetsOf(session).filter((set) => set.exerciseId !== "side_plank");
+
+    expect(setsLeft(session, logWith(trainingDate, withoutSidePlank), trainingDate)).toEqual({
+      loggedSetCount: trainingDayAllSets - 2,
+      itemsWithSetsLeft: 0,
+      requiredSetsLeft: 0,
+    });
+  });
+
+  it("counts a started optional item as left until its sets are done", () => {
+    const session = sessionOn(trainingDate);
+    const everything = allSetsOf(session);
+    const withOneSidePlankSet = everything.filter((set) => set.exerciseId !== "side_plank" || set.setNumber === 1);
+
+    expect(setsLeft(session, logWith(trainingDate, withOneSidePlankSet), trainingDate)).toEqual({
+      loggedSetCount: trainingDayAllSets - 1,
+      itemsWithSetsLeft: 1,
+      requiredSetsLeft: 1,
+    });
+  });
+
+  it("counts a skipped set as done", () => {
+    const session = sessionOn(trainingDate);
+    const everythingButOneDip = allSetsOf(session).filter((set) => !(set.exerciseId === "dip" && set.setNumber === 2));
+    const dipBlock = 4;
+
+    // Without the skip, the second dip set is still to do.
+    expect(setsLeft(session, logWith(trainingDate, everythingButOneDip), trainingDate)).toMatchObject({ itemsWithSetsLeft: 1, requiredSetsLeft: 1 });
+
+    const skippedLog: WorkoutLog = {
+      sessions: {
+        [trainingDate]: {
+          date: trainingDate,
+          // The real app records the day on the session; skips are matched to a row by it.
+          day: 1,
+          sets: everythingButOneDip,
+          skippedSets: [{ exerciseId: "dip", blockPosition: dipBlock, setNumber: 2 }],
+        },
+      },
+    };
+    expect(setsLeft(session, skippedLog, trainingDate)).toEqual({
+      loggedSetCount: trainingDayAllSets - 1,
+      itemsWithSetsLeft: 0,
+      requiredSetsLeft: 0,
+    });
+  });
+
+  it("counts a heavy-bag rounds range as complete at its low end", () => {
+    const session = sessionOn(trainingDate);
+    const everythingButBag = allSetsOf(session).filter((set) => set.exerciseId !== "heavy_bag");
+    const bagRounds = (count: number): LoggedSet[] =>
+      Array.from({ length: count }, (_unused, index) => ({ exerciseId: "heavy_bag", blockPosition: 6, setNumber: index + 1, loggedAt: new Date("2026-11-09T18:00:00Z") }));
+
+    expect(setsLeft(session, logWith(trainingDate, [...everythingButBag, ...bagRounds(3)]), trainingDate)).toMatchObject({ itemsWithSetsLeft: 1, requiredSetsLeft: 1 });
+    expect(setsLeft(session, logWith(trainingDate, [...everythingButBag, ...bagRounds(4)]), trainingDate)).toMatchObject({ itemsWithSetsLeft: 0, requiredSetsLeft: 0 });
+  });
+
+  it("returns all zeros for a rest day or a session that is not a training day", () => {
+    const zeros = { loggedSetCount: 0, itemsWithSetsLeft: 0, requiredSetsLeft: 0 };
+    const restDate = ["2026-11-03", "2026-11-05", "2026-11-07", "2026-11-08"].find((date) => sessionOn(date).kind === "rest");
+    expect(restDate).toBeDefined();
+
+    const strayLog = logWith(restDate!, allSetsOf(sessionOn(trainingDate)).slice(0, 1));
+    expect(setsLeft(sessionOn(restDate!), strayLog, restDate!)).toEqual(zeros);
+    expect(setsLeft({ kind: "complete" }, { sessions: {} }, "2030-01-01")).toEqual(zeros);
+  });
+});
 
 describe("isSessionInProgress", () => {
   it("is false before anything is logged", () => {
