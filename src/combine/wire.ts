@@ -11,6 +11,10 @@ import type { Combine, CombinesByDate } from "./model";
  *
  *   { "version": 1, "combines": { "2026-11-09": { "hostDay": 1, "addedDay": 2, "addedDate": "2026-11-10" } } }
  *
+ * A "finish" combine also carries `"finish": true`. The field is absent for a
+ * plain combine, so older stored data and exports read as plain combines; any
+ * other value of `finish` is ignored (the entry reads as a plain combine).
+ *
  * Like the "No equipment" ticks (and unlike the log), a damaged value is
  * simply dropped with no `.corrupt-` backup: a lost combine only means the
  * person adds the day again, and nothing logged depends on it (each logged
@@ -23,6 +27,9 @@ export interface CombineWireV1 {
   hostDay: number;
   addedDay: number;
   addedDate: string;
+
+  /** Present (as true) only for a "finish" combine. */
+  finish?: true;
 }
 
 /** Format v1 of the whole stored value. */
@@ -38,7 +45,9 @@ export function combinesToWire(combines: CombinesByDate): CombinesWireV1 {
   for (const hostDate of [...combines.keys()].sort()) {
     const combine = combines.get(hostDate);
     if (combine === undefined) continue;
-    wireCombines[hostDate] = { hostDay: combine.hostDay, addedDay: combine.addedDay, addedDate: combine.addedDate };
+    const wireCombine: CombineWireV1 = { hostDay: combine.hostDay, addedDay: combine.addedDay, addedDate: combine.addedDate };
+    if (combine.finish === true) wireCombine.finish = true;
+    wireCombines[hostDate] = wireCombine;
   }
 
   return { version: 1, combines: wireCombines };
@@ -65,18 +74,19 @@ export function combinesFromWire(wire: unknown): CombinesByDate {
 /**
  * Converts one stored entry, or undefined when it is unusable: the host date
  * and `addedDate` must be real, different calendar dates, both days whole
- * numbers from 1 to 7 and different from each other. Extra fields are
- * ignored. Called by `combinesFromWire` for each entry.
+ * numbers from 1 to 7 and different from each other. `finish` is kept only
+ * when it is exactly `true` (anything else reads as a plain combine). Extra
+ * fields are ignored. Called by `combinesFromWire` for each entry.
  */
 function combineFromWire(hostDate: string, raw: unknown): Combine | undefined {
   if (!isRecord(raw)) return undefined;
 
-  const { hostDay, addedDay, addedDate } = raw;
+  const { hostDay, addedDay, addedDate, finish } = raw;
   if (!isRealCalendarDate(hostDate) || typeof addedDate !== "string" || !isRealCalendarDate(addedDate)) return undefined;
   if (addedDate === hostDate) return undefined;
   if (!isDayNumber(hostDay) || !isDayNumber(addedDay) || hostDay === addedDay) return undefined;
 
-  return { hostDay, addedDay, addedDate };
+  return finish === true ? { hostDay, addedDay, addedDate, finish: true } : { hostDay, addedDay, addedDate };
 }
 
 /** True for a whole number from 1 to `DAYS_PER_WEEK`. */

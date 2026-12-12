@@ -223,7 +223,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
   it("9 Nov (W2 D1) warm-up and slams done, finished on 10 Nov (D2): Day 1's warm-up and slams are left out", () => {
     const dayOneSets = [...setsOf("2026-11-09", 1, "ytwi", 1, 2), ...setsOf("2026-11-09", 1, "pallof_press", 1, 2), ...setsOf("2026-11-09", 1, "med_ball_slam", 2, 6)];
     const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: dayOneSets } } };
-    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
 
     const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", finish);
 
@@ -244,7 +244,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
         "2026-11-10": { date: "2026-11-10", programWeek: 2, day: 2, sets: hostSets },
       },
     };
-    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
 
     const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", finish);
     const carriedPullUp = blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 3)!;
@@ -257,7 +257,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
     // Day 1 ticked "No equipment" for its pull-ups on 9 Nov (plain key) and logged a warm-up set there.
     const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "ytwi", 1, 2) } } };
     const ticks: NoEquipmentTicks = new Map([["2026-11-09", new Set(["3:pull_up"])]]);
-    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
 
     const { session } = buildSwappedCombinedSession(program, settings, log, ticks, "2026-11-10", finish);
     const carriedBlock = blockSlotsOf(session).find((slot) => slot.source.day === 1 && slot.source.blockPosition === 3)!.block;
@@ -268,7 +268,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
 
   it("Day 4 swings carried into Day 5 (13 Nov): Day 5's back extensions are left out, its other rows stay", () => {
     const log: WorkoutLog = { sessions: { "2026-11-12": { date: "2026-11-12", programWeek: 2, day: 4, sets: setsOf("2026-11-12", 4, "single_leg_hip_thrust", 1, 2) } } };
-    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" };
+    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12", finish: true as const };
 
     const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-13", finish);
     const exerciseIds = blockSlotsOf(session).flatMap((slot) => slot.block.items.map((item) => item.exercise.id));
@@ -282,7 +282,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
   it("Day 4 with swings and RDL done: Day 5 keeps its back extensions", () => {
     const sets = [...setsOf("2026-11-12", 4, "kettlebell_swing", 2, 8), ...setsOf("2026-11-12", 4, "single_leg_rdl", 3, 3)];
     const log: WorkoutLog = { sessions: { "2026-11-12": { date: "2026-11-12", programWeek: 2, day: 4, sets } } };
-    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" };
+    const finish = { hostDay: 5, addedDay: 4, addedDate: "2026-11-12", finish: true as const };
 
     const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-13", finish);
 
@@ -292,7 +292,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
   it("Day 6 finished on the rest day (15 Nov): a short session with only the carried blocks, via buildSwappedSessionFor", () => {
     const sets = [...setsOf("2026-11-14", 6, "cossack_squat", 1, 2), ...setsOf("2026-11-14", 6, "single_leg_hip_thrust", 1, 2), ...setsOf("2026-11-14", 6, "lateral_skater_bound", 2, 2)];
     const log: WorkoutLog = { sessions: { "2026-11-14": { date: "2026-11-14", programWeek: 2, day: 6, sets } } };
-    const combines = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14" }]]);
+    const combines = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14", finish: true as const }]]);
 
     const { session } = buildSwappedSessionFor(program, settings, log, new Map(), combines, "2026-11-15", "2026-11-15");
 
@@ -307,7 +307,7 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
   it("a carried part-done row has only its sets left, and a set logged on the host date counts against them (via buildSwappedSessionFor)", () => {
     // Day 1's slams (block 2): 2 of 6 done on 9 Nov. Finished on 10 Nov (Day 2).
     const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "med_ball_slam", 2, 2) } } };
-    const combines = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }]]);
+    const combines = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const }]]);
 
     const carriedSlams = (currentLog: WorkoutLog) => {
       const { session } = buildSwappedSessionFor(program, settings, currentLog, new Map(), combines, "2026-11-10", "2026-11-10");
@@ -331,10 +331,51 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
     expect(setsLeft(after.session, withSetOne, "2026-11-10").requiredSetsLeft - setsLeft(after.session, log, "2026-11-10").requiredSetsLeft).toBe(-1);
   });
 
-  it("a combine whose added date has no sets is not a finish: both days in full, as before", () => {
-    const { session } = buildSwappedCombinedSession(program, settings, noSets, new Map(), "2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" });
+  it("a plain combine (no finish flag) is not a finish, even with sets on its added date: both days in full", () => {
+    const log: WorkoutLog = { sessions: { "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "ytwi", 1, 2) } } };
+    const { session } = buildSwappedCombinedSession(program, settings, log, new Map(), "2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" });
 
     expect(session.finishOf).toBeUndefined();
     expect(rowsOf(session)).toContain("D1#1");
+  });
+
+  it("tap Finish, then delete all of yesterday's sets: it stays a finish; with nothing done, every non-warm-up item of Day 1 is carried", () => {
+    // The stored record says finish, whatever the log now holds. Nothing is done on 9 Nov, so
+    // remainingPartOf keeps every item with sets to do; only the warm-up is left out.
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
+
+    const { session } = buildSwappedCombinedSession(program, settings, noSets, new Map(), "2026-11-10", finish);
+
+    expect(session.finishOf).toBe(1);
+    expect(rowsOf(session)).not.toContain("D1#1");
+    expect(rowsOf(session)).toEqual(expect.arrayContaining(["D1#2", "D1#3", "D1#4", "D1#5", "D1#6"]));
+
+    // And through buildSwappedSessionFor, the entry point Today uses.
+    const viaFor = buildSwappedSessionFor(program, settings, noSets, new Map(), new Map([["2026-11-10", finish]]), "2026-11-10", "2026-11-10").session;
+    expect(viaFor.kind).toBe("combined");
+  });
+
+  it("the finish's added date (9 Nov) keeps its own session when viewed, and the rule 7 chain builds both combined sessions", () => {
+    const log: WorkoutLog = {
+      sessions: {
+        "2026-11-09": { date: "2026-11-09", programWeek: 2, day: 1, sets: setsOf("2026-11-09", 1, "ytwi", 1, 2) },
+        "2026-11-10": { date: "2026-11-10", programWeek: 2, day: 2, sets: setsOf("2026-11-10", 2, "split_squat_jump", 2, 1) },
+        "2026-11-11": { date: "2026-11-11", programWeek: 2, day: 3, sets: setsOf("2026-11-11", 3, "pull_up", 3, 1) },
+      },
+    };
+    const chain = new Map([
+      ["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const }],
+      ["2026-11-11", { hostDay: 3, addedDay: 2, addedDate: "2026-11-10", finish: true as const }],
+    ]);
+    const sessionOn = (date: string) => buildSwappedSessionFor(program, settings, log, new Map(), chain, date, "2026-11-11").session;
+
+    // 9 Nov: a ?date= preview or the log screen still sees plain Day 1 (a donor date would have no session).
+    const ninth = sessionOn("2026-11-09");
+    expect(ninth.kind).toBe("training");
+
+    const tenth = sessionOn("2026-11-10");
+    const eleventh = sessionOn("2026-11-11");
+    expect(tenth.kind === "combined" && tenth.days).toEqual([1, 2]);
+    expect(eleventh.kind === "combined" && eleventh.days).toEqual([2, 3]);
   });
 });

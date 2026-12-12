@@ -143,7 +143,7 @@ export interface SwappedCombinedSession {
  * way; callers go through
  * `buildSwappedSessionFor`, which only combines a still-valid combine.
  *
- * A FINISH (`isFinishCombine`: the added day is yesterday and has sets logged)
+ * A FINISH (`isFinishCombine`: the combine's stored `finish` flag; if yesterday's sets were deleted afterwards, nothing is done there, so the carried part is every non-warm-up item)
  * is built differently for the added day:
  *
  *   added date (sets, ticks) ─▶ build + choices ─▶ remainingPartOf ─┐
@@ -201,7 +201,7 @@ export function buildSwappedCombinedSession(
 
   const hostSession = swappedDay(hostDate);
 
-  if (isFinishCombine(hostDate, combine, log)) {
+  if (isFinishCombine(combine)) {
     const addedSession = swappedDay(combine.addedDate, combine.addedDate);
     if (addedSession.kind !== "training") throw new Error(`Day ${combine.addedDay} has no training session to finish`);
 

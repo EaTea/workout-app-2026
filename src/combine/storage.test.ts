@@ -54,6 +54,23 @@ describe("wire mapping", () => {
     expect(combinesFromWire(wire)).toEqual(new Map([["2026-11-12", NOV_12_COMBINE]]));
   });
 
+  it("round-trips a finish combine with its flag, and writes no flag for a plain one", () => {
+    const finish = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const };
+    const combines: CombinesByDate = new Map([["2026-11-10", finish], ["2026-11-12", NOV_12_COMBINE]]);
+
+    const wire = combinesToWire(combines);
+
+    expect(wire.combines["2026-11-10"]).toEqual({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true });
+    expect("finish" in wire.combines["2026-11-12"]!).toBe(false);
+    expect(combinesFromWire(JSON.parse(JSON.stringify(wire)))).toEqual(combines);
+  });
+
+  it.each([["false", false], ["the text true", "true"], ["1", 1], ["null", null]])("reads a finish of %s as a plain combine", (_name, badFinish) => {
+    const wire = { version: 1, combines: { "2026-11-10": { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: badFinish } } };
+
+    expect(combinesFromWire(wire)).toEqual(new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }]]));
+  });
+
   it("ignores extra fields on an entry", () => {
     const wire = { version: 1, combines: { "2026-11-09": { ...NOV_9_COMBINE, colour: "red" } } };
 

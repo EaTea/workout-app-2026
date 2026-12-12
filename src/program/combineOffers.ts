@@ -148,7 +148,10 @@ export function combineOffersFor(
 /**
  * The "finish" offer for a part-done yesterday, or undefined. Split out of
  * `combineOffersFor`, which has already checked today (real today, active,
- * nothing logged, not in a combine); this checks the yesterday side.
+ * nothing logged, not in a combine); this checks the yesterday side. A program
+ * without combining at all (`programOffersCombining`, Steady Strength) never
+ * offers a finish. The offer's `combine` carries `finish: true`, which is how
+ * the stored record stays a finish whatever happens to the log afterwards.
  */
 function finishOfferFor(
   program: Program,
@@ -159,9 +162,11 @@ function finishOfferFor(
   activeCombines: CombinesByDate,
   yesterdayRemainder: SessionRemainder | undefined,
 ): CombineOffer | undefined {
+  if (!programOffersCombining(program)) return undefined;
   if (!yesterdayIsProgramDay || program.days[yesterdayDay] === undefined) return undefined;
 
-  // Yesterday may host a combine (rule 7) but must not have been folded into another date.
+  // Yesterday may host a combine (rule 7) but must not have been folded into another date by a PLAIN
+  // combine (`donorOnDate` ignores finishes, whose added date was trained).
   if (donorOnDate(activeCombines, yesterdayDate) !== undefined) return undefined;
 
   if (yesterdayRemainder === undefined || yesterdayRemainder.loggedSetCount === 0 || yesterdayRemainder.itemsWithSetsLeft === 0) return undefined;
@@ -171,7 +176,7 @@ function finishOfferFor(
     day: yesterdayDay,
     date: yesterdayDate,
     exercisesLeft: yesterdayRemainder.itemsWithSetsLeft,
-    combine: { hostDay: todayDay, addedDay: yesterdayDay, addedDate: yesterdayDate },
+    combine: { hostDay: todayDay, addedDay: yesterdayDay, addedDate: yesterdayDate, finish: true },
   };
 }
 
@@ -179,11 +184,13 @@ function finishOfferFor(
  * Whether `date` is a donor date (rule 6): the date of a day that was folded
  * into another date's session. Returns who it was folded into, or undefined.
  * Today shows "Day N done with Day M on <date>" and no session for it. A
- * host date is not a donor date (it keeps its own session).
+ * host date is not a donor date (it keeps its own session). The added date of
+ * a FINISH combine is not a donor date either: that day was trained (part
+ * done), so it keeps its own session and log screen.
  */
 export function donorOnDate(combines: CombinesByDate, date: string): DonorInfo | undefined {
   for (const [hostDate, combine] of combines) {
-    if (combine.addedDate === date) {
+    if (combine.addedDate === date && combine.finish !== true) {
       return { day: combine.addedDay, hostDay: combine.hostDay, hostDate };
     }
   }
@@ -199,7 +206,9 @@ export function donorOnDate(combines: CombinesByDate, date: string): DonorInfo |
  * pair, and `addedDate` is where the added day falls in the same week.
  * Used by Today, the log screen and the wake lock to decide whether to build
  * a combined session. A "finish" combine (`isFinishCombine`) skips the pair
- * check and may have the rest day as host. A combine that has LAPSED (`isLapsedCombine`: its host
+ * check and may have the rest day as host, but needs a program that has
+ * combining at all (`programOffersCombining`) and an added date that is the
+ * day before the host date. A combine that has LAPSED (`isLapsedCombine`: its host
  * date passed with nothing logged) is not active either: it is treated as if
  * it had never been made, so both days can be trained or caught up again.
  */
@@ -220,8 +229,10 @@ export function activeCombineOn(
   if (status.kind !== "active" || status.dayNumber !== combine.hostDay) return undefined;
 
   // A finish (part-done yesterday) ignores the allowed pairs, and its host may be the rest day.
-  const isFinish = isFinishCombine(date, combine, log);
-  if (!isFinish) {
+  if (isFinishCombine(combine)) {
+    if (!programOffersCombining(program)) return undefined;
+    if (combine.addedDate !== addDaysToDate(date, -1)) return undefined;
+  } else {
     const earlierDay = Math.min(combine.hostDay, combine.addedDay);
     const laterDay = Math.max(combine.hostDay, combine.addedDay);
     if (!isAllowedPair(program, earlierDay, laterDay)) return undefined;
@@ -259,15 +270,24 @@ export function activeDonorOn(
 }
 
 /**
- * True when `combine` (stored under `hostDate`) is a "finish": its added date
- * is the calendar day before the host date AND has at least one set logged.
- * The record itself does not say so (its wire type is unchanged); the log
- * does. A plain "Add missed Day" needs nothing logged on the missed date and
- * its sets are saved on the host date, so its added date stays empty. Used
- * by `activeCombineOn` to skip the allowed-pair check for a finish.
+ * True when `combine` is a "finish": the stored flag set when the person
+ * tapped "Finish Day N today". It is deliberately not worked out from the log,
+ * so deleting yesterday's sets afterwards does not change what the record is.
+ * Used by `activeCombineOn` (skips the allowed-pair check), `donorOnDate`
+ * (a finish makes no donor date) and the session builder.
  */
-export function isFinishCombine(hostDate: string, combine: Combine, log: WorkoutLog): boolean {
-  return combine.addedDate === addDaysToDate(hostDate, -1) && hasLoggedSets(log, combine.addedDate);
+export function isFinishCombine(combine: Combine): boolean {
+  return combine.finish === true;
+}
+
+/**
+ * True when the program has combining at all: it lists at least one allowed
+ * pair. A program without a `combining` section (Steady Strength) parses to
+ * an empty `combinePairs` (see `Program.combinePairs`) and shows no combine
+ * button, so it offers no finish either.
+ */
+export function programOffersCombining(program: Program): boolean {
+  return program.combinePairs.length > 0;
 }
 
 /**

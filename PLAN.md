@@ -3889,9 +3889,8 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 - `program/finish.ts`: `remainingPartOf` also cuts a part-done item down
   to its sets left and records `carriedFromYesterday: { done, total }` on
   it, which Today shows as the note. Nothing else reads two dates.
-- No change to the combine record, its wire type, the log or the export:
-  whether a combine is a "finish" is read from the log (the added date
-  has sets), not stored.
+- The combine record and its wire type gain an optional `finish: true`
+  (see review fixes). No change to the log or the export format.
 
 **Tests.**
 
@@ -3946,7 +3945,16 @@ Rules (changes to PR 23's rules; everything not listed works as there):
        until its first set; then "1/4". History's heading stays "Day 1 +
        Day 2" (it reads the log, which has no "rest of" notion).
   6. [x] README: finishing a part-done day.
-  7. [ ] Challenger review fixes, each its own commit.
+  7. [ ] Challenger review fixes:
+     - [x] *Store the finish.* A combine record gains an optional
+       `finish: true` (wire type too; absent reads as a plain combine, so
+       old data and exports are unaffected). Recognising a finish from the
+       log broke when yesterday's sets were deleted in History. A finish
+       still needs its added date to be the day before.
+     - [x] *Steady Strength* (no `combining` section) offers no finish,
+       as it offers no combine.
+     - [x] *A finish's added date is not a donor.* It was trained, so its
+       own view keeps its session instead of "Day N done with Day M".
   - **Merge point:** after a relaunch past midnight, Ed can add the rest
     of yesterday's session to today, and plain combines work as before.
 

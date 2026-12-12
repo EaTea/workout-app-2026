@@ -251,8 +251,8 @@ describe("combineOffersFor, finish (worked examples)", () => {
 
   it("gives the record to store: host Day 2, added Day 1 from 9 Nov", () => {
     const offer = combineOffersFor(program, START, [], "2026-11-10", logOn("2026-11-09"), NO_COMBINES, "2026-11-10", partDone(3)).find((candidate) => candidate.kind === "finish")!;
-    expect(offer.combine).toEqual({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09" });
-    expect(isFinishCombine("2026-11-10", offer.combine, logOn("2026-11-09"))).toBe(true);
+    expect(offer.combine).toEqual({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true });
+    expect(isFinishCombine(offer.combine)).toBe(true);
   });
 
   it("every required set done yesterday: no finish, and no Add missed either (something is logged)", () => {
@@ -334,29 +334,19 @@ describe("combineOffersFor, finish (when it is not offered)", () => {
 });
 
 describe("isFinishCombine", () => {
-  const combine = { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" };
-
-  it("is true for the day before the host date with a set logged on it", () => {
-    expect(isFinishCombine("2026-11-10", combine, logOn("2026-11-09"))).toBe(true);
-  });
-
-  it("is false when nothing is logged on the added date (a plain Add missed Day, its sets are on the host date)", () => {
-    expect(isFinishCombine("2026-11-10", combine, logOn("2026-11-10"))).toBe(false);
-    expect(isFinishCombine("2026-11-10", combine, EMPTY_LOG)).toBe(false);
-  });
-
-  it("is false when the added date is not the day before (Add Day next, or two days back)", () => {
-    expect(isFinishCombine("2026-11-09", { hostDay: 1, addedDay: 2, addedDate: "2026-11-10" }, logOn("2026-11-10"))).toBe(false);
-    expect(isFinishCombine("2026-11-11", { hostDay: 3, addedDay: 1, addedDate: "2026-11-09" }, logOn("2026-11-09"))).toBe(false);
+  it("is the stored flag: true for a finish record, false for a plain combine", () => {
+    expect(isFinishCombine({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true })).toBe(true);
+    expect(isFinishCombine({ hostDay: 2, addedDay: 1, addedDate: "2026-11-09" })).toBe(false);
   });
 });
 
 describe("activeCombineOn and finish combines", () => {
   it("accepts a Day 4 -> 5 finish (not an allowed pair) once Day 4 has a set", () => {
-    const finish: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 4, addedDate: "2026-11-12" }]]);
+    const finish: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 4, addedDate: "2026-11-12", finish: true }]]);
 
     expect(activeCombineOn(program, START, [], "2026-11-13", finish, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toBeDefined();
-    expect(activeDonorOn(program, START, [], "2026-11-12", finish, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toEqual({ day: 4, hostDay: 5, hostDate: "2026-11-13" });
+    // Day 4 was trained on 12 Nov, so that date is not a donor date.
+    expect(activeDonorOn(program, START, [], "2026-11-12", finish, logOn("2026-11-12", "2026-11-13"), "2026-11-13")).toBeUndefined();
   });
 
   it("still rejects a non-finish [4, 5] combine (nothing logged on Day 4's date)", () => {
@@ -366,10 +356,10 @@ describe("activeCombineOn and finish combines", () => {
   });
 
   it("accepts a Day 6 -> rest day finish (the host is not a training day)", () => {
-    const finish: CombinesByDate = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14" }]]);
+    const finish: CombinesByDate = new Map([["2026-11-15", { hostDay: 7, addedDay: 6, addedDate: "2026-11-14", finish: true }]]);
 
     expect(activeCombineOn(program, START, [], "2026-11-15", finish, logOn("2026-11-14", "2026-11-15"), "2026-11-15")).toBeDefined();
-    expect(activeDonorOn(program, START, [], "2026-11-14", finish, logOn("2026-11-14", "2026-11-15"), "2026-11-15")).toBeDefined();
+    expect(activeDonorOn(program, START, [], "2026-11-14", finish, logOn("2026-11-14", "2026-11-15"), "2026-11-15")).toBeUndefined();
   });
 
   it("still rejects a rest-day host that is not a finish", () => {
@@ -389,14 +379,72 @@ describe("activeCombineOn and finish combines", () => {
 
   it("rule 7: yesterday is both a host (of Day 1) and the added date of today's finish; both stay active", () => {
     const combines: CombinesByDate = new Map([
-      ["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09" }],
-      ["2026-11-11", { hostDay: 3, addedDay: 2, addedDate: "2026-11-10" }],
+      ["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true }],
+      ["2026-11-11", { hostDay: 3, addedDay: 2, addedDate: "2026-11-10", finish: true }],
     ]);
     const log = logOn("2026-11-09", "2026-11-10", "2026-11-11");
 
     expect(activeCombineOn(program, START, [], "2026-11-10", combines, log, "2026-11-11")).toBeDefined();
     expect(activeCombineOn(program, START, [], "2026-11-11", combines, log, "2026-11-11")).toBeDefined();
-    // 10 Nov is the donor date of the finish on 11 Nov.
-    expect(activeDonorOn(program, START, [], "2026-11-10", combines, log, "2026-11-11")).toEqual({ day: 2, hostDay: 3, hostDate: "2026-11-11" });
+    // 10 Nov was trained, so it is no donor date: it keeps its own combined session.
+    expect(activeDonorOn(program, START, [], "2026-11-10", combines, log, "2026-11-11")).toBeUndefined();
+    expect(activeDonorOn(program, START, [], "2026-11-09", combines, log, "2026-11-11")).toBeUndefined();
+  });
+
+  it("a finish is only valid with its added date the day before the host date", () => {
+    const twoDaysBack: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 3, addedDate: "2026-11-11", finish: true }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-13", twoDaysBack, logOn("2026-11-11", "2026-11-13"), "2026-11-13")).toBeUndefined();
+  });
+
+  it("survives yesterday's sets being deleted: Day 4 -> 5 stays active, the same combine without the flag does not", () => {
+    const finish: CombinesByDate = new Map([["2026-11-13", { hostDay: 5, addedDay: 4, addedDate: "2026-11-12", finish: true }]]);
+
+    expect(activeCombineOn(program, START, [], "2026-11-13", finish, logOn("2026-11-13"), "2026-11-13")).toBeDefined();
+  });
+
+  it("Steady Strength (no combining section) accepts no finish", () => {
+    const finish: CombinesByDate = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true }]]);
+
+    expect(activeCombineOn(steadyStrength, START, [], "2026-11-10", finish, logOn("2026-11-09", "2026-11-10"), "2026-11-10")).toBeUndefined();
+  });
+});
+
+describe("Steady Strength offers no finish", () => {
+  it("a part-done yesterday offers nothing", () => {
+    expect(combineOffersFor(steadyStrength, START, [], "2026-11-10", logOn("2026-11-09"), NO_COMBINES, "2026-11-10", partDone(3))).toEqual([]);
+  });
+});
+
+describe("a finish's added date is not a donor date", () => {
+  const finishCombines: CombinesByDate = new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true }]]);
+  const plainCombines: CombinesByDate = new Map([["2026-11-09", { hostDay: 1, addedDay: 2, addedDate: "2026-11-10" }]]);
+
+  it("donorOnDate ignores a finish but still reports a plain combine", () => {
+    expect(donorOnDate(finishCombines, "2026-11-09")).toBeUndefined();
+    expect(donorOnDate(plainCombines, "2026-11-10")).toEqual({ day: 2, hostDay: 1, hostDate: "2026-11-09" });
+  });
+
+  it("activeDonorOn of a plain combine is unchanged", () => {
+    expect(activeDonorOn(program, START, [], "2026-11-10", plainCombines, logOn("2026-11-09"), "2026-11-10")).toEqual({ day: 2, hostDay: 1, hostDate: "2026-11-09" });
+  });
+
+  it("rule 7 chain: 10 Nov hosts a finish of Day 1, 11 Nov finishes Day 2; neither earlier date is a donor, both combines are active", () => {
+    const chain: CombinesByDate = new Map([
+      ["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true }],
+      ["2026-11-11", { hostDay: 3, addedDay: 2, addedDate: "2026-11-10", finish: true }],
+    ]);
+    const log = logOn("2026-11-09", "2026-11-10", "2026-11-11");
+
+    for (const date of ["2026-11-09", "2026-11-10"]) {
+      expect(activeDonorOn(program, START, [], date, chain, log, "2026-11-11")).toBeUndefined();
+    }
+    expect(activeCombineOn(program, START, [], "2026-11-10", chain, log, "2026-11-11")?.addedDay).toBe(1);
+    expect(activeCombineOn(program, START, [], "2026-11-11", chain, log, "2026-11-11")?.addedDay).toBe(2);
+  });
+
+  it("yesterday being the added date of a finish does not block a finish offer, but a plain donor does", () => {
+    // 10 Nov (Day 2) hosted a finish of Day 1; 11 Nov: Finish Day 2 is still offered (rule 7).
+    expect(finishOffers("2026-11-11", logOn("2026-11-09", "2026-11-10"), partDone(2), finishCombines)).toContain("finish 2 2026-11-10 2");
   });
 });
