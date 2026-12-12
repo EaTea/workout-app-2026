@@ -3945,7 +3945,7 @@ Rules (changes to PR 23's rules; everything not listed works as there):
        app, so a carried row shows its cut dose ("4 × 6") and the note
        until its first set; then "1/4". History's heading stays "Day 1 +
        Day 2" (it reads the log, which has no "rest of" notion).
-  6. [ ] README: finishing a part-done day.
+  6. [x] README: finishing a part-done day.
   7. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** after a relaunch past midnight, Ed can add the rest
     of yesterday's session to today, and plain combines work as before.
