@@ -170,6 +170,14 @@ export interface ItemView {
    */
   noEquipment?: ItemView;
   /**
+   * Set only on an item of a finish's added day that had sets done on its own
+   * date (`remainingPartOf`, program/finish.ts): the item then carries only its
+   * sets left, and Today shows "2 of 6 done yesterday". `done` counts logged
+   * plus skipped sets; `total` is `countSetsForItem` before the cut. Absent on
+   * untouched items and on every item outside a finish.
+   */
+  carriedFromYesterday?: { done: number; total: number };
+  /**
    * The item's stand-in for each injured area as it would be done this week
    * (same week arithmetic as `noEquipment`, built through `applyStandIn`).
    * Present only on items whose program entry has an `injury` stand-in. The

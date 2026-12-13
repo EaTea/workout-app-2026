@@ -1,5 +1,6 @@
 import type { Combine, CombinesByDate } from "../combine/model";
 import type { WorkoutLog } from "../log/model";
+import type { SessionRemainder } from "../log/sessionProgress";
 import type { TrainingBreak } from "../break/model";
 import { addDaysToDate, programStatus } from "./calendar";
 import type { DayNumber, Program } from "./model";
@@ -28,9 +29,13 @@ import type { DayNumber, Program } from "./model";
  * One button Today may show.
  *  - "addNext": "Add Day D+1 to today" (pulled forward from tomorrow)
  *  - "addMissed": "Add missed Day D-1 to today" (caught up from yesterday)
+ *  - "finish": "Finish Day D-1 today (N exercises left)": yesterday has sets
+ *    logged and required sets left; only what is left is added to today
+ *    (finish rules of PLAN.md, "finish a part-done day"). Allowed pairs do
+ *    not apply, and today may be the rest day.
  */
 export interface CombineOffer {
-  kind: "addNext" | "addMissed";
+  kind: "addNext" | "addMissed" | "finish";
 
   /** The day that would be added. */
   day: DayNumber;
@@ -40,6 +45,9 @@ export interface CombineOffer {
 
   /** The record to store under today's date if the person taps the button. */
   combine: Combine;
+
+  /** For "finish": how many exercises of the added day are still to do. 0 for "addNext" and "addMissed". */
+  exercisesLeft: number;
 }
 
 /** A date that shows "Day N done with Day M on <date>" instead of a session. */
@@ -59,9 +67,10 @@ export interface DonorInfo {
  * D+1" before "Add missed Day D-1"). Empty when none apply. An offer needs:
  *  - `today` is the device's real today (`realToday`): combining is "on the
  *    day", so a `?date=` preview of any other date offers nothing;
- *  - today is a training day D inside the program (not the rest day, not
- *    before the start date, not after the last week) with nothing logged
- *    today, and today is not already part of a combine (host or donor);
+ *  - today is inside the program (not before the start date, not after the
+ *    last week) with nothing logged today, and today is not already part of
+ *    a combine (host or donor); "Add next" and "Add missed" also need today
+ *    to be a training day D (not the rest day);
  *  - the other day's pair is allowed in `program.combinePairs`:
  *    [D, D+1] for "addNext", [D-1, D] for "addMissed";
  *  - the other day is in the same week (always true for adjacent days
@@ -71,6 +80,18 @@ export interface DonorInfo {
  *    also requires the missed date to be before `realToday`.
  * `startDate` is the settings' start date (null when not set: no offers);
  * `breaks` are the settings' breaks (a break day is not "active", so no offers there).
+ *
+ * The "finish" offer (a part-done yesterday) replaces "addMissed" for
+ * yesterday, so at most one of the two appears. It needs, besides the
+ * real-today, active-status and nothing-logged-today conditions:
+ *  - today may be the rest day (Day 6's leftovers become a short session);
+ *  - yesterday is program day (today's day - 1) in the schedule with breaks
+ *    and a training day, so a break or the start of a week never joins;
+ *  - yesterday is not a donor date of an active combine (it MAY be a host
+ *    date: PLAN.md rule 7, only its own day's leftovers count);
+ *  - `yesterdayRemainder` (from `setsLeft`, for yesterday's OWN program day
+ *    only; undefined when the caller has none) has sets logged and exercises
+ *    left. The allowed pairs do not apply (rule 6).
  */
 export function combineOffersFor(
   program: Program,
@@ -80,6 +101,7 @@ export function combineOffersFor(
   log: WorkoutLog,
   combines: CombinesByDate,
   realToday: string,
+  yesterdayRemainder: SessionRemainder | undefined,
 ): CombineOffer[] {
   // Combining is "on the day": no buttons on a preview of any other date.
   if (today !== realToday) return [];
@@ -90,25 +112,33 @@ export function combineOffersFor(
   const activeCombines = activeCombinesOf(program, startDate, breaks, combines, log, realToday);
 
   const todayDay = status.dayNumber;
-  const todayIsFree = program.days[todayDay] !== undefined && !hasLoggedSets(log, today) && !isPartOfCombine(activeCombines, today);
-  if (!todayIsFree) return [];
+  const todayIsFreeOfLogsAndCombines = !hasLoggedSets(log, today) && !isPartOfCombine(activeCombines, today);
+  if (!todayIsFreeOfLogsAndCombines) return [];
 
+  const isTrainingDay = program.days[todayDay] !== undefined;
   const offers: CombineOffer[] = [];
 
+  // "Add next day" and "Add missed day" need today to be a training day; a finish does not.
   const nextDay = todayDay + 1;
-  if (isAllowedPair(program, todayDay, nextDay)) {
+  if (isTrainingDay && isAllowedPair(program, todayDay, nextDay)) {
     const nextDate = addDaysToDate(today, 1);
     // A break starting tomorrow means tomorrow is not Day N+1 (it is on a break).
     if (isProgramDay(program, startDate, breaks, nextDate, nextDay) && canBeAdded(log, activeCombines, nextDate)) {
-      offers.push({ kind: "addNext", day: nextDay, date: nextDate, combine: { hostDay: todayDay, addedDay: nextDay, addedDate: nextDate } });
+      offers.push({ kind: "addNext", day: nextDay, date: nextDate, exercisesLeft: 0, combine: { hostDay: todayDay, addedDay: nextDay, addedDate: nextDate } });
     }
   }
 
   const previousDay = todayDay - 1;
-  if (isAllowedPair(program, previousDay, todayDay)) {
-    const previousDate = addDaysToDate(today, -1);
-    if (previousDate < realToday && isProgramDay(program, startDate, breaks, previousDate, previousDay) && canBeAdded(log, activeCombines, previousDate)) {
-      offers.push({ kind: "addMissed", day: previousDay, date: previousDate, combine: { hostDay: todayDay, addedDay: previousDay, addedDate: previousDate } });
+  const previousDate = addDaysToDate(today, -1);
+  const previousIsProgramDay = isProgramDay(program, startDate, breaks, previousDate, previousDay);
+
+  const finishOffer = finishOfferFor(program, todayDay, previousDay, previousDate, previousIsProgramDay, activeCombines, yesterdayRemainder);
+  if (finishOffer !== undefined) {
+    // Yesterday has sets logged, so "Add missed" cannot also apply to it.
+    offers.push(finishOffer);
+  } else if (isTrainingDay && isAllowedPair(program, previousDay, todayDay)) {
+    if (previousDate < realToday && previousIsProgramDay && canBeAdded(log, activeCombines, previousDate)) {
+      offers.push({ kind: "addMissed", day: previousDay, date: previousDate, exercisesLeft: 0, combine: { hostDay: todayDay, addedDay: previousDay, addedDate: previousDate } });
     }
   }
 
@@ -116,14 +146,51 @@ export function combineOffersFor(
 }
 
 /**
+ * The "finish" offer for a part-done yesterday, or undefined. Split out of
+ * `combineOffersFor`, which has already checked today (real today, active,
+ * nothing logged, not in a combine); this checks the yesterday side. A program
+ * without combining at all (`programOffersCombining`, Steady Strength) never
+ * offers a finish. The offer's `combine` carries `finish: true`, which is how
+ * the stored record stays a finish whatever happens to the log afterwards.
+ */
+function finishOfferFor(
+  program: Program,
+  todayDay: DayNumber,
+  yesterdayDay: DayNumber,
+  yesterdayDate: string,
+  yesterdayIsProgramDay: boolean,
+  activeCombines: CombinesByDate,
+  yesterdayRemainder: SessionRemainder | undefined,
+): CombineOffer | undefined {
+  if (!programOffersCombining(program)) return undefined;
+  if (!yesterdayIsProgramDay || program.days[yesterdayDay] === undefined) return undefined;
+
+  // Yesterday may host a combine (rule 7) but must not have been folded into another date by a PLAIN
+  // combine (`donorOnDate` ignores finishes, whose added date was trained).
+  if (donorOnDate(activeCombines, yesterdayDate) !== undefined) return undefined;
+
+  if (yesterdayRemainder === undefined || yesterdayRemainder.loggedSetCount === 0 || yesterdayRemainder.itemsWithSetsLeft === 0) return undefined;
+
+  return {
+    kind: "finish",
+    day: yesterdayDay,
+    date: yesterdayDate,
+    exercisesLeft: yesterdayRemainder.itemsWithSetsLeft,
+    combine: { hostDay: todayDay, addedDay: yesterdayDay, addedDate: yesterdayDate, finish: true },
+  };
+}
+
+/**
  * Whether `date` is a donor date (rule 6): the date of a day that was folded
  * into another date's session. Returns who it was folded into, or undefined.
  * Today shows "Day N done with Day M on <date>" and no session for it. A
- * host date is not a donor date (it keeps its own session).
+ * host date is not a donor date (it keeps its own session). The added date of
+ * a FINISH combine is not a donor date either: that day was trained (part
+ * done), so it keeps its own session and log screen.
  */
 export function donorOnDate(combines: CombinesByDate, date: string): DonorInfo | undefined {
   for (const [hostDate, combine] of combines) {
-    if (combine.addedDate === date) {
+    if (combine.addedDate === date && combine.finish !== true) {
       return { day: combine.addedDay, hostDay: combine.hostDay, hostDate };
     }
   }
@@ -138,7 +205,10 @@ export function donorOnDate(combines: CombinesByDate, date: string): DonorInfo |
  * program whose day is the combine's `hostDay`, the two days are an allowed
  * pair, and `addedDate` is where the added day falls in the same week.
  * Used by Today, the log screen and the wake lock to decide whether to build
- * a combined session. A combine that has LAPSED (`isLapsedCombine`: its host
+ * a combined session. A "finish" combine (`isFinishCombine`) skips the pair
+ * check and may have the rest day as host, but needs a program that has
+ * combining at all (`programOffersCombining`) and an added date that is the
+ * day before the host date. A combine that has LAPSED (`isLapsedCombine`: its host
  * date passed with nothing logged) is not active either: it is treated as if
  * it had never been made, so both days can be trained or caught up again.
  */
@@ -158,10 +228,17 @@ export function activeCombineOn(
   const status = programStatus(startDate, program.lengthWeeks, date, breaks);
   if (status.kind !== "active" || status.dayNumber !== combine.hostDay) return undefined;
 
-  const earlierDay = Math.min(combine.hostDay, combine.addedDay);
-  const laterDay = Math.max(combine.hostDay, combine.addedDay);
-  if (!isAllowedPair(program, earlierDay, laterDay)) return undefined;
-  if (program.days[combine.hostDay] === undefined || program.days[combine.addedDay] === undefined) return undefined;
+  // A finish (part-done yesterday) ignores the allowed pairs, and its host may be the rest day.
+  if (isFinishCombine(combine)) {
+    if (!programOffersCombining(program)) return undefined;
+    if (combine.addedDate !== addDaysToDate(date, -1)) return undefined;
+  } else {
+    const earlierDay = Math.min(combine.hostDay, combine.addedDay);
+    const laterDay = Math.max(combine.hostDay, combine.addedDay);
+    if (!isAllowedPair(program, earlierDay, laterDay)) return undefined;
+    if (program.days[combine.hostDay] === undefined) return undefined;
+  }
+  if (program.days[combine.addedDay] === undefined) return undefined;
   if (combine.addedDate !== addDaysToDate(date, combine.addedDay - combine.hostDay)) return undefined;
 
   return combine;
@@ -190,6 +267,27 @@ export function activeDonorOn(
   if (activeCombineOn(program, startDate, breaks, donor.hostDate, combines, log, realToday) === undefined) return undefined;
 
   return donor;
+}
+
+/**
+ * True when `combine` is a "finish": the stored flag set when the person
+ * tapped "Finish Day N today". It is deliberately not worked out from the log,
+ * so deleting yesterday's sets afterwards does not change what the record is.
+ * Used by `activeCombineOn` (skips the allowed-pair check), `donorOnDate`
+ * (a finish makes no donor date) and the session builder.
+ */
+export function isFinishCombine(combine: Combine): boolean {
+  return combine.finish === true;
+}
+
+/**
+ * True when the program has combining at all: it lists at least one allowed
+ * pair. A program without a `combining` section (Steady Strength) parses to
+ * an empty `combinePairs` (see `Program.combinePairs`) and shows no combine
+ * button, so it offers no finish either.
+ */
+export function programOffersCombining(program: Program): boolean {
+  return program.combinePairs.length > 0;
 }
 
 /**

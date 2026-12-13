@@ -25,6 +25,12 @@ finishes (tap Done to close it sooner); the other timers wait on Done. The scree
 and on Today and the log screen while a session is in progress (from its first
 logged set until every set is logged, or until midnight; needs a browser with the Screen Wake Lock API, e.g. iOS Safari 16.4+), and
 Today shows an "It's a new day" banner (with a button to switch) if left open past midnight.
+If a session was left part done and the app is reopened the next day, Today
+offers "Finish Day N today (K exercises left)": it adds only yesterday's
+unfinished exercises to today's session (no warm-up; a half-done exercise
+brings just its sets left, noted "2 of 6 done yesterday"), on the rest day
+too, with Undo until the first set. Last night's sets stay under their own
+date in History.
 
 Tapping an exercise on Today opens its log screen: tick sets off one at a time
 with reps and kg steppers (pre-filled from the previous set or the plan; kg

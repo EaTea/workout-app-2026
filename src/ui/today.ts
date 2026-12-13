@@ -29,17 +29,18 @@ import type { WorkoutLog } from "../log/model";
 import { setsForItem, skippedSetNumbersForItem } from "../log/operations";
 import { hasNoEquipmentSwap, noEquipmentItemKey, originalExerciseIdOf } from "../program/noEquipment";
 import type { NoEquipmentTicks } from "../noEquipment/model";
-import { buildSwappedSessionFor } from "../noEquipment/session";
+import { buildSwappedSessionFor, yesterdayRemainderFor } from "../noEquipment/session";
 import type { SkippedBlocksByDate } from "../optionalBlocks/model";
 import type { CombinesByDate } from "../combine/model";
 import { type CombinedBlock, type CombinedSession, type TrainingSessionView } from "../program/combine";
-import { activeCombineOn, activeDonorOn, combineOffersFor } from "../program/combineOffers";
+import { activeCombineOn, activeDonorOn, combineOffersFor, type CombineOffer } from "../program/combineOffers";
 import type { TrainingBreak } from "../break/model";
 import { programStatus, todayLocalDate } from "../program/calendar";
 import { blockCountOf } from "../optionalBlocks/session";
 import { optionalBlockKey } from "../optionalBlocks/model";
 import { renderOptionalBlockQuestions, renderSkippedBlockCard, undecidedOptionalBlocks, type OptionalBlocksOptions } from "./optionalBlockCards";
-import { renderCombineOffers, renderDonorCard, renderUndoCombine, type CombineActions } from "./combineCards";
+import { carriedNoteText, renderCombineOffers, renderDonorCard, renderUndoCombine, type CombineActions } from "./combineCards";
+import { combinedHeadingOf } from "./combinedHeading";
 import { lastTimeHint } from "./lastTimeHint";
 import { logRouteHash } from "./router";
 import { createRestMemory, restMemoryKey } from "./restMemory";
@@ -211,6 +212,10 @@ export function renderTodayScreen(
   // A combined date gives the merged session of both days.
   const { session, locked } = buildSwappedSessionFor(program, settings, log, noEquipment?.ticks ?? NO_TICKS, combine?.combines ?? NO_COMBINES, date, combine?.realToday ?? todayLocalDate(), optionalBlocks?.skippedByDate ?? NO_SKIPS, injury?.injuries, injury?.choices);
 
+  // "Add Day N to today" / "Add missed Day N" / "Finish Day N today", for a training day and for the rest day
+  // (where only the finish can apply). Empty on a combined date and on any date but the real today.
+  const offers = combineOffersForToday(program, settings, log, date, combine, noEquipment?.ticks ?? NO_TICKS, optionalBlocks?.skippedByDate ?? NO_SKIPS, injury);
+
   switch (session.kind) {
     case "training":
     case "combined":
@@ -259,14 +264,39 @@ export function renderTodayScreen(
       if (session.kind === "combined") {
         screen.append(...renderCombinedDay(program, programId, session, date, log, locked, noEquipment, injury, combine, optionalBlocks, rowTimerLogging));
       } else {
-        screen.append(...renderTrainingDay(program, programId, session, date, log, locked, noEquipment, injury, combine, settings.startDate, settings.breaks ?? [], optionalBlocks, rowTimerLogging));
+        screen.append(...renderTrainingDay(program, programId, session, date, log, locked, noEquipment, injury, combine, offers, optionalBlocks, rowTimerLogging));
       }
       break;
     default:
-      screen.append(renderMessageCard(session, program, date, settings.breaks ?? [], breakOptions));
+      screen.append(renderMessageCard(session, program, date, settings.breaks ?? [], breakOptions, offers, combine));
   }
 
   return screen;
+}
+
+/**
+ * The combine buttons to show on `date` (empty unless it is the real today):
+ * "Add Day N", "Add missed Day N" and "Finish Day N today (K exercises left)".
+ * The finish needs what is left of yesterday, which `yesterdayRemainderFor`
+ * builds with the same ticks, skipped optional blocks and injury settings
+ * Today uses for the shown date, so both agree on which rows exist. Called
+ * once per render by `renderTodayScreen`; the result goes to the training
+ * day's header and to the rest-day card.
+ */
+function combineOffersForToday(
+  program: Program,
+  settings: TrainingSettings,
+  log: WorkoutLog,
+  date: string,
+  combine: CombineOptions | undefined,
+  ticks: NoEquipmentTicks,
+  skippedBlocks: SkippedBlocksByDate,
+  injury: InjuryOptions | undefined,
+): CombineOffer[] {
+  if (combine === undefined || date !== combine.realToday) return [];
+
+  const yesterdayRemainder = yesterdayRemainderFor(program, settings, log, ticks, skippedBlocks, injury?.injuries ?? [], injury?.choices ?? new Map(), date);
+  return combineOffersFor(program, settings.startDate, settings.breaks ?? [], date, log, combine.combines, combine.realToday, yesterdayRemainder);
 }
 
 /**
@@ -286,6 +316,8 @@ function renderMessageCard(
   date: string,
   breaks: readonly TrainingBreak[],
   breakOptions: BreakTodayOptions | undefined,
+  offers: CombineOffer[],
+  combine: CombineOptions | undefined,
 ): HTMLElement {
   const lengthWeeks = program.lengthWeeks;
   const safetyNotes = program.safety;
@@ -309,6 +341,8 @@ function renderMessageCard(
         element("h2", "card-title", "Rest day"),
         element("p", undefined, `Week ${session.week} · ${session.phase}. Recover today; no training is planned.`),
       );
+      // Day 6 left part done: only the "Finish Day 6 today" offer can apply on the rest day.
+      if (combine !== undefined && offers.length > 0) card.append(renderCombineOffers(offers, combine.actions));
       break;
 
     case "onBreak": {
@@ -362,8 +396,7 @@ function renderTrainingDay(
   noEquipment: NoEquipmentOptions | undefined,
   injury: InjuryOptions | undefined,
   combine: CombineOptions | undefined,
-  startDate: string | null,
-  breaks: readonly TrainingBreak[],
+  offers: CombineOffer[],
   optionalBlocks: OptionalBlocksOptions | undefined,
   rowTimerLogging: RowTimerLogging | undefined,
 ): HTMLElement[] {
@@ -388,10 +421,7 @@ function renderTrainingDay(
 
   // "Short on time? Add Day N to today" and "Add missed Day N to today", right under the header so they are
   // seen without scrolling. Only on the real today, while nothing is logged and the pair is allowed.
-  if (combine !== undefined) {
-    const offers = combineOffersFor(program, startDate, breaks, date, log, combine.combines, combine.realToday);
-    if (offers.length > 0) parts.push(renderCombineOffers(offers, combine.actions));
-  }
+  if (combine !== undefined && offers.length > 0) parts.push(renderCombineOffers(offers, combine.actions));
 
   // "Boxing today?" (PR 28 rule 2): right under the header too, on every date Today shows, until a round is logged.
   const undecided = undecidedOptionalBlocks(session, log, date);
@@ -440,10 +470,12 @@ function renderCombinedDay(
   optionalBlocks: OptionalBlocksOptions | undefined,
   rowTimerLogging: RowTimerLogging | undefined,
 ): HTMLElement[] {
+  // "Day 1 + Day 2", or for a finish "Day 2 + rest of Day 1" / "Rest of Day 6" (combinedHeading.ts).
+  const heading = combinedHeadingOf(program, session);
   const header = element("header", "today-header");
   header.append(
-    element("div", "kicker", formatCombinedSessionKicker(date, session.week, program.lengthWeeks, session.days)),
-    element("h1", "today-title", session.focus),
+    element("div", "kicker", formatCombinedSessionKicker(date, session.week, program.lengthWeeks, heading.daysText)),
+    element("h1", "today-title", heading.focusText),
     element("div", "today-subtitle", `~${session.targetMinutes} min · ${blockCountOf(session)} blocks`),
     renderProgramOverviewLink(),
   );
@@ -713,6 +745,10 @@ function renderItemRow(
     text.append(nameLine);
   } else {
     text.append(element("span", "item-name", itemDisplayName(item)));
+  }
+  // A finish's half-done exercise: the row counts only the sets left, so say what was done yesterday.
+  if (item.carriedFromYesterday !== undefined) {
+    text.append(element("span", "item-carried-note", carriedNoteText(item.carriedFromYesterday)));
   }
   if (item.rotatedIn !== undefined) {
     text.append(element("span", "item-rotated-in", `Rotated in for ${item.rotatedIn.originalName}`));

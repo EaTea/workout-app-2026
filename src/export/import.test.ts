@@ -52,6 +52,14 @@ describe("parseImport", () => {
     expect(result.problems).toEqual([]);
   });
 
+  it("round trips a finish combine's flag through export then import", () => {
+    const withFinish = { ...bundle, combines: new Map([["2026-11-10", { hostDay: 2, addedDay: 1, addedDate: "2026-11-09", finish: true as const }]]) };
+
+    const result = parseImport(serializeExport(exportToWire(withFinish)));
+
+    expect(result.ok && result.data.combines).toEqual(withFinish.combines);
+  });
+
   it("round trips a set's own day through the export file, and leaves old sets without one", () => {
     const logWithDays = {
       sessions: {

@@ -22,6 +22,17 @@ export interface Combine {
 
   /** The calendar date ("YYYY-MM-DD") `addedDay` would normally have been trained on. */
   addedDate: string;
+
+  /**
+   * True when this combine is a "finish" (PLAN.md, "finish a part-done day"):
+   * `addedDay` was part done on `addedDate` (the day before the host date) and
+   * only what is left of it is carried to the host date. It is stored, not
+   * worked out from the log, so deleting yesterday's sets in History cannot
+   * turn a finish into a plain combine. Absent for a plain combine (and for
+   * everything stored before finishes existed). A finish's added date is NOT
+   * a donor date: it was trained, so it keeps its own session.
+   */
+  finish?: true;
 }
 
 /** All combines of one program, keyed by host date ("YYYY-MM-DD"). */

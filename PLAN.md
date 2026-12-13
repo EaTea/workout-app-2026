@@ -3802,7 +3802,7 @@ as a missed one, and only what is left of it is added to today:
 ```
  9 Nov (W2 D1): warm-up and med ball slams logged, then bed
  10 Nov (W2 D2), relaunch, nothing logged today yet
-   Today · Day 2 ─▶ [ Finish Day 1 today (3 exercises left) ]
+   Today · Day 2 ─▶ [ Finish Day 1 today (5 exercises left) ]
         tap ──▶ Today · Week 2 · Day 2 + rest of Day 1
                   D2 warm-up                        (D1 warm-up left out: done yesterday)
                   D2 split-squat jumps               (D1 slams left out: all 6 sets done)
@@ -3831,12 +3831,15 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    added day has anything logged, **its warm-up blocks are left out** too
    (they were done before the session stopped). Today's own day is never
    trimmed. The rest merges with `combineSessions` as before.
-3. *A part-done item.* An item with some sets done yesterday shows its
-   full set count, with yesterday's sets counted ("2/6"), and the next set
-   to log is the first one not done. New sets are saved on today's date
-   with their own day (PR 24), so History shows sets 1–2 on 9 Nov and sets
-   3–6 under "Week 2 · Day 2 + Day 1" on 10 Nov. "Last time" and the
-   exports keep working, since each set keeps its day.
+3. *A part-done item* carries only its sets left (Ed chose this on 12 Dec
+   over counting across both dates, which would have made every screen
+   read two dates). Med ball slams with 2 of 6 done yesterday show as
+   "0/4" today, with a note "2 of 6 done yesterday"; today's sets are
+   numbered 1 to 4 and saved on today's date with their own day (PR 24).
+   Where the plan's target changes from set to set (the calf raise), the
+   targets of the sets already done are dropped from the front. History
+   shows sets 1–2 on 9 Nov and sets 1–4 under "Week 2 · Day 1 + Day 2" on
+   10 Nov. Last night's sets are edited in History, as now.
 4. *Length.* The header adds only the minutes of what is left: the added
    day's `targetMinutes` scaled by the share of its required sets left,
    rounded to 5 (an estimate, as now).
@@ -3883,19 +3886,17 @@ Rules (changes to PR 23's rules; everything not listed works as there):
   missed day), which picks the wording.
 - `program/combine.ts`: a pure `remainingPartOf(session, log, date)`
   trims the added day (rule 2) before `combineSessions`; the length rule.
-- `ui/today.ts` / `ui/logScreen.ts` / `ui/timerSetLogging.ts`: the row
-  count and next set of a carried item also count sets logged on the
-  added day's own date (rule 3). This is the only place that reads two
-  dates for one row, so it gets one helper, `setsDoneForRow`.
-- No change to the combine record, its wire type, the log or the export:
-  whether a combine is a "finish" is read from the log (the added date
-  has sets), not stored.
+- `program/finish.ts`: `remainingPartOf` also cuts a part-done item down
+  to its sets left and records `carriedFromYesterday: { done, total }` on
+  it, which Today shows as the note. Nothing else reads two dates.
+- The combine record and its wire type gain an optional `finish: true`
+  (see review fixes). No change to the log or the export format.
 
 **Tests.**
 
 - Unit: `setsLeft`; the offer for each worked example below;
-  `remainingPartOf` (done items, empty blocks and warm-ups left out, today
-  untouched); the minutes; a carried "2/6" item's next set is 3.
+  `remainingPartOf` (done items, empty blocks and warm-ups left out, a
+  part-done item cut to its sets left, today untouched); the minutes.
 - E2E (`e2e/combine.spec.ts`): log the warm-up and two slam sets at 23:30,
   relaunch at 00:30 on the next day, tap "Finish Day 1 today", log a set
   of the carried item and of a Day 2 item, check History and storage, and
@@ -3905,12 +3906,13 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 
 | Yesterday | Today | Logged yesterday | Logged today | Expected |
 | --- | --- | --- | --- | --- |
-| 9 Nov W2 D1 | 10 Nov W2 D2 | warm-up, 2 of 6 slams | none | "Finish Day 1 today", D1 warm-up left out, slams "2/6" |
+| 9 Nov W2 D1 | 10 Nov W2 D2 | warm-up, 2 of 6 slams | none | "Finish Day 1 today", D1 warm-up left out, slams "0/4" with "2 of 6 done yesterday" |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | every required set | none | no offer |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
 | 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
-| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (calf raise left); D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions left out (the RDL is carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up only | none | "Finish Day 4 today"; D5 back extensions left out |
 | 14 Nov W2 D6 | 15 Nov W2 rest | warm-up, skater bounds | none | "Finish Day 6 today", a short session on the rest day |
 | 9 Nov D1, finished on 10 Nov D2 | 11 Nov W2 D3 | 10 Nov: some of D1 and D2 | none | "Finish Day 2 today" with Day 2's leftovers only |
@@ -3920,16 +3922,55 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 
 - **This plan** *(design)*
 - **Finish a part-done day today** *(behavior change)*
-  1. [ ] `setsLeft` split out of `isSessionInProgress` (no behaviour
-     change, existing tests pass).
-  2. [ ] The offer accepts a part-done yesterday (any pair, the rest day as
-     host, a combined yesterday's own day only), with its wording.
-  3. [ ] `remainingPartOf`, the Day 5 back-extension guard and the
-     length rule.
-  4. [ ] Rows, the log screen and timers count a carried item's sets from
-     both dates; E2E for the flow above.
-  5. [ ] README: finishing a part-done day.
-  6. [ ] Challenger review fixes, each its own commit.
+  1. [x] `setsLeft` split out of `isSessionInProgress` (no behaviour
+     change, existing tests pass). It returns the logged set count and
+     the items and sets left, so the offer can word "N exercises left".
+  2. [x] The offer accepts a part-done yesterday (any pair, the rest day as
+     host, a combined yesterday's own day only). Pure logic only: a stored
+     combine counts as a finish when its added date is the day before and
+     has sets (`isFinishCombine`); Today wires the offer in step 4.
+  3. [x] `remainingPartOf` (in `program/finish.ts`), the Day 5
+     back-extension guard and the length rule; `combineSessions` takes
+     `finishOf` (no pair check, a rest-day host counts as an empty day,
+     minutes never below the host's own). A finish reads the added day's
+     swap choices from its own date first, so a row logged as the original
+     last night can't flip to its swap today.
+  4. [x] A part-done item carries only its sets left, with its
+     "done yesterday" count (pure, in `remainingPartOf`). No program item
+     counts its sets from block-level rounds outside a warm-up, so that
+     case is left uncut (tested by hand-built session only).
+  5. [x] Today: the offer (also on the rest day), the "Day 2 + rest of
+     Day 1" header, the note on carried rows; E2E for the flow above.
+     - *Drift:* a row with nothing logged shows no "0/N" anywhere in the
+       app, so a carried row shows its cut dose ("4 × 6") and the note
+       until its first set; then "1/4". History's heading stays "Day 1 +
+       Day 2" (it reads the log, which has no "rest of" notion).
+  6. [x] README: finishing a part-done day.
+  7. [ ] Challenger review fixes:
+     - [x] *Store the finish.* A combine record gains an optional
+       `finish: true` (wire type too; absent reads as a plain combine, so
+       old data and exports are unaffected). Recognising a finish from the
+       log broke when yesterday's sets were deleted in History. A finish
+       still needs its added date to be the day before.
+     - [x] *Steady Strength* (no `combining` section) offers no finish,
+       as it offers no combine.
+     - [x] *A finish's added date is not a donor.* It was trained, so its
+       own view keeps its session instead of "Day N done with Day M".
+     - [x] *Yesterday's choices come across.* The carried part reads its
+       skipped boxing and injury add-back / half-sets choices from its own
+       date as well as today's (either date's choice holds; boxing it
+       today clears yesterday's skip). The offer's "N exercises left" is
+       counted from the finish it would build, so it matches the rows.
+     - [x] *Plan text:* the Day 4 worked example (warm-up and swings
+       leave the RDL to do, so the back extensions go), the diagram's
+       exercise count, and History's heading.
+     - *Not changed, on purpose:* the guard's exercise ids stay in code
+       (one guard, for one pair; moving it into `program.json` can follow
+       if more appear); "Last time" for a carried row is last night's
+       partial sets, as for any logged set.
+     - *For Ed:* a part-done plain combine (its next day is a donor)
+       can't be finished, and a day never started on a finish's host date
+       can't be added as missed later.
   - **Merge point:** after a relaunch past midnight, Ed can add the rest
     of yesterday's session to today, and plain combines work as before.
 

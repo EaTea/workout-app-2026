@@ -112,20 +112,20 @@ describe("combine offers with breaks", () => {
   const NO_COMBINES: CombinesByDate = new Map();
 
   it("offers nothing on a break day", () => {
-    expect(combineOffersFor(program, START, [weekBreak], "2026-11-27", EMPTY_LOG, NO_COMBINES, "2026-11-27")).toEqual([]);
+    expect(combineOffersFor(program, START, [weekBreak], "2026-11-27", EMPTY_LOG, NO_COMBINES, "2026-11-27", undefined)).toEqual([]);
   });
 
   it("does not offer tomorrow's day when tomorrow starts a break (23 Nov, W4 D1, day 2 would be 24 Nov)", () => {
     const breakFromTomorrow: TrainingBreak = { from: "2026-11-24", to: "2026-12-01" };
-    const withoutBreak = combineOffersFor(program, START, [], "2026-11-23", EMPTY_LOG, NO_COMBINES, "2026-11-23");
-    const withBreak = combineOffersFor(program, START, [breakFromTomorrow], "2026-11-23", EMPTY_LOG, NO_COMBINES, "2026-11-23");
+    const withoutBreak = combineOffersFor(program, START, [], "2026-11-23", EMPTY_LOG, NO_COMBINES, "2026-11-23", undefined);
+    const withBreak = combineOffersFor(program, START, [breakFromTomorrow], "2026-11-23", EMPTY_LOG, NO_COMBINES, "2026-11-23", undefined);
 
     expect(withoutBreak.map((offer) => offer.kind)).toContain("addNext");
     expect(withBreak).toEqual([]);
   });
 
   it("gives the same offers with no breaks as before", () => {
-    expect(combineOffersFor(program, START, [], "2026-11-09", EMPTY_LOG, NO_COMBINES, "2026-11-09").map((offer) => offer.kind)).toEqual(["addNext"]);
+    expect(combineOffersFor(program, START, [], "2026-11-09", EMPTY_LOG, NO_COMBINES, "2026-11-09", undefined).map((offer) => offer.kind)).toEqual(["addNext"]);
   });
 
   it("finds a combine by the day the schedule puts it on (7 Dec is W5 D1 after the break)", () => {

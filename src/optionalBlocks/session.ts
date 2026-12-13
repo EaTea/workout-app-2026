@@ -54,20 +54,29 @@ export function isBlockStarted(log: WorkoutLog, date: string, day: number, block
  * skipped and `targetMinutes` reduced by `estimatedBlockMinutes` for each
  * (never below 0). Only blocks with `optional` set can be skipped; a key for
  * any other block is ignored. Logged sets win: a block with any set logged on
- * `date` in `log` is never treated as skipped, whatever is stored (the
+ * `date` (or `alsoLoggedOnDate`, a finish's added date) in `log` is never treated as skipped, whatever is stored (the
  * athlete skipped, then logged a round through a direct link). A session that is not a training day is
  * returned as is. Does not change its input. Called by
  * `buildSwappedSession` / `buildSwappedCombinedSession` so every screen that
  * counts sets agrees.
  */
-export function applySkippedBlocks(session: SessionView, skippedKeys: ReadonlySet<OptionalBlockKey>, log: WorkoutLog = { sessions: {} }, date = ""): SessionView {
+export function applySkippedBlocks(
+  session: SessionView,
+  skippedKeys: ReadonlySet<OptionalBlockKey>,
+  log: WorkoutLog = { sessions: {} },
+  date = "",
+  alsoLoggedOnDate?: string,
+): SessionView {
   if (session.kind !== "training" || skippedKeys.size === 0) return session;
 
   let minutesSaved = 0;
   const blocks = session.blocks.map((block) => {
     const isSkipped = block.optional !== undefined && skippedKeys.has(optionalBlockKey(session.dayNumber, block.position));
     if (!isSkipped) return block;
-    if (isBlockStarted(log, date, session.dayNumber, block.position, block.items.map((item) => item.exercise.id))) return block;
+    const exerciseIds = block.items.map((item) => item.exercise.id);
+    if (isBlockStarted(log, date, session.dayNumber, block.position, exerciseIds)) return block;
+    // A finish's added day may have been started on its own date (`alsoLoggedOnDate`).
+    if (alsoLoggedOnDate !== undefined && isBlockStarted(log, alsoLoggedOnDate, session.dayNumber, block.position, exerciseIds)) return block;
 
     minutesSaved += estimatedBlockMinutes(block);
     return { ...block, skipped: true };
