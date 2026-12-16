@@ -3982,10 +3982,12 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    yesterday.
 3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
 
-### Plan: hold to skip an EMOM minute *(design)*
+### Plan: tuck an EMOM's Skip behind a "More" button *(design)*
 
 Ed's ask (16 Dec): "The skip button during emoms is very prominent. It's
 easy to accidentally hit it. Can you add some friction to getting to it?"
+Offered press-and-hold or tap-twice, he asked (17 Dec): "What about hiding
+it behind an expand button? It's tap twice with more intention".
 
 **Why it happens today.** On the EMOM timer, Skip › is a full-size button
 (56px tall, half the screen wide) right under "Log N reps" and beside
@@ -3993,85 +3995,91 @@ Pause. A single tap jumps straight to the next minute (`handleSkip` in
 `ui/timerView.ts`), so a thumb that misses Log or Pause by a few
 millimetres throws away the rest of the current minute, with no undo.
 
-**How it should behave: press and hold.**
+**How it should behave.**
 
 ```
- finger down on Skip ──▶ fill sweeps left to right (1 s) ──▶ skips the minute
-        │                                                   (same as today's
-        │                                                    one-tap Skip)
-        └─ lifted / slid off / cancelled before 1 s ──▶ fill resets, nothing
-                                                        happens; the button
-                                                        says "Hold to skip"
-                                                        for 2 s as a hint
+ today:     [ ❚❚ Pause ][  Skip ›  ]
+
+ EMOM:      [ ❚❚ Pause ][ More ⋯ ]          one tap on More ⋯
+                 │
+                 ▼
+            [ Skip to minute 4 ›  ]  [ ✕ ]   a row that opens ABOVE the
+            [ ❚❚ Pause ][ Less ⋯ ]           controls; closes by itself
+                                             after 5 s, on ✕, on Less, or
+                                             when the minute changes
 ```
 
+- *Two deliberate taps, in two places.* More ⋯ sits where Skip was, but
+  the real Skip button opens in a row above the controls, not under the
+  finger, so a double tap or a bounce on More can't reach it.
+- *A short guard.* The revealed Skip ignores taps for its first 300 ms,
+  in case the row opens under a thumb on its way to Log.
+- *Says what it does.* The revealed button reads "Skip to minute N ›"
+  ("Finish ›" on the last minute), so Ed sees what he's throwing away.
+- *Closes itself.* After 5 s, on ✕, on Less ⋯, after a skip, and when the
+  clock moves into the next minute, the row closes and More ⋯ is back.
 - *Which timers.* Only EMOM minutes (segment phase `minute`, built by
   `buildEmomPlan`). Interval work/rest, heavy bag, wall sit and rest
-  timers keep their one-tap Skip, where skipping is the point.
-- *Gear-up.* The "Ready ›" button during the gear-up before minute 1 stays
-  one tap: it starts the workout, it doesn't throw one away.
-- *Paused.* Hold still applies while paused (it still discards a minute).
-- *Look.* The button keeps its size, colour and place, and its label stays
-  "Skip ›", so the rest of the screen is unchanged. While held, a lighter
-  fill grows across it. A short tap changes the label to "Hold to skip"
-  for 2 s and then back.
-- *Hold length.* 1 s: long enough that a brush or a mistap never finishes,
-  short enough not to feel like waiting during a 60 s minute.
-- *Keyboard and screen readers.* A click that doesn't come from a finger or
-  mouse (Enter/Space, VoiceOver's double-tap activates it as a keyboard-style
-  click) skips at once, because those can't be a stray touch. The button's
-  accessible name becomes "Skip minute, press and hold".
+  timers keep their one-tap Skip, where skipping is the point. The
+  gear-up's "Ready ›" stays one tap: it starts the workout.
+- *Paused.* More ⋯ works the same while paused.
+- *Look.* More ⋯ is the same size and place as Skip, in the quieter
+  secondary style, so the screen keeps its layout. The revealed row
+  takes the height of one button; on an iPhone SE it overlays the space
+  above the controls rather than pushing them down, so nothing jumps.
+- *Accessibility.* More ⋯ has `aria-expanded` and `aria-controls`; when
+  the row opens, focus stays on More (no surprise focus jump), and the
+  revealed button is next in tab order.
 - *Unchanged:* what a skip does (`skipSegment`, cue rescheduling), Pause,
   Log, the chips, and every other timer.
 
 **Code.**
 
-- `ui/holdButton.ts` (new): `attachHoldToConfirm(button, { holdMs,
-  isEnabled, onConfirm, onShortTap })`. Pointer down starts a timer and adds
-  a `holding` class (the CSS fill animation runs for `holdMs`); pointer up,
-  leave or cancel before it fires clears it. A synthetic click
-  (`event.detail === 0`) confirms at once. When `isEnabled()` is false the
-  button behaves as an ordinary one-tap button, so the overlay can switch
-  per segment.
-- `ui/timerView.ts`: the Skip button goes through the helper with
-  `isEnabled = segment.phase === "minute" && !isReadyButton`; the existing
-  click handler is used otherwise.
-- `ui/timerText.ts`: a pure `skipNeedsHold(phase, status)` and the hint text,
-  unit tested.
-- `style.css`: the fill (`::before` scaled from 0 to 1 over 1 s, respecting
-  `prefers-reduced-motion` by showing a static half-fill instead).
+- `ui/timerText.ts`: pure helpers, unit tested: `skipIsTucked(phase,
+  status)` (true for a minute segment, false for gear-up and other
+  phases) and `revealedSkipText(round, totalRounds)`.
+- `ui/skipReveal.ts` (new): a small state machine for the reveal
+  (closed → open(openedAt) → closed) with `open`, `close`, `tick(now)`,
+  `canSkip(now)` (false during the 300 ms guard), kept free of the DOM so
+  it is unit tested with plain numbers.
+- `ui/timerView.ts`: in a tucked segment the Skip slot shows More ⋯ and
+  the row above the controls holds the revealed Skip and ✕; the 250 ms
+  render loop closes it on timeout or a new minute. Other timers render
+  exactly as today.
+- `style.css`: the reveal row and More ⋯ style.
 - No change to the log, the engine, wire types or storage.
 
 **Tests.**
 
-- Unit: `skipNeedsHold` for minute/gear-up/work/rest × ready/running/paused;
-  the hold helper with fake timers (hold completes, early release, pointer
-  leave, keyboard click, disabled pass-through).
-- E2E (`e2e/timer.spec.ts`): on an EMOM, a quick tap on Skip leaves the
-  minute unchanged and shows "Hold to skip"; holding for 1 s moves to the
-  next minute; Enter on the focused button skips. An interval timer's Skip
-  still skips on one tap. Existing E2E tests that tap Skip on an EMOM are
-  changed to hold.
+- Unit: `skipIsTucked` for minute/gear-up/work/rest × ready/running/paused;
+  `revealedSkipText` for a middle and the last minute; the reveal state
+  machine (open, 300 ms guard, 5 s timeout, close on minute change).
+- E2E (`e2e/timer.spec.ts`): on an EMOM, Skip isn't shown; More ⋯ opens
+  the row and "Skip to minute 2 ›" moves to minute 2; a double tap on
+  More doesn't skip; the row closes by itself after 5 s; an interval
+  timer still shows one-tap Skip; the gear-up's Ready › still starts
+  round 1. Existing E2E tests that tap Skip on an EMOM go through More.
+- A screenshot on an iPhone SE viewport to check nothing shifts.
 
 **Milestones.**
 
 - **This plan** *(design)*
-- **Hold to skip an EMOM minute** *(behavior change)*
-  1. [ ] `holdButton.ts` and `skipNeedsHold`, with unit tests.
-  2. [ ] Wire it to the Skip button, the CSS fill, and E2E (new and
+- **Tuck an EMOM's Skip behind More** *(behavior change)*
+  1. [ ] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
+     with unit tests.
+  2. [ ] Wire it into the timer overlay with the CSS, and E2E (new and
      updated).
-  3. [ ] README: Skip on an EMOM needs a 1 s hold.
+  3. [ ] README: on an EMOM, Skip is under More ⋯.
   4. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** an accidental tap can no longer skip an EMOM minute,
     and every other timer behaves as before.
 
 **Open questions for Ed** (with the answer I'm assuming):
 
-1. **Hold, or tap twice?** *Assumed: hold for 1 s.* The alternative is
-   "tap once to arm, tap again within 3 s": easier to discover, but a
-   flustered double-tap could still skip.
-2. **Only EMOMs?** *Assumed: yes.* Intervals and rests keep one-tap Skip.
-3. **Hold length.** *Assumed: 1 s.*
+1. **Where the revealed Skip appears.** *Assumed: a row above the
+   controls,* not in place of More, so a double tap can't skip.
+2. **Auto-close.** *Assumed: 5 s.*
+3. **Only EMOMs?** *Assumed: yes.* Intervals and rests keep one-tap Skip.
 
 ## 6. Worked examples (used as unit-test fixtures)
 
