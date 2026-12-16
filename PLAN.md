@@ -3982,6 +3982,97 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    yesterday.
 3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
 
+### Plan: hold to skip an EMOM minute *(design)*
+
+Ed's ask (16 Dec): "The skip button during emoms is very prominent. It's
+easy to accidentally hit it. Can you add some friction to getting to it?"
+
+**Why it happens today.** On the EMOM timer, Skip › is a full-size button
+(56px tall, half the screen wide) right under "Log N reps" and beside
+Pause. A single tap jumps straight to the next minute (`handleSkip` in
+`ui/timerView.ts`), so a thumb that misses Log or Pause by a few
+millimetres throws away the rest of the current minute, with no undo.
+
+**How it should behave: press and hold.**
+
+```
+ finger down on Skip ──▶ fill sweeps left to right (1 s) ──▶ skips the minute
+        │                                                   (same as today's
+        │                                                    one-tap Skip)
+        └─ lifted / slid off / cancelled before 1 s ──▶ fill resets, nothing
+                                                        happens; the button
+                                                        says "Hold to skip"
+                                                        for 2 s as a hint
+```
+
+- *Which timers.* Only EMOM minutes (segment phase `minute`, built by
+  `buildEmomPlan`). Interval work/rest, heavy bag, wall sit and rest
+  timers keep their one-tap Skip, where skipping is the point.
+- *Gear-up.* The "Ready ›" button during the gear-up before minute 1 stays
+  one tap: it starts the workout, it doesn't throw one away.
+- *Paused.* Hold still applies while paused (it still discards a minute).
+- *Look.* The button keeps its size, colour and place, and its label stays
+  "Skip ›", so the rest of the screen is unchanged. While held, a lighter
+  fill grows across it. A short tap changes the label to "Hold to skip"
+  for 2 s and then back.
+- *Hold length.* 1 s: long enough that a brush or a mistap never finishes,
+  short enough not to feel like waiting during a 60 s minute.
+- *Keyboard and screen readers.* A click that doesn't come from a finger or
+  mouse (Enter/Space, VoiceOver's double-tap activates it as a keyboard-style
+  click) skips at once, because those can't be a stray touch. The button's
+  accessible name becomes "Skip minute, press and hold".
+- *Unchanged:* what a skip does (`skipSegment`, cue rescheduling), Pause,
+  Log, the chips, and every other timer.
+
+**Code.**
+
+- `ui/holdButton.ts` (new): `attachHoldToConfirm(button, { holdMs,
+  isEnabled, onConfirm, onShortTap })`. Pointer down starts a timer and adds
+  a `holding` class (the CSS fill animation runs for `holdMs`); pointer up,
+  leave or cancel before it fires clears it. A synthetic click
+  (`event.detail === 0`) confirms at once. When `isEnabled()` is false the
+  button behaves as an ordinary one-tap button, so the overlay can switch
+  per segment.
+- `ui/timerView.ts`: the Skip button goes through the helper with
+  `isEnabled = segment.phase === "minute" && !isReadyButton`; the existing
+  click handler is used otherwise.
+- `ui/timerText.ts`: a pure `skipNeedsHold(phase, status)` and the hint text,
+  unit tested.
+- `style.css`: the fill (`::before` scaled from 0 to 1 over 1 s, respecting
+  `prefers-reduced-motion` by showing a static half-fill instead).
+- No change to the log, the engine, wire types or storage.
+
+**Tests.**
+
+- Unit: `skipNeedsHold` for minute/gear-up/work/rest × ready/running/paused;
+  the hold helper with fake timers (hold completes, early release, pointer
+  leave, keyboard click, disabled pass-through).
+- E2E (`e2e/timer.spec.ts`): on an EMOM, a quick tap on Skip leaves the
+  minute unchanged and shows "Hold to skip"; holding for 1 s moves to the
+  next minute; Enter on the focused button skips. An interval timer's Skip
+  still skips on one tap. Existing E2E tests that tap Skip on an EMOM are
+  changed to hold.
+
+**Milestones.**
+
+- **This plan** *(design)*
+- **Hold to skip an EMOM minute** *(behavior change)*
+  1. [ ] `holdButton.ts` and `skipNeedsHold`, with unit tests.
+  2. [ ] Wire it to the Skip button, the CSS fill, and E2E (new and
+     updated).
+  3. [ ] README: Skip on an EMOM needs a 1 s hold.
+  4. [ ] Challenger review fixes, each its own commit.
+  - **Merge point:** an accidental tap can no longer skip an EMOM minute,
+    and every other timer behaves as before.
+
+**Open questions for Ed** (with the answer I'm assuming):
+
+1. **Hold, or tap twice?** *Assumed: hold for 1 s.* The alternative is
+   "tap once to arm, tap again within 3 s": easier to discover, but a
+   flustered double-tap could still skip.
+2. **Only EMOMs?** *Assumed: yes.* Intervals and rests keep one-tap Skip.
+3. **Hold length.** *Assumed: 1 s.*
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
