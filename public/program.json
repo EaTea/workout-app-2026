@@ -71,6 +71,13 @@
       "evidence": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7927075/",
       "loads": { "shoulder": "avoid" }
     },
+    "negative_pull_up": {
+      "name": "Negative pull-ups",
+      "category": "strength",
+      "cues": ["Jump or step up so the chin starts over the bar", "Lower for 3 to 5 seconds, all the way to a dead hang", "Step back up for the next rep instead of pulling", "End the set if you can't control the lowering"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "dip": {
       "name": "Dips",
       "category": "strength",
@@ -155,6 +162,13 @@
       "loads": { "shoulder": "avoid" }
     },
 
+    "slow_lowering_inverted_row": {
+      "name": "Slow-lowering inverted rows",
+      "category": "strength",
+      "cues": ["Test the table first: it mustn't tip or slide", "Lie under the middle and grip the edge", "Pull the chest to the edge, then lower for 3 to 5 seconds", "Walk the feet in to make it easier"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "explosive_inverted_row": {
       "name": "Explosive inverted rows",
       "category": "explosive",
@@ -325,7 +339,7 @@
     {
       "day": 1,
       "focus": "Upper: pull",
-      "targetMinutes": 50,
+      "targetMinutes": 55,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
@@ -335,7 +349,8 @@
           { "exercise": "med_ball_slam", "sets": 6, "reps": 6, "restSec": [30, 45], "noEquipment": { "exercise": "explosive_inverted_row", "load": "body weight under a sturdy table" } }
         ]},
         { "type": "mainStrength", "minutes": 9, "items": [
-          { "exercise": "pull_up", "format": "emom", "minutes": 9, "repsPctOfMax": 0.40, "weeklyIncrease": "+1 rep per minute", "noEquipment": { "exercise": "inverted_row", "reps": "6-8" } }
+          { "exercise": "pull_up", "format": "emom", "minutes": 9, "repsPctOfMax": 0.40, "weeklyIncrease": "+1 rep per minute", "noEquipment": { "exercise": "inverted_row", "reps": "6-8" } },
+          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "miniDose", "items": [
           { "exercise": "dip", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "chair_dip", "reps": "easy, ~50% effort" } }
@@ -422,7 +437,7 @@
     {
       "day": 5,
       "focus": "Upper: overhead",
-      "targetMinutes": 50,
+      "targetMinutes": 55,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
@@ -435,7 +450,8 @@
           { "exercise": "overhead_press", "sets": 3, "reps": "10-15", "restSec": 60, "tempo": "2s lowering", "noEquipment": { "exercise": "pike_push_up", "reps": "15-20", "tempo": "2s lowering" } }
         ]},
         { "type": "miniDose", "items": [
-          { "exercise": "pull_up", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "inverted_row", "reps": "easy, ~50% effort" } }
+          { "exercise": "pull_up", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "inverted_row", "reps": "easy, ~50% effort" } },
+          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "note": "Not an easy set: control every lowering", "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "core", "format": "superset", "restSecBetweenPairs": 45, "items": [
           { "exercise": "hanging_leg_raise", "sets": 4, "reps": "8-12", "note": "No swinging, 2-3s lowering", "noEquipment": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" }, "injury": { "shoulder": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" } } },

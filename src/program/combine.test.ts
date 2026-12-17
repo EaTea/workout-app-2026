@@ -53,7 +53,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
       "warmup|single|D1#1:ytwi&pallof_press",
       "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
       "explosive|alternate|D1#2:med_ball_slam+D2#2:split_squat_jump",
-      "mainStrength|single|D1#3:pull_up",
+      "mainStrength|single|D1#3:pull_up&negative_pull_up",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
       "miniDose|single|D1#4:dip",
       "miniDose|single|D2#4:single_leg_rdl",
@@ -75,7 +75,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
     expect(ALTERNATING_EXPLOSIVE_MINUTES_SAVED).toBe(3);
     expect(DROPPED_EXTRAS_MINUTES_SAVED).toBe(4);
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(50 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
   });
 
   it("names the days, focus, week and phase", () => {
@@ -158,7 +158,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(50 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(55 + 42 - 3 - 4);
   });
 });
 
@@ -185,7 +185,7 @@ describe("combineSessions in the deload week 4 (23 Nov, Day 1 + Day 2)", () => {
     const bag = combined.blocks.find((block) => block.type === "finisher")!.parts[0]!.block.items[0]!;
     expect(bag.rounds).toEqual({ min: 2, max: 2 });
     expect(combined.droppedForTime).toEqual({ optionalItems: true, bagRounds: false });
-    expect(combined.targetMinutes).toBe(50 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
   });
 });
 

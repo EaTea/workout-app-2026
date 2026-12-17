@@ -120,7 +120,7 @@ test("Day 1 with the shoulder flagged: pull-ups left out, a stand-in, pain-free 
   await page.goto(`/?date=${WEEK_4_DAY_1}#/today`);
 
   // Left out: one compact line, no controls, no No-equipment tick.
-  const pullUps = page.locator(".item-row", { hasText: "Pull-ups" });
+  const pullUps = page.locator(".item-row", { hasText: /Pull-ups/ });
   await expect(pullUps).toContainText("Left out for your shoulder");
   await expect(pullUps.getByRole("button", { name: /Start EMOM/ })).toHaveCount(0);
   await expect(pullUps.getByRole("checkbox")).toHaveCount(0);
@@ -143,7 +143,7 @@ test("Day 1 with the shoulder flagged: pull-ups left out, a stand-in, pain-free 
   expect(await addBack.boundingBox().then((box) => box?.height ?? 0)).toBeGreaterThanOrEqual(48);
   await addBack.click();
 
-  const addedBackRow = page.locator(".item-row", { hasText: "Pull-ups" });
+  const addedBackRow = page.locator(".item-row", { hasText: /Pull-ups/ });
   await expect(addedBackRow).toContainText("3 min");
   await expect(addedBackRow).toContainText("Pain-free only");
   await expect(addedBackRow).not.toContainText("Left out");
@@ -151,14 +151,14 @@ test("Day 1 with the shoulder flagged: pull-ups left out, a stand-in, pain-free 
 
   // The choice survives a reload.
   await page.reload();
-  await expect(page.locator(".item-row", { hasText: "Pull-ups" })).toContainText("3 min");
+  await expect(page.locator(".item-row", { hasText: /Pull-ups/ })).toContainText("3 min");
 });
 
 test("a future preview date can't add a left-out item back", async ({ page }) => {
   await seedOnDate(page, TODAY, true);
   await page.goto(`/?date=${WEEK_4_DAY_1}#/today`);
 
-  await expect(page.locator(".item-row", { hasText: "Pull-ups" })).toContainText("Left out for your shoulder");
+  await expect(page.locator(".item-row", { hasText: /Pull-ups/ })).toContainText("Left out for your shoulder");
   await expect(page.getByRole("button", { name: "Add it back, Pull-ups" })).toHaveCount(0);
 });
 
@@ -200,7 +200,7 @@ test("the same dates are unchanged without the flag", async ({ page }) => {
   await seedOnDate(page, WEEK_4_DAY_1, false);
   await page.goto(`/?date=${WEEK_4_DAY_1}#/today`);
 
-  await expect(page.locator(".item-row", { hasText: "Pull-ups" })).toContainText("EMOM");
+  await expect(page.locator(".item-row", { hasText: /Pull-ups/ })).toContainText("EMOM");
   await expect(page.getByText("Left out for your shoulder")).toHaveCount(0);
   await expect(page.getByText("Pain-free only")).toHaveCount(0);
   await expect(page.locator(".item-row", { hasText: "Hanging leg raise" }).getByRole("checkbox")).toBeVisible();
@@ -241,21 +241,21 @@ test("after the flag is cleared the pull-ups row says First time back; Half sets
   await page.goto("/#/today");
 
   // Everything is back as written; the pull-ups row is marked, with the full EMOM.
-  const pullUps = page.locator(".item-row", { hasText: "Pull-ups" });
+  const pullUps = page.locator(".item-row", { hasText: /Pull-ups/ });
   await expect(pullUps).toContainText("First time back · pain-free only");
   await expect(pullUps).toContainText("9 min");
   await expect(page.getByText("Left out for your shoulder")).toHaveCount(0);
 
   await pullUps.getByRole("button", { name: "Half sets today, Pull-ups" }).click();
 
-  const halved = page.locator(".item-row", { hasText: "Pull-ups" });
+  const halved = page.locator(".item-row", { hasText: /Pull-ups/ });
   await expect(halved).toContainText("5 min");
   await expect(halved).toContainText("First time back · pain-free only");
   await expect(halved).toContainText("Sets halved today");
   await expect(halved.getByRole("button", { name: "Half sets today, Pull-ups" })).toHaveCount(0);
 
   await page.reload();
-  await expect(page.locator(".item-row", { hasText: "Pull-ups" })).toContainText("5 min");
+  await expect(page.locator(".item-row", { hasText: /Pull-ups/ })).toContainText("5 min");
 });
 
 // 16 Nov is week 3 Day 1: a check-in is due and the right shoulder (flagged from 1 Nov) is flagged.

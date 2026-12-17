@@ -163,7 +163,7 @@ test("pausing stops the EMOM from progressing", async ({ page }) => {
 
 test("the row button opens the log screen, whose ⓘ button opens the exercise details", async ({ page }) => {
   await openToday(page);
-  await page.locator(".item-open", { hasText: "Pull-ups" }).click();
+  await page.locator(".item-open", { hasText: /Pull-ups/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Exercise details" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -636,12 +636,12 @@ test("Log on an EMOM timer saves that minute, keeps the timer running, and shows
   // Closing the timer returns to Today, where the row now shows two of nine sets.
   await overlay.getByRole("button", { name: /Close/ }).click();
   await expect(overlay).toBeHidden();
-  const pullUpRow = page.locator(".item-row").filter({ hasText: "Pull-ups" }).first();
+  const pullUpRow = page.locator(".item-row").filter({ hasText: /Pull-ups/ }).first();
   await expect(pullUpRow.locator(".item-progress")).toContainText("2/9");
 
   // The sets are real: after a reload the row still shows them.
   await page.reload();
-  await expect(page.locator(".item-row").filter({ hasText: "Pull-ups" }).first().locator(".item-progress")).toContainText("2/9");
+  await expect(page.locator(".item-row").filter({ hasText: /Pull-ups/ }).first().locator(".item-progress")).toContainText("2/9");
 });
 
 /** Opens the pull-up EMOM timer on Day 1 week 1 and starts it; returns the overlay. */
@@ -700,7 +700,7 @@ test("the EMOM rep stepper logs different reps for different minutes", async ({ 
   await page.reload();
 
   expect(await savedPullUpReps(page)).toEqual([prefill, prefill, prefill - 1]);
-  await expect(page.locator(".item-row").filter({ hasText: "Pull-ups" }).first().locator(".item-progress")).toContainText("3/9");
+  await expect(page.locator(".item-row").filter({ hasText: /Pull-ups/ }).first().locator(".item-progress")).toContainText("3/9");
 });
 
 test("on a logged EMOM minute, changing the stepper and tapping Update changes the saved reps", async ({ page }) => {
@@ -877,7 +877,7 @@ test("minute chips: tapping a logged earlier minute and tapping Update fixes it,
 
 test("minute chips: a minute skipped on the log screen shows as skipped, and logging it from the timer clears the skip", async ({ page }) => {
   await openToday(page);
-  const pullUpRow = page.locator(".item-row").filter({ hasText: "Pull-ups" }).first();
+  const pullUpRow = page.locator(".item-row").filter({ hasText: /Pull-ups/ }).first();
   await pullUpRow.locator(".item-open").click();
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.getByRole("link", { name: "Back to Today", exact: true }).click();

@@ -29,7 +29,8 @@ async function seedLastTimeLog(page: Page): Promise<void> {
 
 /** Today's row for an exercise name. */
 function row(page: Page, name: string) {
-  return page.locator(".item-row", { hasText: name });
+  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
 /** The rest timer overlay. */
