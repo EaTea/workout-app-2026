@@ -96,7 +96,7 @@ describe("shoulder tags in the shipped program", () => {
     const avoid = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "avoid");
     const caution = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "caution");
 
-    expect(avoid).toHaveLength(29); // 28 before negative_pull_up (avoid, like pull_up)
+    expect(avoid).toHaveLength(30); // 28 before negative_pull_up and its slow_lowering_inverted_row swap (both avoid, like pull_up and inverted_row)
     expect(caution.map((exercise) => exercise.id).sort()).toEqual(
       ["pallof_press", "back_extension", "side_plank", "hollow_hold", "single_leg_hip_thrust", "single_leg_rdl", "single_leg_calf_raise", "backpack_single_leg_rdl", "stair_calf_raise", "prone_back_extension"].sort(),
     );

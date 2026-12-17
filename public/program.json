@@ -162,6 +162,13 @@
       "loads": { "shoulder": "avoid" }
     },
 
+    "slow_lowering_inverted_row": {
+      "name": "Slow-lowering inverted rows",
+      "category": "strength",
+      "cues": ["Test the table first: it mustn't tip or slide", "Lie under the middle and grip the edge", "Pull the chest to the edge, then lower for 3 to 5 seconds", "Walk the feet in to make it easier"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "explosive_inverted_row": {
       "name": "Explosive inverted rows",
       "category": "explosive",
@@ -343,7 +350,7 @@
         ]},
         { "type": "mainStrength", "minutes": 9, "items": [
           { "exercise": "pull_up", "format": "emom", "minutes": 9, "repsPctOfMax": 0.40, "weeklyIncrease": "+1 rep per minute", "noEquipment": { "exercise": "inverted_row", "reps": "6-8" } },
-          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
+          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "miniDose", "items": [
           { "exercise": "dip", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "chair_dip", "reps": "easy, ~50% effort" } }
@@ -444,7 +451,7 @@
         ]},
         { "type": "miniDose", "items": [
           { "exercise": "pull_up", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "inverted_row", "reps": "easy, ~50% effort" } },
-          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
+          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "note": "Not an easy set: control every lowering", "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "core", "format": "superset", "restSecBetweenPairs": 45, "items": [
           { "exercise": "hanging_leg_raise", "sets": 4, "reps": "8-12", "note": "No swinging, 2-3s lowering", "noEquipment": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" }, "injury": { "shoulder": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" } } },

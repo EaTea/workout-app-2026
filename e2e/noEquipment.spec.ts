@@ -209,6 +209,39 @@ test("a swapped EMOM shows the swap's dose and its timer uses the swap", async (
   await expect(overlay.locator(".timer-title")).toHaveText("Inverted rows under a table EMOM · 9 min");
 });
 
+test("both Day 5 pull-up rows can be swapped and logged apart (the negatives have their own swap)", async ({ page }) => {
+  // The pull-up mini-dose and the negatives sit in one block. Their swaps
+  // must be different exercises, or a set logged on one would count for both
+  // and lock the other row's tick.
+  const week1Day5 = "2026-11-06";
+  await seedSettingsAndClock(page, week1Day5);
+  await page.goto(`/?date=${week1Day5}`);
+
+  await noEquipmentBox(page, "Pull-ups").check();
+  await expect(todayRow(page, "Inverted rows under a table")).toContainText("Instead of Pull-ups");
+  // Ticking the pull-ups leaves the negatives as written, with their box free.
+  await expect(todayRow(page, "Negative pull-ups")).toBeVisible();
+  await expect(noEquipmentBox(page, "Negative pull-ups")).not.toBeChecked();
+  await expect(noEquipmentBox(page, "Negative pull-ups")).toBeEnabled();
+
+  await noEquipmentBox(page, "Negative pull-ups").check();
+  const slowRow = todayRow(page, "Slow-lowering inverted rows");
+  await expect(slowRow).toContainText("Instead of Negative pull-ups");
+  await expect(slowRow.locator(".item-dose-main")).toHaveText("3 × 5");
+
+  await slowRow.locator(".item-open").click();
+  await expect(page.getByRole("heading", { name: "Slow-lowering inverted rows" })).toBeVisible();
+  await page.getByRole("button", { name: /✓ Log set/ }).click();
+  await expect(page.locator(".log-set-row", { hasText: "Set 1" })).toBeVisible();
+
+  // Back on Today (a fresh load, so no rest timer is open): only the negatives' swap has a set.
+  await page.goto(`/?date=${week1Day5}`);
+  await expect(todayRow(page, "Slow-lowering inverted rows").locator(".item-progress")).toHaveText("1/3");
+  // An untouched row shows no progress count at all.
+  await expect(todayRow(page, "Inverted rows under a table").locator(".item-progress")).toHaveCount(0);
+  await expect(noEquipmentBox(page, "Pull-ups")).toBeEnabled();
+});
+
 test("with nothing ticked the day looks exactly as it always did", async ({ page }) => {
   await seedSettingsAndClock(page, WEEK_1_DAY_1);
   await page.goto(`/?date=${WEEK_1_DAY_1}`);

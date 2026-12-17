@@ -33,7 +33,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "1:warmup:pallof_press": { swapExerciseId: "plank_shoulder_tap", reps: "12–15 per side" },
   "1:explosive:med_ball_slam": { swapExerciseId: "explosive_inverted_row" },
   "1:mainStrength:pull_up": { swapExerciseId: "inverted_row", reps: "6-8" },
-  "1:mainStrength:negative_pull_up": { swapExerciseId: "inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "1:mainStrength:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "1:miniDose:dip": { swapExerciseId: "chair_dip", reps: EASY },
   "1:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "15-20", tempo: "2s hold at the top" },
   "1:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "10-15", tempo: "2-3s lowering" },
@@ -66,7 +66,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "5:explosive:db_push_press": { swapExerciseId: "backpack_push_press" },
   "5:mainStrength:overhead_press": { swapExerciseId: "pike_push_up", reps: "15-20", tempo: "2s lowering" },
   "5:miniDose:pull_up": { swapExerciseId: "inverted_row", reps: EASY },
-  "5:miniDose:negative_pull_up": { swapExerciseId: "inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "5:miniDose:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "5:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "15-20", tempo: "2-3s lowering" },
   "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "25", tempo: "2s hold at the top, slow" },
   "5:finisher:heavy_bag": { swapExerciseId: "shadow_boxing" },
@@ -85,6 +85,7 @@ const SWAP_EXERCISE_IDS = [
   "backpack_swing",
   "backpack_push_press",
   "inverted_row",
+  "slow_lowering_inverted_row",
   "chair_dip",
   "pike_push_up",
   "backpack_bulgarian_split_squat",
@@ -191,10 +192,10 @@ describe("shipped program.json no-equipment swaps", () => {
     }
   });
 
-  it("defines all 16 swap exercises as untested coaching-practice entries that a swap uses", () => {
+  it("defines all 17 swap exercises as untested coaching-practice entries that a swap uses", () => {
     const usedByASwap = new Set(allItems().flatMap(({ item }) => (item.noEquipment ? [item.noEquipment.exercise.id] : [])));
 
-    expect(SWAP_EXERCISE_IDS).toHaveLength(16);
+    expect(SWAP_EXERCISE_IDS).toHaveLength(17);
     for (const id of SWAP_EXERCISE_IDS) {
       const exercise = program.exercises[id];
       if (exercise === undefined) throw new Error(`missing swap exercise ${id}`);
@@ -202,6 +203,31 @@ describe("shipped program.json no-equipment swaps", () => {
       expect(exercise.maxTested, id).toBe(false);
       expect(exercise.cues.length, id).toBeGreaterThan(0);
       expect(usedByASwap.has(id), id).toBe(true);
+    }
+  });
+
+  it("never gives two items of one block an exercise id in common (own, swap or stand-in)", () => {
+    // Logged sets are filed by (exercise id, block position, set number), so
+    // two rows of one block that can be logged under the same id would share
+    // their sets: ticking one swap would lock and fill the other row too. This
+    // caught both pull-up rows swapping to plain inverted rows.
+    for (const day of Object.values(program.days)) {
+      if (day === undefined) continue;
+      day.blocks.forEach((block, blockIndex) => {
+        const seenBy = new Map<string, string>();
+        for (const item of block.items) {
+          const loggableIds = new Set([
+            item.exerciseId,
+            ...(item.noEquipment ? [item.noEquipment.exercise.id] : []),
+            ...Object.values(item.injury ?? {}).flatMap((standIn) => (standIn ? [standIn.exercise.id] : [])),
+          ]);
+          for (const id of loggableIds) {
+            const where = `Day ${day.day} block ${blockIndex + 1}: ${id}`;
+            expect(seenBy.get(id), where).toBeUndefined();
+            seenBy.set(id, item.exerciseId);
+          }
+        }
+      });
     }
   });
 
