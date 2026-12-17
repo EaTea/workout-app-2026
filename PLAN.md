@@ -3982,14 +3982,16 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    yesterday.
 3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
 
-### Plan: tuck an EMOM's Skip behind a "More" button *(design)*
+### Plan: tuck the timers' Skip behind a "More" button *(design)*
 
 Ed's ask (16 Dec): "The skip button during emoms is very prominent. It's
 easy to accidentally hit it. Can you add some friction to getting to it?"
 Offered press-and-hold or tap-twice, he asked (17 Dec): "What about hiding
-it behind an expand button? It's tap twice with more intention".
+it behind an expand button? It's tap twice with more intention". On the
+plan PR he added (17 Dec): "Can this be on the other timers as well? Like
+the rest/work timers?"
 
-**Why it happens today.** On the EMOM timer, Skip › is a full-size button
+**Why it happens today.** On every timer (EMOM shown here), Skip › is a full-size button
 (56px tall, half the screen wide) right under "Log N reps" and beside
 Pause. A single tap jumps straight to the next minute (`handleSkip` in
 `ui/timerView.ts`), so a thumb that misses Log or Pause by a few
@@ -4000,13 +4002,13 @@ millimetres throws away the rest of the current minute, with no undo.
 ```
  today:     [ ❚❚ Pause ][  Skip ›  ]
 
- EMOM:      [ ❚❚ Pause ][ More ⋯ ]          one tap on More ⋯
+ new:       [ ❚❚ Pause ][ More ⋯ ]          one tap on More ⋯
                  │
                  ▼
             [ Skip to minute 4 ›  ]  [ ✕ ]   a row that opens ABOVE the
             [ ❚❚ Pause ][ Less ⋯ ]           controls; closes by itself
                                              after 5 s, on ✕, on Less, or
-                                             when the minute changes
+                                             when the segment changes
 ```
 
 - *Two deliberate taps, in two places.* More ⋯ sits where Skip was, but
@@ -4014,14 +4016,17 @@ millimetres throws away the rest of the current minute, with no undo.
   finger, so a double tap or a bounce on More can't reach it.
 - *A short guard.* The revealed Skip ignores taps for its first 300 ms,
   in case the row opens under a thumb on its way to Log.
-- *Says what it does.* The revealed button reads "Skip to minute N ›"
-  ("Finish ›" on the last minute), so Ed sees what he's throwing away.
+- *Says what it does.* The revealed button names what Ed is throwing
+  away: "Skip to minute N ›" on an EMOM, "Skip work ›" and "Skip rest ›"
+  on interval timers (heavy bag, power endurance, wall sit), "End rest ›"
+  on a lone rest timer, and "Finish ›" on any timer's last segment.
 - *Closes itself.* After 5 s, on ✕, on Less ⋯, after a skip, and when the
-  clock moves into the next minute, the row closes and More ⋯ is back.
-- *Which timers.* Only EMOM minutes (segment phase `minute`, built by
-  `buildEmomPlan`). Interval work/rest, heavy bag, wall sit and rest
-  timers keep their one-tap Skip, where skipping is the point. The
-  gear-up's "Ready ›" stays one tap: it starts the workout.
+  clock moves into the next segment, the row closes and More ⋯ is back.
+- *Which timers.* Every segment on every timer: EMOM minutes, interval
+  work and rest (heavy bag, power endurance, wall sit), and the rest
+  timers (Today's Rest buttons, between pairs, after "Log set"). The only
+  exception is the gear-up's "Ready ›", which stays one tap: it starts
+  the workout rather than throwing part of it away.
 - *Paused.* More ⋯ works the same while paused.
 - *Look.* More ⋯ is the same size and place as Skip, in the quieter
   secondary style, so the screen keeps its layout. The revealed row
@@ -4030,56 +4035,62 @@ millimetres throws away the rest of the current minute, with no undo.
 - *Accessibility.* More ⋯ has `aria-expanded` and `aria-controls`; when
   the row opens, focus stays on More (no surprise focus jump), and the
   revealed button is next in tab order.
+- *Rest timers.* A skipped rest still finishes and closes by itself 1.5 s
+  later, as today.
 - *Unchanged:* what a skip does (`skipSegment`, cue rescheduling), Pause,
-  Log, the chips, and every other timer.
+  Log, the chips, and the gear-up's Ready ›.
 
 **Code.**
 
 - `ui/timerText.ts`: pure helpers, unit tested: `skipIsTucked(phase,
-  status)` (true for a minute segment, false for gear-up and other
-  phases) and `revealedSkipText(round, totalRounds)`.
+  status)` (true for every phase but a running gear-up) and
+  `revealedSkipText(segment, isLastSegment, isLoneRest)`.
 - `ui/skipReveal.ts` (new): a small state machine for the reveal
   (closed → open(openedAt) → closed) with `open`, `close`, `tick(now)`,
   `canSkip(now)` (false during the 300 ms guard), kept free of the DOM so
   it is unit tested with plain numbers.
 - `ui/timerView.ts`: in a tucked segment the Skip slot shows More ⋯ and
   the row above the controls holds the revealed Skip and ✕; the 250 ms
-  render loop closes it on timeout or a new minute. Other timers render
-  exactly as today.
+  render loop closes it on timeout or a new segment. During a running
+  gear-up the slot shows Ready › as today.
 - `style.css`: the reveal row and More ⋯ style.
 - No change to the log, the engine, wire types or storage.
 
 **Tests.**
 
 - Unit: `skipIsTucked` for minute/gear-up/work/rest × ready/running/paused;
-  `revealedSkipText` for a middle and the last minute; the reveal state
-  machine (open, 300 ms guard, 5 s timeout, close on minute change).
+  `revealedSkipText` for each phase, a lone rest and a last segment; the
+  reveal state machine (open, 300 ms guard, 5 s timeout, close on a
+  segment change).
 - E2E (`e2e/timer.spec.ts`): on an EMOM, Skip isn't shown; More ⋯ opens
   the row and "Skip to minute 2 ›" moves to minute 2; a double tap on
-  More doesn't skip; the row closes by itself after 5 s; an interval
-  timer still shows one-tap Skip; the gear-up's Ready › still starts
-  round 1. Existing E2E tests that tap Skip on an EMOM go through More.
+  More doesn't skip; the row closes by itself after 5 s; on an interval
+  timer More ⋯ then "Skip work ›" moves to the rest; a rest timer's
+  "End rest ›" finishes it and it closes; the gear-up's Ready › still
+  starts round 1 in one tap. Existing E2E tests that tap Skip go through
+  More.
 - A screenshot on an iPhone SE viewport to check nothing shifts.
 
 **Milestones.**
 
 - **This plan** *(design)*
-- **Tuck an EMOM's Skip behind More** *(behavior change)*
+- **Tuck every timer's Skip behind More** *(behavior change)*
   1. [ ] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
      with unit tests.
   2. [ ] Wire it into the timer overlay with the CSS, and E2E (new and
      updated).
-  3. [ ] README: on an EMOM, Skip is under More ⋯.
+  3. [ ] README: on every timer, Skip is under More ⋯.
   4. [ ] Challenger review fixes, each its own commit.
-  - **Merge point:** an accidental tap can no longer skip an EMOM minute,
-    and every other timer behaves as before.
+  - **Merge point:** an accidental tap can no longer skip part of any
+    timer, and the gear-up's Ready › is still one tap.
 
 **Open questions for Ed** (with the answer I'm assuming):
 
 1. **Where the revealed Skip appears.** *Assumed: a row above the
    controls,* not in place of More, so a double tap can't skip.
 2. **Auto-close.** *Assumed: 5 s.*
-3. **Only EMOMs?** *Assumed: yes.* Intervals and rests keep one-tap Skip.
+3. **Which timers?** *Settled by Ed: all of them*, except the gear-up's
+   Ready ›.
 
 ## 6. Worked examples (used as unit-test fixtures)
 
