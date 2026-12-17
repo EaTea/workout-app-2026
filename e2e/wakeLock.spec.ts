@@ -35,13 +35,13 @@ async function seedSettings(page: Page): Promise<void> {
  * set of every item logged except heavy bag round 4, which is the last one
  * the session needs (the program says 4-5 rounds, so 4 completes it). The
  * item set counts match the program on that date: block 1 ytwi 2 and
- * pallof_press 2, block 2 med_ball_slam 6, block 3 pull_up 9, block 4 dip 2,
+ * pallof_press 2, block 2 med_ball_slam 6, block 3 pull_up 9 and negative_pull_up 3, block 4 dip 2,
  * block 5 back_extension 4, hanging_leg_raise 3 and side_plank 2, block 6
  * heavy_bag 3 (of 4-5). Logged "now", so the 45-minute idle timeout has not passed.
  */
 async function seedAllButLastNeededHeavyBagRound(page: Page): Promise<void> {
   const items: [number, string, number][] = [
-    [1, "ytwi", 2], [1, "pallof_press", 2], [2, "med_ball_slam", 6], [3, "pull_up", 9], [4, "dip", 2],
+    [1, "ytwi", 2], [1, "pallof_press", 2], [2, "med_ball_slam", 6], [3, "pull_up", 9], [3, "negative_pull_up", 3], [4, "dip", 2],
     [5, "back_extension", 4], [5, "hanging_leg_raise", 3], [5, "side_plank", 2], [6, "heavy_bag", 3],
   ];
   const sets = items.flatMap(([blockPosition, exerciseId, count]) =>

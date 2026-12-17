@@ -52,17 +52,17 @@ function logWith(date: string, sets: LoggedSet[]): WorkoutLog {
  *
  *   block 1 warm-up       ytwi 2 + pallof_press 2          = 4 sets, never required
  *   block 2 explosive     med_ball_slam 6
- *   block 3 mainStrength  pull_up 9
+ *   block 3 mainStrength  pull_up 9, negative_pull_up 3
  *   block 4 miniDose      dip 2
  *   block 5 core          back_extension 4, hanging_leg_raise 3, side_plank 2 (optional)
  *   block 6 finisher      heavy_bag 5 rounds, complete at its low end 4
  *
- * Required: 6 items, 6 + 9 + 2 + 4 + 3 + 4 = 28 sets. Every set of every item: 4 + 28 + 2 + 1 = 35.
+ * Required: 7 items, 6 + 9 + 3 + 2 + 4 + 3 + 4 = 31 sets. Every set of every item: 4 + 31 + 2 + 1 = 38.
  */
-const trainingDayRequiredItems = 6;
-const trainingDayRequiredSets = 28;
+const trainingDayRequiredItems = 7;
+const trainingDayRequiredSets = 31;
 const trainingDayWarmupSets = 4;
-const trainingDayAllSets = 35;
+const trainingDayAllSets = 38;
 
 describe("setsLeft", () => {
   it("counts the whole required session as left when nothing is logged", () => {
@@ -73,7 +73,7 @@ describe("setsLeft", () => {
     });
   });
 
-  it("counts a partly logged session: two slams and one pull-up leave all six items open", () => {
+  it("counts a partly logged session: two slams and one pull-up leave all seven items open", () => {
     const session = sessionOn(trainingDate);
     const sets = allSetsOf(session);
     const partial = [

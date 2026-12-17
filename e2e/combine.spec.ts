@@ -62,7 +62,8 @@ async function storedSessionOn(page: Page, date: string) {
 
 /** Today's row for an exercise name. */
 function row(page: Page, name: string) {
-  return page.locator(".item-row", { hasText: name });
+  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
 /** The rest timer overlay. */
@@ -90,7 +91,7 @@ test("9 Nov: add Day 2, see the merged blocks with day labels, log a Day 2 set, 
   // The header names both days, both focuses and the length.
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1 + Day 2")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upper: pull + Lower: knee" })).toBeVisible();
-  await expect(page.getByText("~73 min · 9 blocks")).toBeVisible();
+  await expect(page.getByText("~78 min · 9 blocks")).toBeVisible();
 
   // Merged order: both warm-ups, the explosive blocks as one alternate block, then each day's main work.
   await expect(page.locator(".block-title")).toHaveText([
@@ -173,13 +174,13 @@ test("undo before logging puts both days back", async ({ page }) => {
   await page.goto("/");
 
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~73 min")).toBeVisible();
+  await expect(page.getByText("~78 min")).toBeVisible();
 
   await page.getByRole("button", { name: "Undo combine" }).click();
 
   // Day 1 alone again, offering Day 2 once more.
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("~50 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
   await expect(page.getByRole("button", { name: "Short on time? Add Day 2 to today" })).toBeVisible();
 
   // A normal session's sets do not store a day, exactly as before combining existed.
@@ -259,7 +260,7 @@ test("a combine whose host day passed with nothing logged lapses: both days are 
   await seedAt(page, "2026-11-09");
   await page.goto("/");
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~73 min")).toBeVisible();
+  await expect(page.getByText("~78 min")).toBeVisible();
 
   // The next day comes and nothing was logged on 9 Nov.
   await page.clock.setSystemTime(new Date("2026-11-10T12:00:00"));
@@ -387,8 +388,8 @@ test("finish: log Day 1 late at night, relaunch after midnight, finish it on 10 
   await page.goto("/");
   await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2")).toBeVisible();
 
-  // Left of Day 1: slams, pull-ups, dips, back extension, hanging leg raise, heavy bag (the warm-up and the optional side plank do not count).
-  const finishButton = page.getByRole("button", { name: "Finish Day 1 today (6 exercises left)" });
+  // Left of Day 1: slams, pull-ups, negative pull-ups, dips, back extension, hanging leg raise, heavy bag (the warm-up and the optional side plank do not count).
+  const finishButton = page.getByRole("button", { name: "Finish Day 1 today (7 exercises left)" });
   await expect(finishButton).toBeVisible();
   await expect(page.getByRole("button", { name: /Add missed/ })).toHaveCount(0);
   await finishButton.click();
@@ -443,7 +444,7 @@ test("finish: Undo before logging brings back plain Day 2 and the offer", async 
   await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lower: knee" })).toBeVisible();
   await expect(row(page, "Med ball slams")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Finish Day 1 today (6 exercises left)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finish Day 1 today (7 exercises left)" })).toBeVisible();
 });
 
 test("finish: Day 6 part done, relaunch on the rest day, the leftovers become the rest day's session", async ({ page }) => {
@@ -465,8 +466,8 @@ test("finish: Day 6 part done, relaunch on the rest day, the leftovers become th
 
   // Only the leftovers: no warm-up, the skater bounds cut down to their sets left, the rest in full.
   await expect(row(page, "Cossack")).toHaveCount(0);
-  await expect(row(page, "Skater")).toContainText("1 of");
-  await expect(row(page, "Skater").locator(".item-carried-note")).toContainText("done yesterday");
+  await expect(row(page, "skater")).toContainText("1 of");
+  await expect(row(page, "skater").locator(".item-carried-note")).toContainText("done yesterday");
   await expect(row(page, "Wall sit")).toHaveCount(1);
 
   // A set logs on 15 Nov under Day 6; 14 Nov keeps its sets.

@@ -655,3 +655,43 @@ describe("optional block label on block views", () => {
     expect(blocks.every((candidate) => candidate.optional === undefined)).toBe(true);
   });
 });
+
+describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups)", () => {
+  /**
+   * Guards the content change that adds `negative_pull_up` right after the
+   * pull-ups: Day 1's Main strength block and Day 5's Mini-dose block hold
+   * [pull_up, negative_pull_up] in that order, as 3 sets of 5 with a 3-5s
+   * lowering in a normal week, and 2 sets in the deload (every set-based
+   * item is halved, rounding up). It reads the shipped program through
+   * `buildSession`, so it fails if the data drifts from what Ed asked for.
+   */
+
+  /** The exercise ids of one block of the training session on `date`, in order (what Today lists in that block). */
+  function exerciseIdsOf(blockType: string, date: string): string[] {
+    return block(trainingOn(date).blocks, blockType).items.map((entry) => entry.exercise.id);
+  }
+
+  it("W2 D1 (9 Nov): Main strength is the pull-up EMOM, then 3 sets of 5 negatives with a 3-5s lowering", () => {
+    expect(exerciseIdsOf("mainStrength", "2026-11-09")).toEqual(["pull_up", "negative_pull_up"]);
+
+    const negatives = item(trainingOn("2026-11-09").blocks, "negative_pull_up");
+    expect(negatives.sets).toHaveLength(3);
+    expect(negatives.sets.every((set) => set.target?.kind === "fixed" && set.target.count === 5)).toBe(true);
+    expect(negatives.tempo).toBe("3-5s lowering");
+  });
+
+  it("W2 D5 (13 Nov): the Mini-dose block is the pull-up mini-dose, then the negatives (3 sets of 5)", () => {
+    expect(exerciseIdsOf("miniDose", "2026-11-13")).toEqual(["pull_up", "negative_pull_up"]);
+
+    const negatives = item(trainingOn("2026-11-13").blocks, "negative_pull_up");
+    expect(negatives.sets).toHaveLength(3);
+    expect(negatives.tempo).toBe("3-5s lowering");
+  });
+
+  it("W4 deload (23 Nov D1, 27 Nov D5): the negatives drop to 2 sets and keep their order after the pull-ups", () => {
+    for (const [date, blockType] of [["2026-11-23", "mainStrength"], ["2026-11-27", "miniDose"]] as const) {
+      expect(exerciseIdsOf(blockType, date)).toEqual(["pull_up", "negative_pull_up"]);
+      expect(item(trainingOn(date).blocks, "negative_pull_up").sets).toHaveLength(2);
+    }
+  });
+});

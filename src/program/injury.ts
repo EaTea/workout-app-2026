@@ -458,8 +458,8 @@ export function estimatedSessionMinutes(blocks: readonly BlockView[]): number {
 /**
  * The header's minutes after a change to the rows (items left out, added back
  * or halved). The estimator alone reads far below the file's written minutes
- * (it counts work, not setup or rests between sets: Day 1 is 35 against a
- * written 50), so instead of re-estimating the whole day this scales the
+ * (it counts work, not setup or rests between sets: Day 1 is 38 against a
+ * written 55), so instead of re-estimating the whole day this scales the
  * written minutes by the share of the estimated work left (`after` over
  * `before`, in seconds so rounding does not drift). Never below the
  * estimator's reading of what remains
@@ -470,8 +470,8 @@ function minutesAfterChange(writtenMinutes: number, before: readonly BlockView[]
   // Scale the file's written minutes by the share of the estimated work that is
   // left. The estimator alone reads well below the written figures (it doesn't
   // count changeovers or warm-up time between blocks), and subtracting its
-  // estimate of what was removed overstates a mostly emptied day (38 of 50 min
-  // on a flagged deload Day 1 with only the warm-up and core left). A ratio
+  // estimate of what was removed overstates a mostly emptied day (it gave 38 of
+  // the then 50 min on a flagged deload Day 1 with only the warm-up and core left). A ratio
   // keeps both ends honest: nothing removed gives the written figure back.
   const secondsBefore = estimatedSessionSeconds(before);
   if (secondsBefore <= 0) return Math.max(1, writtenMinutes);

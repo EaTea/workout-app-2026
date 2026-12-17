@@ -30,7 +30,7 @@ test("first visit lands on the overview and its one call to action starts Day 1"
   const dayOne = page.locator(".overview-day").first();
   await expect(dayOne).toContainText("Day 1");
   await expect(dayOne).toContainText("Upper: pull");
-  await expect(dayOne).toContainText("~50 min");
+  await expect(dayOne).toContainText("~55 min");
   const daySeven = page.locator(".overview-day").last();
   await expect(daySeven).toContainText("Day 7");
   await expect(daySeven).toContainText("Rest");

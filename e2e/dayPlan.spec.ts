@@ -9,7 +9,8 @@ async function seedStartedProgram(page: Page): Promise<void> {
 
 /** The row for an exercise name on the Day plan screen. */
 function row(page: Page, name: string) {
-  return page.locator(".item-row", { hasText: name });
+  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
 /** Opens the Overview of a started program (Week 2) and taps the Day 1 row. */

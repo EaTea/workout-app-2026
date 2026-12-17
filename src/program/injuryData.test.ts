@@ -67,6 +67,7 @@ const EXPECTED_TAGGED_WITHOUT_STAND_IN = [
   "3:explosive:rotational_wall_throw",
   "5:explosive:db_push_press",
   "1:mainStrength:pull_up", "5:miniDose:pull_up",
+  "1:mainStrength:negative_pull_up", "5:miniDose:negative_pull_up",
   "1:miniDose:dip", "3:mainStrength:dip",
   "3:miniDose:overhead_press", "5:mainStrength:overhead_press",
   "3:core:crab_knee_to_elbow", "3:core:crab_base_switch_sprawl",
@@ -95,7 +96,7 @@ describe("shoulder tags in the shipped program", () => {
     const avoid = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "avoid");
     const caution = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "caution");
 
-    expect(avoid).toHaveLength(28);
+    expect(avoid).toHaveLength(30); // 28 before negative_pull_up and its slow_lowering_inverted_row swap (both avoid, like pull_up and inverted_row)
     expect(caution.map((exercise) => exercise.id).sort()).toEqual(
       ["pallof_press", "back_extension", "side_plank", "hollow_hold", "single_leg_hip_thrust", "single_leg_rdl", "single_leg_calf_raise", "backpack_single_leg_rdl", "stair_calf_raise", "prone_back_extension"].sort(),
     );

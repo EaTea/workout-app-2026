@@ -4092,6 +4092,66 @@ millimetres throws away the rest of the current minute, with no undo.
 3. **Which timers?** *Settled by Ed: all of them*, except the gear-up's
    Ready ›.
 
+### Negative pull-ups on Day 1 and Day 5 *(behavior change, content only)*
+
+Ed asked for negative (slow lowering) pull-ups: 3 sets of 5, done after
+the pull-ups on Day 1 and Day 5. It is a content change to
+`public/program.json` and the program document, with no new app code.
+
+- **Exercise:** a new `negative_pull_up` ("Negative pull-ups", category
+  `strength`). Cues: jump or step up so the chin starts over the bar,
+  lower for 3 to 5 seconds to a dead hang, then step back up rather than
+  pulling. Evidence: coaching practice. Its shoulder load is `avoid`,
+  like pull-ups, so it is left out (no stand-in) while the shoulder is
+  flagged.
+- **Dose:** `"sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60`.
+  Not tied to the tested max and no weekly increase. A deload halves it
+  to 2 sets like every other set-based item.
+- **Day 1:** the second item of the Main strength block, straight after
+  the pull-up EMOM and before the dip mini-dose.
+- **Day 5:** Day 5 has no pull-up EMOM; its pull-ups are the 2-set
+  mini-dose. *Assumed:* the negatives go straight after that mini-dose,
+  as the second item of the Mini-dose block, so they still follow the
+  pull-ups. That block's rule is "easy, ~50%", so the Day 5 item carries
+  the note "Not an easy set: control every lowering".
+- **Block minutes:** Day 1's Main strength title keeps "9 min", the
+  EMOM's length; the negatives add their own sets after it.
+- **No equipment:** a new `slow_lowering_inverted_row` ("Slow-lowering
+  inverted rows"), 5 reps with a 3-5s lowering, shoulder `avoid`. It
+  can't reuse `inverted_row`: the pull-up item in the same block already
+  swaps to that, and sets are filed by (exercise id, block position), so
+  the two rows would share their logged sets.
+- **Minutes:** 3 sets with 60s rest add about 4 minutes, so Day 1 and
+  Day 5 go from ~50 to ~55 min.
+- **Program document** (kept in the project files, not this repo): the
+  Day 1 and Day 5 rows, the strength table (dose and a coaching-practice
+  evidence note), and the no-equipment swaps table.
+
+1. [x] Add `negative_pull_up` and the two items to `public/program.json`,
+       raise the two days' minutes, and move the data tests that pin the
+       day lists, swaps, shoulder tags and minutes. Unit test: the
+       negatives follow the pull-ups on Day 1 and Day 5, 3 × 5 in a
+       normal week and 2 sets in a deload. The E2E row lookups match
+       exercise names case-sensitively, since "Pull-ups" (ignoring case)
+       also matched "Negative pull-ups".
+2. [x] Mirror the change in the program document (its weekly total and
+       the Day 3 and Day 6 lengths were stale too, and now match the file).
+3. [x] **Fixes from the challenger review:**
+     - [x] The negatives get their own swap exercise (the shared
+           `inverted_row` made a set on one swap count for both rows and
+           lock the other row's tick). A data test now refuses two items
+           of one block that can be logged under the same id, and an E2E
+           test swaps and logs both Day 5 rows apart.
+     - [x] The Day 5 note above, an E2E check of the Day 1 row and its
+           order, and stale test comments.
+     - [x] *Second review:* stale Day 1 minutes in `injury.ts` comments,
+           and the program document's block lengths and Base progression
+           text now mention the negatives.
+     - *For Ed:* new eccentric work can leave the arms sore for the weekly
+       max pull-up check in the first week or two; Day 1 + Day 2 combined
+       is now ~78 min and Day 5 + Day 6 ~90 min.
+- **Merge point:** both days show the negatives after the pull-ups.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
@@ -4115,7 +4175,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 242 min a week (50+30+40+30+50+42 from the shipped `program.json`, after PR 13); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 259 min a week (55+30+47+30+55+42 from the shipped `program.json`, after the Day 3 crawl and the negative pull-ups); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |

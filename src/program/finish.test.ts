@@ -66,7 +66,7 @@ describe("remainingPartOf", () => {
     const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, warmUpAndSlams), DAY_ONE_DATE);
 
     // Block 1 (warm-up) and block 2 (slams, all 6 done) are gone; 3 to 6 are not renumbered.
-    expect(outline(part)).toEqual(["3:pull_up", "4:dip", "5:back_extension&hanging_leg_raise&side_plank", "6:heavy_bag"]);
+    expect(outline(part)).toEqual(["3:pull_up&negative_pull_up", "4:dip", "5:back_extension&hanging_leg_raise&side_plank", "6:heavy_bag"]);
     expect(part.blocks.map((block) => block.position)).toEqual([3, 4, 5, 6]);
   });
 
@@ -185,7 +185,7 @@ describe("remainingPartOf", () => {
 
     expect(setsNeededToComplete(slamBlock.items[0]!, slamBlock)).toBe(4);
     // Nothing is logged for the cut part on a fresh date: its slams need 4, not 6 - 2.
-    expect(setsLeft(part, { sessions: {} }, DAY_ONE_DATE).requiredSetsLeft).toBe(4 + 9 + 2 + 4 + 3 + 4);
+    expect(setsLeft(part, { sessions: {} }, DAY_ONE_DATE).requiredSetsLeft).toBe(4 + 9 + 3 + 2 + 4 + 3 + 4);
   });
 
   it("counts skipped sets as done", () => {
@@ -218,29 +218,30 @@ describe("remainingPartOf", () => {
   });
 
   it("scales the minutes from the uncut session, so a part-done item counts only what is left", () => {
-    // 6 slams, 2 done: 26 of 28 required sets left, 50 x 26/28 = 46.4, to 45.
+    // 6 slams, 2 done: 29 of 31 required sets left, 55 x 29/31 = 51.5, to 50.
     const log = logWith(DAY_ONE_DATE, [...setsLogged(DAY_ONE_DATE, 1, 1, "ytwi", 2), ...setsLogged(DAY_ONE_DATE, 1, 2, "med_ball_slam", 2)]);
 
-    expect(remainingPartOf(dayOne, log, DAY_ONE_DATE).targetMinutes).toBe(45);
+    expect(remainingPartOf(dayOne, log, DAY_ONE_DATE).targetMinutes).toBe(50);
   });
 
   it("scales the minutes by the share of required sets left, to the nearest 5", () => {
-    // Required sets of Day 1: slams 6, pull-ups 9, dips 2, back extensions 4, leg raises 3, bag rounds 4 = 28. 22 left after the slams: 50 x 22/28 = 39.3.
+    // Required sets of Day 1: slams 6, pull-ups 9, negative pull-ups 3, dips 2, back extensions 4, leg raises 3, bag rounds 4 = 31. 25 left after the slams: 55 x 25/31 = 44.4.
     const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, warmUpAndSlams), DAY_ONE_DATE);
 
-    expect(part.targetMinutes).toBe(40);
+    expect(part.targetMinutes).toBe(45);
   });
 
   it("keeps the full minutes when only the warm-up was done", () => {
     const warmUpOnly = logWith(DAY_ONE_DATE, setsLogged(DAY_ONE_DATE, 1, 1, "ytwi", 2));
 
-    expect(remainingPartOf(dayOne, warmUpOnly, DAY_ONE_DATE).targetMinutes).toBe(50);
+    expect(remainingPartOf(dayOne, warmUpOnly, DAY_ONE_DATE).targetMinutes).toBe(55);
   });
 
   it("gives 5 minutes when only the bag is left (the floor)", () => {
     const almostEverything = [
       ...warmUpAndSlams,
       ...setsLogged(DAY_ONE_DATE, 1, 3, "pull_up", 9),
+      ...setsLogged(DAY_ONE_DATE, 1, 3, "negative_pull_up", 3),
       ...setsLogged(DAY_ONE_DATE, 1, 4, "dip", 2),
       ...setsLogged(DAY_ONE_DATE, 1, 5, "back_extension", 4),
       ...setsLogged(DAY_ONE_DATE, 1, 5, "hanging_leg_raise", 3),
@@ -248,7 +249,7 @@ describe("remainingPartOf", () => {
     const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, almostEverything), DAY_ONE_DATE);
 
     expect(outline(part)).toEqual(["5:side_plank", "6:heavy_bag"]);
-    expect(part.targetMinutes).toBe(5); // 4 bag rounds of 28 = 7.1 minutes, which rounds to 5
+    expect(part.targetMinutes).toBe(5); // 4 bag rounds of 31 = 7.1 minutes, which rounds to 5
   });
 
   it("does not change the session it was given", () => {
