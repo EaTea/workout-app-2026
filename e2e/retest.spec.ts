@@ -33,7 +33,7 @@ function stepperValue(card: Locator, exerciseName: string): Locator {
 
 /** The pull-up EMOM row on Today. */
 function pullUpRow(page: Page) {
-  return page.locator(".item-row", { hasText: "Pull-ups" });
+  return page.locator(".item-row", { hasText: /Pull-ups/ });
 }
 
 test("week 8: saving each max updates the EMOM, then removes the card for good", async ({ page }) => {

@@ -126,7 +126,7 @@ test("History is empty at first, and shows what was just logged on Today", async
   await expect(page.getByText("Nothing logged yet. Tap an exercise on Today to log it.")).toBeVisible();
 
   await page.getByRole("link", { name: "Today" }).click();
-  await page.locator(".item-row", { hasText: "Pull-ups" }).locator(".item-open").click();
+  await page.locator(".item-row", { hasText: /Pull-ups/ }).locator(".item-open").click();
   await page.getByRole("button", { name: "Log all as planned" }).click();
   await expect(page.getByText("All sets logged.")).toBeVisible();
 

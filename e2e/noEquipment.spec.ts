@@ -75,7 +75,8 @@ async function seedSettingsAndClock(page: Page, clockDate: string): Promise<void
 
 /** Today's row for an exercise name. */
 function todayRow(page: Page, name: string) {
-  return page.locator(".item-row", { hasText: name });
+  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
 /** The "No equipment" checkbox on Today for an exercise (named by the original while unticked, by the original too once ticked). */
