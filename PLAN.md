@@ -4002,9 +4002,15 @@ the pull-ups on Day 1 and Day 5. It is a content change to
 - **Day 5:** Day 5 has no pull-up EMOM; its pull-ups are the 2-set
   mini-dose. *Assumed:* the negatives go straight after that mini-dose,
   as the second item of the Mini-dose block, so they still follow the
-  pull-ups.
-- **No equipment:** inverted rows under a table, 5 reps with a 3-5s
-  lowering (`inverted_row` with its own reps and tempo).
+  pull-ups. That block's rule is "easy, ~50%", so the Day 5 item carries
+  the note "Not an easy set: control every lowering".
+- **Block minutes:** Day 1's Main strength title keeps "9 min", the
+  EMOM's length; the negatives add their own sets after it.
+- **No equipment:** a new `slow_lowering_inverted_row` ("Slow-lowering
+  inverted rows"), 5 reps with a 3-5s lowering, shoulder `avoid`. It
+  can't reuse `inverted_row`: the pull-up item in the same block already
+  swaps to that, and sets are filed by (exercise id, block position), so
+  the two rows would share their logged sets.
 - **Minutes:** 3 sets with 60s rest add about 4 minutes, so Day 1 and
   Day 5 go from ~50 to ~55 min.
 - **Program document** (kept in the project files, not this repo): the
@@ -4018,7 +4024,19 @@ the pull-ups on Day 1 and Day 5. It is a content change to
        normal week and 2 sets in a deload. The E2E row lookups match
        exercise names case-sensitively, since "Pull-ups" (ignoring case)
        also matched "Negative pull-ups".
-2. [ ] Mirror the change in the program document.
+2. [x] Mirror the change in the program document (its weekly total and
+       the Day 3 and Day 6 lengths were stale too, and now match the file).
+3. [x] **Fixes from the challenger review:**
+     - [x] The negatives get their own swap exercise (the shared
+           `inverted_row` made a set on one swap count for both rows and
+           lock the other row's tick). A data test now refuses two items
+           of one block that can be logged under the same id, and an E2E
+           test swaps and logs both Day 5 rows apart.
+     - [x] The Day 5 note above, an E2E check of the Day 1 row and its
+           order, and stale test comments.
+     - *For Ed:* new eccentric work can leave the arms sore for the weekly
+       max pull-up check in the first week or two; Day 1 + Day 2 combined
+       is now ~78 min and Day 5 + Day 6 ~90 min.
 - **Merge point:** both days show the negatives after the pull-ups.
 
 ## 6. Worked examples (used as unit-test fixtures)

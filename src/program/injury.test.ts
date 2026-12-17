@@ -138,9 +138,9 @@ describe("23 Nov, W4 D1 (deload), shoulder flagged", () => {
   });
 
   it("scales the file's 55 by the share of estimated work left: 22, not the 9 a whole-day estimate would give", () => {
-    // Left out: slams, pull-up EMOM, negative pull-ups, dip mini-dose, heavy bag. The estimator reads
-    // about 13 minutes of them at their built (deload) dose (12 before the negatives, plus 2 sets x 45s);
-    // the written 55 less that is about 42. Never below what remains (9).
+    // Left out: slams, pull-up EMOM, negative pull-ups, dip mini-dose, heavy bag. At the built (deload)
+    // dose the estimator reads 1335s for the whole day and 525s for what is left, so the header scales
+    // the written 55 by that share: 55 x 525 / 1335 = 21.6, rounded to 22. Never below what remains (9).
     expect(training(buildSession(program, settings, W4D1)).targetMinutes).toBe(55);
     expect(session.targetMinutes).toBe(22);
     expect(session.targetMinutes).toBeGreaterThanOrEqual(estimatedSessionMinutes(session.blocks));
