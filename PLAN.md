@@ -3982,6 +3982,43 @@ Rules (changes to PR 23's rules; everything not listed works as there):
    yesterday.
 3. **Only yesterday?** *Assumed: yes*, as "Add missed Day" is.
 
+### Negative pull-ups on Day 1 and Day 5 *(behavior change, content only)*
+
+Ed asked for negative (slow lowering) pull-ups: 3 sets of 5, done after
+the pull-ups on Day 1 and Day 5. It is a content change to
+`public/program.json` and the program document, with no new app code.
+
+- **Exercise:** a new `negative_pull_up` ("Negative pull-ups", category
+  `strength`). Cues: jump or step up so the chin starts over the bar,
+  lower for 3 to 5 seconds to a dead hang, then step back up rather than
+  pulling. Evidence: coaching practice. Its shoulder load is `avoid`,
+  like pull-ups, so it is left out (no stand-in) while the shoulder is
+  flagged.
+- **Dose:** `"sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60`.
+  Not tied to the tested max and no weekly increase. A deload halves it
+  to 2 sets like every other set-based item.
+- **Day 1:** the second item of the Main strength block, straight after
+  the pull-up EMOM and before the dip mini-dose.
+- **Day 5:** Day 5 has no pull-up EMOM; its pull-ups are the 2-set
+  mini-dose. *Assumed:* the negatives go straight after that mini-dose,
+  as the second item of the Mini-dose block, so they still follow the
+  pull-ups.
+- **No equipment:** inverted rows under a table, 5 reps with a 3-5s
+  lowering (`inverted_row` with its own reps and tempo).
+- **Minutes:** 3 sets with 60s rest add about 4 minutes, so Day 1 and
+  Day 5 go from ~50 to ~55 min.
+- **Program document** (kept in the project files, not this repo): the
+  Day 1 and Day 5 rows, the strength table (dose and a coaching-practice
+  evidence note), and the no-equipment swaps table.
+
+1. [ ] Add `negative_pull_up` and the two items to `public/program.json`,
+       raise the two days' minutes, and move the data tests that pin the
+       day lists, swaps, shoulder tags and minutes. Unit test: the
+       negatives follow the pull-ups on Day 1 and Day 5, 3 × 5 in a
+       normal week and 2 sets in a deload.
+2. [ ] Mirror the change in the program document.
+- **Merge point:** both days show the negatives after the pull-ups.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
