@@ -4034,6 +4034,9 @@ the pull-ups on Day 1 and Day 5. It is a content change to
            test swaps and logs both Day 5 rows apart.
      - [x] The Day 5 note above, an E2E check of the Day 1 row and its
            order, and stale test comments.
+     - [x] *Second review:* stale Day 1 minutes in `injury.ts` comments,
+           and the program document's block lengths and Base progression
+           text now mention the negatives.
      - *For Ed:* new eccentric work can leave the arms sore for the weekly
        max pull-up check in the first week or two; Day 1 + Day 2 combined
        is now ~78 min and Day 5 + Day 6 ~90 min.
