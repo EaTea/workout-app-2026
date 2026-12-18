@@ -4083,7 +4083,7 @@ millimetres throws away the rest of the current minute, with no undo.
        a hidden ancestor, so the closed row's buttons can't be the last
        tab stop. While open, the row covers the Log row on an EMOM (it
        overlays the space above the controls, as planned).
-  3. [ ] README: on every timer, Skip is under More ⋯.
+  3. [x] README: on every timer, Skip is under More ⋯.
   4. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** an accidental tap can no longer skip part of any
     timer, and the gear-up's Ready › is still one tap.
