@@ -1004,7 +1004,7 @@ test("minute chips: a minute skipped on the log screen shows as skipped, and log
 test.describe("on an iPhone SE sized screen", () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test("the EMOM timer fits without scrolling, Pause, Skip and Log included", async ({ page }) => {
+  test("the EMOM timer fits without scrolling, Pause, More and Log included", async ({ page }) => {
     const overlay = await startPullUpEmom(page);
     await page.clock.runFor(1_000);
 
@@ -1122,4 +1122,119 @@ test("after a set, Today scrolls to the next unfinished exercise, not the top", 
   // Back on Today, the next exercise is on screen, not the top of the day.
   await page.getByRole("link", { name: "Back to Today", exact: true }).click();
   await expect(rows.nth(nextIndex)).toBeInViewport();
+});
+
+/**
+ * Asserts that, with the reveal row open, a tap on each named control of the
+ * overlay still lands on that control: `document.elementFromPoint` at its
+ * left, centre and right returns the control itself (or something inside it),
+ * never the row. This is the guard against a stray More ⋯ tap turning the
+ * next tap on Log into a skip.
+ */
+async function expectControlsNotCoveredByRow(overlay: Locator, controlNames: Array<string | RegExp>): Promise<void> {
+  for (const name of controlNames) {
+    const button = overlay.getByRole("button", { name });
+    const box = (await button.boundingBox())!;
+    expect(box, `${name} is drawn`).not.toBeNull();
+
+    for (const fraction of [0.15, 0.5, 0.85]) {
+      const isOnButton = await button.evaluate(
+        (node, point) => {
+          const hit = document.elementFromPoint(point.x, point.y);
+          return hit !== null && node.contains(hit);
+        },
+        { x: box.x + box.width * fraction, y: box.y + box.height / 2 },
+      );
+      expect(isOnButton, `${name} at ${fraction} of its width is hit by a tap`).toBe(true);
+    }
+  }
+}
+
+/** Asserts the open reveal row lies fully inside the viewport. */
+async function expectRevealRowOnScreen(page: Page, overlay: Locator): Promise<void> {
+  const rowBox = (await overlay.locator(".timer-reveal").boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(rowBox.x).toBeGreaterThanOrEqual(0);
+  expect(rowBox.y).toBeGreaterThanOrEqual(0);
+  expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(viewport.width);
+  expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(viewport.height);
+}
+
+/** The open row on a running EMOM must leave Log, − and + tappable, and sit fully on screen. */
+async function expectEmomRowClearOfLogRow(page: Page): Promise<void> {
+  const overlay = await startPullUpEmom(page);
+  await page.clock.runFor(1_000);
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await expect(overlay.getByRole("button", { name: "Skip to minute 2 ›" })).toBeVisible();
+
+  await expectRevealRowOnScreen(page, overlay);
+  await expectControlsNotCoveredByRow(overlay, [/^Log \d+ reps?$/, "Fewer reps", "More reps", /Pause/]);
+}
+
+test("on an EMOM the open More ⋯ row does not cover Log, the stepper or Pause (iPhone 13)", async ({ page }) => {
+  await expectEmomRowClearOfLogRow(page);
+});
+
+test.describe("on a 320 x 568 screen with the More ⋯ row open", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test("on an EMOM the row does not cover Log, the stepper or Pause", async ({ page }) => {
+    await expectEmomRowClearOfLogRow(page);
+  });
+});
+
+test("on the heavy bag timer the open More ⋯ row does not cover Log set or Pause", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start timer, Heavy bag finisher" }).click();
+  const overlay = page.getByRole("dialog", { name: "Heavy bag timer" });
+  await removeGearUp(overlay);
+  await overlay.getByRole("button", { name: "Start" }).click();
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await expect(overlay.getByRole("button", { name: "Skip work ›" })).toBeVisible();
+
+  await expectRevealRowOnScreen(page, overlay);
+  await expectControlsNotCoveredByRow(overlay, [/Pause/, /^Log set \d+/]);
+});
+
+test("a revealed Skip tapped just after the next minute began does not skip the new minute", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  const nowMs = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(nowMs + 100));
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  // Open the row near the end of minute 1 and let the 300 ms tap guard pass.
+  await page.clock.runFor(59_000);
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await page.clock.runFor(400);
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("1/9");
+
+  // Minute 2 begins, but no timer fires before the tap (the render loop has not noticed yet).
+  await page.clock.setSystemTime(new Date(nowMs + 100 + 60_050));
+  await overlay.locator(".timer-reveal-skip").click();
+
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("2/9");
+  await expect(overlay.locator(".timer-reveal")).toBeHidden();
+});
+
+test("a row opened in a paused gear-up does not come back after Resume and Pause", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start timer, Heavy bag finisher" }).click();
+  const overlay = page.getByRole("dialog", { name: "Heavy bag timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+  await expect(overlay.locator(".timer-phase")).toHaveText("GEAR UP");
+
+  await overlay.getByRole("button", { name: /Pause/ }).click();
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await expect(overlay.getByRole("button", { name: "Skip gear-up ›" })).toBeVisible();
+
+  // Resume: the slot becomes "Ready ›" and the row must be gone, not just hidden behind it.
+  await overlay.getByRole("button", { name: /Resume/ }).click();
+  await expect(overlay.getByRole("button", { name: "Ready, start round 1" })).toBeVisible();
+  await expect(overlay.locator(".timer-reveal")).toBeHidden();
+
+  await overlay.getByRole("button", { name: /Pause/ }).click();
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toHaveAttribute("aria-expanded", "false");
+  await expect(overlay.locator(".timer-reveal")).toBeHidden();
 });

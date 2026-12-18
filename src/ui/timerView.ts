@@ -194,6 +194,21 @@ function setTextIfChanged(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
+/**
+ * Sets an attribute only when its value differs, for the same reason as
+ * `setTextIfChanged`: the 250ms loop redraws the Skip slot every pass, and
+ * rewriting identical attributes is needless DOM churn (and can re-announce
+ * state such as aria-expanded to a screen reader on some browsers).
+ */
+function setAttributeIfChanged(node: HTMLElement, name: string, value: string): void {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
+/** Removes an attribute only when it is present; the counterpart of `setAttributeIfChanged` for attributes that should be absent. */
+function removeAttributeIfPresent(node: HTMLElement, name: string): void {
+  if (node.hasAttribute(name)) node.removeAttribute(name);
+}
+
 /** Fewest and most reps the log row's stepper can show. */
 const MIN_STEPPER_REPS = 0;
 const MAX_STEPPER_REPS = 99;
@@ -361,7 +376,18 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const roundMessage = element("div", "timer-round-message");
   roundMessage.setAttribute("role", "status");
   const controls = element("div", "timer-controls");
-  controls.append(toggleButton, ...(roundButton === undefined ? [] : [roundButton]), skipButton, revealRow);
+  controls.append(toggleButton, ...(roundButton === undefined ? [] : [roundButton]), skipButton);
+  // Where the reveal row lives decides what it covers while open. Normally it floats above the controls. On a
+  // reps EMOM that spot is the Log button and stepper, and a user who tapped More by mistake would hit Skip when
+  // retapping Log, so there the row hangs above the minute chips instead (over the clock, nothing tappable):
+  //
+  //   plain timer                     reps EMOM
+  //   [ row ]  <- over the body       [ row ]  <- over the clock / target text
+  //   [Pause][More]                   [chips]
+  //                                   [Log row]
+  //                                   [Pause][More]
+  if (repsAction === undefined) controls.append(revealRow);
+  else chipStrip.append(revealRow);
   // The message sits above the controls, so a failed save is seen where the button was tapped.
 
   const setupBox = element("div", "timer-setup");
@@ -566,16 +592,18 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
    */
   function renderSkipSlot(segment: TimerSegment, segmentIndex: number): void {
     const canSkip = state.status === "running" || state.status === "paused";
-    skipReveal = canSkip ? revealAfterTick(skipReveal, Date.now(), segmentIndex) : closeReveal();
-
     const isTucked = skipIsTucked(segment.phase, state.status);
+
+    // A row can only stay open where there is something tucked to reveal: a row opened in a paused gear-up
+    // must not wait around and reappear after Resume turns the slot into the one-tap "Ready ›" and back.
+    skipReveal = canSkip && isTucked ? revealAfterTick(skipReveal, Date.now(), segmentIndex) : closeReveal();
     const isRowShown = skipReveal.isOpen && isTucked;
 
     if (isTucked) {
       setTextIfChanged(skipButton, skipReveal.isOpen ? "Less ⋯" : "More ⋯");
-      skipButton.removeAttribute("aria-label");
-      skipButton.setAttribute("aria-expanded", String(isRowShown));
-      skipButton.setAttribute("aria-controls", revealRow.id);
+      removeAttributeIfPresent(skipButton, "aria-label");
+      setAttributeIfChanged(skipButton, "aria-expanded", String(isRowShown));
+      setAttributeIfChanged(skipButton, "aria-controls", revealRow.id);
 
       const plan = state.plan;
       const isLastSegment = segmentIndex === plan.segments.length - 1;
@@ -585,10 +613,10 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
       // The running gear-up keeps its one-tap "Ready ›": it starts the workout, nothing is thrown away.
       setTextIfChanged(skipButton, skipButtonText(segment.phase, state.status));
       const skipName = skipButtonAccessibleName(segment.phase, state.status);
-      if (skipName) skipButton.setAttribute("aria-label", skipName);
-      else skipButton.removeAttribute("aria-label");
-      skipButton.removeAttribute("aria-expanded");
-      skipButton.removeAttribute("aria-controls");
+      if (skipName) setAttributeIfChanged(skipButton, "aria-label", skipName);
+      else removeAttributeIfPresent(skipButton, "aria-label");
+      removeAttributeIfPresent(skipButton, "aria-expanded");
+      removeAttributeIfPresent(skipButton, "aria-controls");
     }
     skipButton.disabled = state.status === "ready" || state.status === "finished";
 
@@ -776,11 +804,20 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   }
 
   /**
-   * The revealed skip button was tapped. Ignored during the 300 ms guard after
-   * the row opened (a thumb on its way to Log); otherwise skips and closes the row.
+   * The revealed skip button was tapped. First catches the clock up to now,
+   * because the 250ms loop may not have run since a segment boundary: a tap
+   * just after minute 2 began must not skip minute 2 on the strength of a row
+   * the user opened in minute 1 (the catch-up re-renders and closes the row
+   * via `revealAfterTick` when the segment changed). Then ignores the tap
+   * unless the row is still open for the current segment and past the 300 ms
+   * guard (a thumb on its way to Log); otherwise skips and closes the row.
    */
   function handleRevealedSkipTap(): void {
-    if (!canSkipFromReveal(skipReveal, Date.now())) return;
+    const now = Date.now();
+    applyUpdate(tickTimer(state, now));
+
+    const isOpenForCurrentSegment = skipReveal.isOpen && skipReveal.segmentIndex === state.segmentIndex;
+    if (!isOpenForCurrentSegment || !canSkipFromReveal(skipReveal, now)) return;
 
     skipReveal = closeReveal();
     handleSkip();

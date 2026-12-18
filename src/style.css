@@ -784,6 +784,9 @@ body {
  *   │ Skip to minute 2 ›    │ │ ✕  │   <- .timer-reveal (overlay)
  *   └───────────────────────┘ └────┘
  *   [ ❚❚ Pause ]  [ Less ⋯ ]            <- .timer-controls (does not move)
+ *
+ * On a reps EMOM the row is a child of .timer-chips-strip instead, so it
+ * floats above the minute chips and leaves the Log button and stepper free.
  */
 .timer-reveal {
   position: absolute;
@@ -795,8 +798,14 @@ body {
   gap: 14px;
   padding: 8px;
   border-radius: 24px;
-  background: var(--background);
+  /* The phase tint (work green, rest blue...) so the row blends in; opaque so nothing shows through. */
+  background: var(--timer-tint);
   box-shadow: 0 0 0 2px var(--timer-button);
+}
+
+/* On a reps EMOM the row hangs above the minute chips (over the clock), not over the Log button; see timerView.ts. */
+.timer-chips-strip > .timer-reveal {
+  bottom: calc(100% + 8px);
 }
 
 .timer-reveal[hidden] {
@@ -982,6 +991,8 @@ body {
  *                14 total
  */
 .timer-chips-strip {
+  /* The reveal row of a reps EMOM is positioned against this box (see .timer-reveal). */
+  position: relative;
   width: 100%;
   max-width: 640px;
   margin-top: 6px;
