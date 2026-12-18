@@ -6,10 +6,13 @@ import type { MinuteRepsState } from "./timerSetLogging";
  * shows, so the choices can be unit tested without a DOM. The gear-up break
  * before round 1 of an interval timer reads differently from the rounds:
  *
- *   phase     big word   round line                        Skip button
- *   gearUp    GEAR UP    Round 1 starts after the countdown  Ready ›
- *   work      WORK       Round 2 of 5                        Skip ›
- *   rest      REST       Round 2 of 5                        Skip ›
+ *   phase     big word   round line                        Skip slot
+ *   gearUp    GEAR UP    Round 1 starts after the countdown  Ready › (running), else More ⋯
+ *   work      WORK       Round 2 of 5                        More ⋯  (reveals "Skip work ›")
+ *   rest      REST       Round 2 of 5                        More ⋯  (reveals "Skip rest ›")
+ *
+ * Only the running gear-up keeps a one-tap button; everything else tucks
+ * Skip behind "More ⋯" (see `skipIsTucked` and `revealedSkipText`).
  */
 
 /** The big word for a phase; "" for the EMOM minute style, which draws a ring instead. A finished timer says DONE. */
@@ -38,7 +41,12 @@ function isReadyButton(phase: SegmentPhase, status: TimerStatus): boolean {
   return phase === "gearUp" && status === "running";
 }
 
-/** The Skip button's visible text: "Ready ›" during a running gear-up (it starts round 1), otherwise "Skip ›". */
+/**
+ * The Skip slot's text when it is NOT tucked, i.e. a one-tap button: "Ready ›"
+ * during a running gear-up (it starts round 1). Every other segment shows
+ * "More ⋯" instead (timerView.ts `renderSkipSlot`), so "Skip ›" is only the
+ * fallback for a slot that is disabled (ready or finished).
+ */
 export function skipButtonText(phase: SegmentPhase, status: TimerStatus): string {
   return isReadyButton(phase, status) ? "Ready ›" : "Skip ›";
 }
@@ -70,7 +78,8 @@ export function skipIsTucked(phase: SegmentPhase, status: TimerStatus): boolean 
  *   EMOM minute                      -> "Skip to minute N ›"  (N = next round)
  *   work                             -> "Skip work ›"
  *   rest in a longer plan            -> "Skip rest ›"
- *   gear-up (paused, where skip is still tucked) -> "Skip ›"
+ *   gear-up (paused, where skip is still tucked) -> "Skip gear-up ›"
+ *   anything else                    -> "Skip ›"
  */
 export function revealedSkipText(segment: TimerSegment, isLastSegment: boolean, isLoneRest: boolean): string {
   if (isLoneRest) return "End rest ›";
@@ -78,6 +87,7 @@ export function revealedSkipText(segment: TimerSegment, isLastSegment: boolean, 
   if (segment.phase === "minute") return `Skip to minute ${segment.round + 1} ›`;
   if (segment.phase === "work") return "Skip work ›";
   if (segment.phase === "rest") return "Skip rest ›";
+  if (segment.phase === "gearUp") return "Skip gear-up ›";
   return "Skip ›";
 }
 

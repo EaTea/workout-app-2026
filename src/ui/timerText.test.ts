@@ -130,6 +130,7 @@ describe("tucked skip", () => {
     }
   });
 
+  /** Builds a minimal 30 s segment of the given phase in round `round` of 5, for the label tests below. */
   function segmentOf(phase: SegmentPhase, round = 3): TimerSegment {
     return { phase, durationSec: 30, round, totalRounds: 5, label: "x" };
   }
@@ -147,6 +148,10 @@ describe("tucked skip", () => {
     for (const phase of ["minute", "work", "rest"] as const) {
       expect(revealedSkipText(segmentOf(phase), true, false)).toBe("Finish ›");
     }
+  });
+
+  it("says Skip gear-up on a paused gear-up", () => {
+    expect(revealedSkipText(segmentOf("gearUp", 1), false, false)).toBe("Skip gear-up ›");
   });
 
   it("says End rest on a lone rest timer, ahead of Finish", () => {
