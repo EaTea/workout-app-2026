@@ -4077,8 +4077,12 @@ millimetres throws away the rest of the current minute, with no undo.
 - **Tuck every timer's Skip behind More** *(behavior change)*
   1. [x] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
      with unit tests.
-  2. [ ] Wire it into the timer overlay with the CSS, and E2E (new and
+  2. [x] Wire it into the timer overlay with the CSS, and E2E (new and
      updated).
+     - *Drift from the plan above:* the Tab trap now skips controls inside
+       a hidden ancestor, so the closed row's buttons can't be the last
+       tab stop. While open, the row covers the Log row on an EMOM (it
+       overlays the space above the controls, as planned).
   3. [ ] README: on every timer, Skip is under More ⋯.
   4. [ ] Challenger review fixes, each its own commit.
   - **Merge point:** an accidental tap can no longer skip part of any

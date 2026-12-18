@@ -1,15 +1,18 @@
 import {
   createTimerState, describeTimer, formatClock, pauseTimer, resumeTimer, skipSegment, startTimer, tickTimer,
-  type TimerEvent, type TimerPlan, type TimerState, type TimerUpdate,
+  type TimerEvent, type TimerPlan, type TimerSegment, type TimerState, type TimerUpdate,
 } from "../timer/engine";
 import type { CuePlayer } from "../timer/cues";
 import { createScreenWakeLock } from "../timer/wakeLock";
 import { closeOnBack } from "./backToClose";
 import { element } from "./dom";
+import {
+  canSkipFromReveal, closeReveal, closedReveal, openReveal, revealAfterTick, type SkipReveal,
+} from "./skipReveal";
 import { justFinished } from "./timerFinish";
 import {
-  isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText,
-  skipButtonAccessibleName, skipButtonText, type MinuteHold,
+  isLoggedAndUnchanged, logRowMinuteFor, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, revealedSkipText,
+  roundCounterText, skipButtonAccessibleName, skipButtonText, skipIsTucked, type MinuteHold,
 } from "./timerText";
 import type { TimerRepsAction } from "./timerSetLogging";
 
@@ -30,6 +33,15 @@ import type { TimerRepsAction } from "./timerSetLogging";
  *                                                             (a tap meant for Done must not hit the screen behind)
  *   Opening pushes a same-URL history entry (backToClose.ts) so Back closes the overlay;
  *   closing any other way pops that entry again.
+ *
+ * Skip is tucked away: in every segment except a running gear-up, the Skip
+ * slot of the controls shows "More ⋯" (see `skipIsTucked`). Tapping it opens a
+ * row ABOVE the controls (absolutely positioned, so nothing is pushed around)
+ * holding the real skip button and a ✕. The open/closed state lives in
+ * skipReveal.ts; the 250ms loop closes the row after 5 s or on a new segment.
+ *
+ *        [ revealed Skip ›      ] [✕]     <- .timer-reveal, overlays the space above
+ *        [ ❚❚ Pause ] [ Less ⋯  ]         <- .timer-controls (never moves)
  *
  * Optional setup row (`options.setup`): before Start, numeric steppers let the
  * user adjust the plan (e.g. rounds); each change asks the caller to rebuild
@@ -259,8 +271,25 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
   const toggleButton = element("button", "timer-button timer-button-primary");
   toggleButton.type = "button";
+  // The Skip slot: "Skip ›"/"Ready ›" when one tap is right, otherwise "More ⋯"/"Less ⋯" (see render()).
   const skipButton = element("button", "timer-button", "Skip ›");
   skipButton.type = "button";
+
+  // The reveal row that holds the real skip button; hidden until More ⋯ is tapped. It is appended after the
+  // skip slot so the revealed button is next in tab order, and drawn above the controls by CSS.
+  const revealRow = element("div", "timer-reveal");
+  revealRow.id = "timer-skip-reveal";
+  revealRow.hidden = true;
+  const revealedSkipButton = element("button", "timer-button timer-reveal-skip", "Skip ›");
+  revealedSkipButton.type = "button";
+  const revealCloseButton = element("button", "timer-button timer-reveal-close", "✕");
+  revealCloseButton.type = "button";
+  revealCloseButton.setAttribute("aria-label", "Close skip");
+  revealRow.append(revealedSkipButton, revealCloseButton);
+  skipButton.setAttribute("aria-controls", revealRow.id);
+
+  /** Whether the reveal row is open (see skipReveal.ts); replaced, never mutated. */
+  let skipReveal: SkipReveal = closedReveal();
   // Only timers with a round action get the log button; it sits between Start and Skip.
   const roundButton = options.roundAction === undefined || options.repsAction !== undefined ? undefined : element("button", "timer-button timer-button-log", "");
   if (roundButton !== undefined) roundButton.type = "button";
@@ -332,7 +361,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   const roundMessage = element("div", "timer-round-message");
   roundMessage.setAttribute("role", "status");
   const controls = element("div", "timer-controls");
-  controls.append(toggleButton, ...(roundButton === undefined ? [] : [roundButton]), skipButton);
+  controls.append(toggleButton, ...(roundButton === undefined ? [] : [roundButton]), skipButton, revealRow);
   // The message sits above the controls, so a failed save is seen where the button was tapped.
 
   const setupBox = element("div", "timer-setup");
@@ -507,12 +536,7 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
 
     toggleButton.textContent =
       state.status === "ready" ? "Start" : state.status === "running" ? "❚❚ Pause" : state.status === "paused" ? "▶ Resume" : "Done";
-    // During the gear-up Skip is "Ready ›": it starts round 1.
-    skipButton.textContent = skipButtonText(segment.phase, state.status);
-    const skipName = skipButtonAccessibleName(segment.phase, state.status);
-    if (skipName) skipButton.setAttribute("aria-label", skipName);
-    else skipButton.removeAttribute("aria-label");
-    skipButton.disabled = state.status === "ready" || state.status === "finished";
+    renderSkipSlot(segment, view.segmentIndex);
 
     // The gear-up break comes before round 1 and has no round of its own to log.
     const hasLoggableRound = options.roundAction !== undefined && segment.round !== undefined && segment.phase !== "gearUp";
@@ -530,6 +554,47 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     renderLogRow(hasLoggableMinute(segment), segment.round, view.totalRounds);
 
     moveFocusOffDisabledControl();
+  }
+
+  /**
+   * Draws the Skip slot and the reveal row. Called by render() on every pass.
+   * Closes the row first when time or the clock's position say so (5 s, a new
+   * segment) or when there is nothing to skip (ready, finished). Then:
+   *
+   *   running gear-up      slot = "Ready ›" (one tap, aria-label "Ready, start round 1")
+   *   any other segment    slot = "More ⋯" / "Less ⋯" (row open), row = revealed skip + ✕
+   */
+  function renderSkipSlot(segment: TimerSegment, segmentIndex: number): void {
+    const canSkip = state.status === "running" || state.status === "paused";
+    skipReveal = canSkip ? revealAfterTick(skipReveal, Date.now(), segmentIndex) : closeReveal();
+
+    const isTucked = skipIsTucked(segment.phase, state.status);
+    const isRowShown = skipReveal.isOpen && isTucked;
+
+    if (isTucked) {
+      setTextIfChanged(skipButton, skipReveal.isOpen ? "Less ⋯" : "More ⋯");
+      skipButton.removeAttribute("aria-label");
+      skipButton.setAttribute("aria-expanded", String(isRowShown));
+      skipButton.setAttribute("aria-controls", revealRow.id);
+
+      const plan = state.plan;
+      const isLastSegment = segmentIndex === plan.segments.length - 1;
+      const isLoneRest = plan.segments.length === 1 && segment.phase === "rest";
+      setTextIfChanged(revealedSkipButton, revealedSkipText(segment, isLastSegment, isLoneRest));
+    } else {
+      // The running gear-up keeps its one-tap "Ready ›": it starts the workout, nothing is thrown away.
+      setTextIfChanged(skipButton, skipButtonText(segment.phase, state.status));
+      const skipName = skipButtonAccessibleName(segment.phase, state.status);
+      if (skipName) skipButton.setAttribute("aria-label", skipName);
+      else skipButton.removeAttribute("aria-label");
+      skipButton.removeAttribute("aria-expanded");
+      skipButton.removeAttribute("aria-controls");
+    }
+    skipButton.disabled = state.status === "ready" || state.status === "finished";
+
+    // A row that closes under the keyboard focus hands the focus back to the slot instead of dropping it.
+    if (!isRowShown && revealRow.contains(document.activeElement)) skipButton.focus();
+    revealRow.hidden = !isRowShown;
   }
 
   /** True when the timer is in a segment whose minute the reps log row can log (not the gear-up, and a round exists). */
@@ -694,6 +759,39 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     (opposite && !opposite.button.disabled ? opposite.button : toggleButton).focus();
   }
 
+  /**
+   * The Skip slot was tapped. In a tucked segment it opens or closes the reveal
+   * row (focus stays on the slot); during a running gear-up it is "Ready ›" and
+   * skips at once.
+   */
+  function handleSkipSlotTap(): void {
+    const segment = state.plan.segments[state.segmentIndex];
+    if (segment === undefined || !skipIsTucked(segment.phase, state.status)) {
+      handleSkip();
+      return;
+    }
+
+    skipReveal = skipReveal.isOpen ? closeReveal() : openReveal(Date.now(), state.segmentIndex);
+    render();
+  }
+
+  /**
+   * The revealed skip button was tapped. Ignored during the 300 ms guard after
+   * the row opened (a thumb on its way to Log); otherwise skips and closes the row.
+   */
+  function handleRevealedSkipTap(): void {
+    if (!canSkipFromReveal(skipReveal, Date.now())) return;
+
+    skipReveal = closeReveal();
+    handleSkip();
+  }
+
+  /** ✕ on the reveal row: closes it without skipping; focus goes back to the slot (render() does it). */
+  function handleRevealClose(): void {
+    skipReveal = closeReveal();
+    render();
+  }
+
   /** The big button: start, pause, resume, or (when finished) close, depending on the state. */
   function handleToggle(): void {
     const now = Date.now();
@@ -751,7 +849,8 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
     }
     if (event.key !== "Tab") return;
 
-    const focusable = Array.from(overlay.querySelectorAll<HTMLElement>(FOCUSABLE));
+    // A hidden reveal row (or hidden log row) must not count as the first or last stop.
+    const focusable = Array.from(overlay.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((control) => control.closest("[hidden]") === null);
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (!first || !last) return;
@@ -827,7 +926,9 @@ export function openTimer(plan: TimerPlan, options: TimerViewOptions = {}): Time
   }
 
   toggleButton.addEventListener("click", handleToggle);
-  skipButton.addEventListener("click", handleSkip);
+  skipButton.addEventListener("click", handleSkipSlotTap);
+  revealedSkipButton.addEventListener("click", handleRevealedSkipTap);
+  revealCloseButton.addEventListener("click", handleRevealClose);
   roundButton?.addEventListener("click", handleRoundTap);
   fewerRepsButton.addEventListener("click", () => handleRepsStep(-1));
   moreRepsButton.addEventListener("click", () => handleRepsStep(1));

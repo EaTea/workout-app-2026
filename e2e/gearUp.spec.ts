@@ -37,7 +37,7 @@ test("the heavy bag timer opens with a gear-up break that Ready ends", async ({ 
   await overlay.getByRole("button", { name: "Ready, start round 1" }).click();
   await expect(overlay.locator(".timer-phase")).toHaveText("WORK");
   await expect(overlay.getByText("Round 1 of 5")).toBeVisible();
-  await expect(overlay.getByRole("button", { name: "Skip ›" })).toBeVisible();
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toBeVisible();
 });
 
 /** Seeds settings (start 2 Nov 2026) and the fake clock at 9 Nov 2026 (Week 2 Day 1), then opens Today. */

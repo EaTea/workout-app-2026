@@ -262,6 +262,18 @@ test("a rest timer from a set: default 30s, raise to 35s, finish cue and buzz", 
 });
 
 /**
+ * Skips the current timer segment the way a user now has to: More ⋯ opens the
+ * reveal row above the controls, then the revealed button (`revealedName`,
+ * e.g. "Skip to minute 2 ›") is tapped. The revealed button ignores taps for
+ * its first 300 ms, so the page's fake clock is moved 350 ms on in between.
+ */
+async function skipThroughMore(page: Page, overlay: Locator, revealedName: string): Promise<void> {
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await page.clock.runFor(350);
+  await overlay.getByRole("button", { name: revealedName }).click();
+}
+
+/**
  * Opens the rest timer behind `buttonName` on Today, freezes the fake clock a
  * little ahead of now (so every runFor below is exact, with no real time
  * flowing in between) and presses Start.
@@ -299,7 +311,7 @@ test("a finished rest shows Done, then closes by itself after 1.5s and returns f
 test("Skip on a running rest finishes it, and it closes by itself 1.5s later", async ({ page }) => {
   const overlay = await startFrozenRest(page, "Rest 30s, Med ball slams");
 
-  await overlay.getByRole("button", { name: "Skip ›" }).click();
+  await skipThroughMore(page, overlay, "End rest ›");
   await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
 
   await page.clock.runFor(1_200);
@@ -494,7 +506,7 @@ test("Skip plays the new segment's start tone at once and queues the rest withou
   await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
   const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
   await overlay.getByRole("button", { name: "Start" }).click();
-  await overlay.getByRole("button", { name: "Skip ›" }).click();
+  await skipThroughMore(page, overlay, "Skip to minute 2 ›");
   await expect(overlay.locator(".timer-ring-number")).toHaveText("2/9");
 
   const beeps = await recordedBeeps(page);
@@ -544,7 +556,7 @@ test("focus moves to a working control when the focused one becomes disabled", a
 
   // Skip through the only round: Skip disables itself on finish, focus goes to the primary button.
   await overlay.getByRole("button", { name: "Start" }).click();
-  await overlay.getByRole("button", { name: "Skip ›" }).click();
+  await skipThroughMore(page, overlay, "Finish ›");
   await expect(overlay.locator(".timer-phase")).toHaveText("DONE");
   await expect(overlay.getByRole("button", { name: "Done" })).toBeFocused();
 });
@@ -583,9 +595,99 @@ test("Skip during an EMOM moves to the next minute and round", async ({ page }) 
   await overlay.getByRole("button", { name: "Start" }).click();
   await expect(overlay.locator(".timer-ring-number")).toHaveText("1/9");
 
-  await overlay.getByRole("button", { name: "Skip ›" }).click();
+  // On an EMOM there is no visible Skip; it is tucked behind More ⋯.
+  await expect(overlay.getByRole("button", { name: /^Skip/ })).toHaveCount(0);
+
+  await skipThroughMore(page, overlay, "Skip to minute 2 ›");
   await expect(overlay.locator(".timer-ring-number")).toHaveText("2/9");
   await expect(overlay.locator(".timer-digits")).toHaveText("1:00");
+});
+
+test("a double tap on More ⋯ does not skip: the second tap only closes the row", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  const more = overlay.getByRole("button", { name: "More ⋯" });
+  await more.dblclick();
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("1/9");
+  await expect(overlay.getByRole("button", { name: "Skip to minute 2 ›" })).toBeHidden();
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toHaveAttribute("aria-expanded", "false");
+});
+
+test("More ⋯ opens a row above the controls, Less ⋯ and ✕ close it, and it closes by itself after 5 s", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+
+  const more = overlay.getByRole("button", { name: "More ⋯" });
+  const revealed = overlay.getByRole("button", { name: "Skip to minute 2 ›" });
+  await expect(revealed).toBeHidden();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+
+  // Opening: the row sits above the slot, and focus stays on the slot.
+  await more.click();
+  await expect(revealed).toBeVisible();
+  const toggleName = overlay.getByRole("button", { name: "Less ⋯" });
+  await expect(toggleName).toHaveAttribute("aria-expanded", "true");
+  await expect(toggleName).toBeFocused();
+  const revealedBox = await revealed.boundingBox();
+  const slotBox = await toggleName.boundingBox();
+  expect(revealedBox!.y + revealedBox!.height).toBeLessThanOrEqual(slotBox!.y);
+
+  // Less ⋯ closes it.
+  await toggleName.click();
+  await expect(revealed).toBeHidden();
+
+  // ✕ closes it too, and hands focus back to More ⋯.
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await overlay.getByRole("button", { name: "Close skip" }).click();
+  await expect(revealed).toBeHidden();
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toBeFocused();
+
+  // Left alone, it closes by itself after 5 s.
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await expect(revealed).toBeVisible();
+  await page.clock.runFor(4_000);
+  await expect(revealed).toBeVisible();
+  await page.clock.runFor(1_500);
+  await expect(revealed).toBeHidden();
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toBeVisible();
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("1/9");
+});
+
+test("the revealed Skip ignores a tap in its first 300 ms", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
+  const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
+  await overlay.getByRole("button", { name: "Start" }).click();
+  const nowMs = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(nowMs + 100));
+
+  await overlay.getByRole("button", { name: "More ⋯" }).click();
+  await overlay.getByRole("button", { name: "Skip to minute 2 ›" }).click();
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("1/9");
+  await expect(overlay.getByRole("button", { name: "Skip to minute 2 ›" })).toBeVisible();
+
+  await page.clock.runFor(350);
+  await overlay.getByRole("button", { name: "Skip to minute 2 ›" }).click();
+  await expect(overlay.locator(".timer-ring-number")).toHaveText("2/9");
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toHaveAttribute("aria-expanded", "false");
+});
+
+test("on an interval timer More ⋯ then Skip work moves to the rest", async ({ page }) => {
+  await openToday(page);
+  await page.getByRole("button", { name: "Start timer, Heavy bag finisher" }).click();
+  const overlay = page.getByRole("dialog", { name: "Heavy bag timer" });
+  await removeGearUp(overlay);
+  await overlay.getByRole("button", { name: "Start" }).click();
+  await expect(overlay.locator(".timer-phase")).toHaveText("WORK");
+
+  await skipThroughMore(page, overlay, "Skip work ›");
+  await expect(overlay.locator(".timer-phase")).toHaveText("REST");
+  await expect(overlay.getByRole("button", { name: "More ⋯" })).toHaveAttribute("aria-expanded", "false");
 });
 
 test("after the page was hidden for several segments, becoming visible shows the right later segment", async ({ page }) => {
@@ -923,7 +1025,7 @@ test.describe("on an iPhone SE sized screen", () => {
     const totalBox = await overlay.locator(".timer-chips-total").boundingBox();
     expect(totalBox!.y + totalBox!.height).toBeLessThanOrEqual(viewportHeight);
 
-    for (const name of [/Pause/, /Skip/, /^Logged ✓ \d+ reps?$/, /Close/]) {
+    for (const name of [/Pause/, /^More ⋯$/, /^Logged ✓ \d+ reps?$/, /Close/]) {
       const box = await overlay.getByRole("button", { name }).boundingBox();
       expect(box, `${name} is drawn`).not.toBeNull();
       expect(box!.y).toBeGreaterThanOrEqual(0);
@@ -974,13 +1076,24 @@ test.describe("on a 320 x 568 screen (iPhone SE, first generation)", () => {
     await page.getByRole("button", { name: "Start EMOM, Pull-ups" }).click();
     const overlay = page.getByRole("dialog", { name: "Pull-ups EMOM timer" });
     await expect(overlay).toBeVisible();
-    await expectEmomFits(overlay, [/^Start$/, /Skip/, /^Log \d+ reps?$/, /Close/]);
+    await expectEmomFits(overlay, [/^Start$/, /^More ⋯$/, /^Log \d+ reps?$/, /Close/]);
 
     await overlay.getByRole("button", { name: "Start" }).click();
     await page.clock.runFor(1_000);
     await overlay.getByRole("button", { name: /^Log \d+ reps?$/ }).click();
     await expect(overlay.locator(".timer-chips-total")).toBeVisible();
-    await expectEmomFits(overlay, [/Pause/, /Skip/, /^Logged ✓ \d+ reps?$/, /Close/]);
+    await expectEmomFits(overlay, [/Pause/, /^More ⋯$/, /^Logged ✓ \d+ reps?$/, /Close/]);
+
+    // Opening the reveal row overlays the space above the controls: nothing moves, nothing scrolls, the row is on screen.
+    const moreBefore = await overlay.getByRole("button", { name: /^More ⋯$/ }).boundingBox();
+    await overlay.getByRole("button", { name: /^More ⋯$/ }).click();
+    const rowBox = await overlay.getByRole("button", { name: "Skip to minute 2 ›" }).boundingBox();
+    expect(rowBox!.y).toBeGreaterThanOrEqual(0);
+    expect(rowBox!.x + rowBox!.width).toBeLessThanOrEqual(320);
+    const moreAfter = await overlay.getByRole("button", { name: /^Less ⋯$/ }).boundingBox();
+    expect(moreAfter).toEqual(moreBefore);
+    await expectEmomFits(overlay, [/Pause/, /^Less ⋯$/, /Close skip/, /^Logged ✓ \d+ reps?$/, /Close$/]);
+    await overlay.getByRole("button", { name: "Close skip" }).click();
 
     await page.clock.runFor(9 * 60_000);
     await expect(overlay.getByRole("button", { name: "Done" })).toBeVisible();
