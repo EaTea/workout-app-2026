@@ -4075,12 +4075,29 @@ millimetres throws away the rest of the current minute, with no undo.
 
 - **This plan** *(design)*
 - **Tuck every timer's Skip behind More** *(behavior change)*
-  1. [ ] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
+  1. [x] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
      with unit tests.
-  2. [ ] Wire it into the timer overlay with the CSS, and E2E (new and
+  2. [x] Wire it into the timer overlay with the CSS, and E2E (new and
      updated).
-  3. [ ] README: on every timer, Skip is under More ⋯.
-  4. [ ] Challenger review fixes, each its own commit.
+     - *Drift from the plan above:* the Tab trap now skips controls inside
+       a hidden ancestor, so the closed row's buttons can't be the last
+       tab stop.
+  3. [x] README: on every timer, Skip is under More ⋯.
+  4. [x] Challenger review fixes:
+     - *Row over Log (design change, for Ed to confirm).* On an EMOM
+       that logs reps, the open row covered "Log N reps", so a mistap
+       on More followed by a retap at Log skipped the minute. There the
+       row now hangs above the minute chips, over the clock, and nothing
+       tappable is covered. Other timers keep it above the controls.
+     - *Boundary race.* A tap on "Skip to minute N ›" in the first
+       moments of minute N skipped minute N too; the tap now catches the
+       clock up first and is ignored if the minute has changed.
+     - *Gear-up.* A row opened in a paused gear-up no longer reappears
+       after Resume and Pause; it says "Skip gear-up ›".
+     - Attributes are only rewritten when they change; the row takes the
+       screen's tint; stale docs and a test title fixed.
+     - *Not changed:* the revealed Skip stays in the accent colour, since
+       by then the skip is intended.
   - **Merge point:** an accidental tap can no longer skip part of any
     timer, and the gear-up's Ready › is still one tap.
 

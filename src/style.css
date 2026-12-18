@@ -733,6 +733,8 @@ body {
 }
 
 .timer-controls {
+  /* The reveal row is positioned against this box (see .timer-reveal). */
+  position: relative;
   display: flex;
   gap: 14px;
   width: 100%;
@@ -759,6 +761,65 @@ body {
 .timer-button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/*
+ * "More ⋯" / "Less ⋯" in the Skip slot: same size and place as Skip was, in a
+ * quieter outline style so it does not invite a tap. Only a tucked segment
+ * has aria-expanded on the slot ("Skip ›" and "Ready ›" never do).
+ */
+.timer-controls .timer-button[aria-expanded] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--timer-button);
+  color: #b9c0cb;
+}
+
+/*
+ * The reveal row: the real skip button and a ✕, drawn ABOVE the controls.
+ * It is absolutely positioned (bottom: 100% of .timer-controls) so opening it
+ * never pushes the layout; it overlays whatever sits just above the controls
+ * and is opaque so nothing shows through. Hidden by the `hidden` attribute.
+ *
+ *   ┌───────────────────────┐ ┌────┐
+ *   │ Skip to minute 2 ›    │ │ ✕  │   <- .timer-reveal (overlay)
+ *   └───────────────────────┘ └────┘
+ *   [ ❚❚ Pause ]  [ Less ⋯ ]            <- .timer-controls (does not move)
+ *
+ * On a reps EMOM the row is a child of .timer-chips-strip instead, so it
+ * floats above the minute chips and leaves the Log button and stepper free.
+ */
+.timer-reveal {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  gap: 14px;
+  padding: 8px;
+  border-radius: 24px;
+  /* The phase tint (work green, rest blue...) so the row blends in; opaque so nothing shows through. */
+  background: var(--timer-tint);
+  box-shadow: 0 0 0 2px var(--timer-button);
+}
+
+/* On a reps EMOM the row hangs above the minute chips (over the clock), not over the Log button; see timerView.ts. */
+.timer-chips-strip > .timer-reveal {
+  bottom: calc(100% + 8px);
+}
+
+.timer-reveal[hidden] {
+  display: none;
+}
+
+.timer-reveal-skip {
+  flex: 1;
+  background: var(--accent);
+}
+
+.timer-reveal-close {
+  flex: none;
+  min-width: 64px;
 }
 
 /* Setup row (heavy bag, rest timer): steppers before Start, one summary line after. */
@@ -930,6 +991,8 @@ body {
  *                14 total
  */
 .timer-chips-strip {
+  /* The reveal row of a reps EMOM is positioned against this box (see .timer-reveal). */
+  position: relative;
   width: 100%;
   max-width: 640px;
   margin-top: 6px;
