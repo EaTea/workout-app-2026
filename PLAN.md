@@ -4075,7 +4075,7 @@ millimetres throws away the rest of the current minute, with no undo.
 
 - **This plan** *(design)*
 - **Tuck every timer's Skip behind More** *(behavior change)*
-  1. [ ] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
+  1. [x] `skipIsTucked`, `revealedSkipText` and the reveal state machine,
      with unit tests.
   2. [ ] Wire it into the timer overlay with the CSS, and E2E (new and
      updated).

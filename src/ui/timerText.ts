@@ -1,4 +1,4 @@
-import type { SegmentPhase, TimerStatus } from "../timer/engine";
+import type { SegmentPhase, TimerSegment, TimerStatus } from "../timer/engine";
 import type { MinuteRepsState } from "./timerSetLogging";
 
 /**
@@ -46,6 +46,39 @@ export function skipButtonText(phase: SegmentPhase, status: TimerStatus): string
 /** The Skip button's accessible name when it differs from its text: only for the running gear-up; otherwise undefined (the text is the name). */
 export function skipButtonAccessibleName(phase: SegmentPhase, status: TimerStatus): string | undefined {
   return isReadyButton(phase, status) ? "Ready, start round 1" : undefined;
+}
+
+/**
+ * True when the Skip slot shows "More ⋯" (the skip is tucked away behind a
+ * second tap) instead of a one-tap button. Only the running gear-up's
+ * "Ready ›" stays one tap, because it starts the workout rather than
+ * throwing part of it away. Every other phase/status combination is tucked;
+ * when the timer is ready or finished the button is disabled elsewhere
+ * (timerView.ts), so returning true there is harmless.
+ */
+export function skipIsTucked(phase: SegmentPhase, status: TimerStatus): boolean {
+  return !isReadyButton(phase, status);
+}
+
+/**
+ * The label of the revealed skip button (the one in the row that opens above
+ * the controls), naming what the tap throws away. timerView.ts calls it with
+ * the current segment and two facts it knows about the plan:
+ *
+ *   last segment of the timer        -> "Finish ›"
+ *   lone rest timer (only segment)   -> "End rest ›"   (wins over "Finish ›")
+ *   EMOM minute                      -> "Skip to minute N ›"  (N = next round)
+ *   work                             -> "Skip work ›"
+ *   rest in a longer plan            -> "Skip rest ›"
+ *   gear-up (paused, where skip is still tucked) -> "Skip ›"
+ */
+export function revealedSkipText(segment: TimerSegment, isLastSegment: boolean, isLoneRest: boolean): string {
+  if (isLoneRest) return "End rest ›";
+  if (isLastSegment) return "Finish ›";
+  if (segment.phase === "minute") return `Skip to minute ${segment.round + 1} ›`;
+  if (segment.phase === "work") return "Skip work ›";
+  if (segment.phase === "rest") return "Skip rest ›";
+  return "Skip ›";
 }
 
 /** "5 reps", or "1 rep": the count with its noun, for the reps Log button. */
