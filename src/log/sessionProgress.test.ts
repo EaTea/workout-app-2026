@@ -52,7 +52,7 @@ function logWith(date: string, sets: LoggedSet[]): WorkoutLog {
  *
  *   block 1 warm-up       ytwi 2 + pallof_press 2 + neck_isometric 2 = 6 sets, never required
  *   block 2 explosive     med_ball_slam 6
- *   block 3 mainStrength  pull_up 9, negative_pull_up 3
+ *   block 3 mainStrength  pull_up 9, towel_negative_pull_up 3
  *   block 4 miniDose      dip 2
  *   block 5 core          back_extension 4, hanging_leg_raise 3, side_plank 2 (optional)
  *   block 6 finisher      heavy_bag 5 rounds, complete at its low end 4

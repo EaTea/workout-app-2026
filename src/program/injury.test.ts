@@ -138,7 +138,7 @@ describe("23 Nov, W4 D1 (deload), shoulder flagged", () => {
   });
 
   it("scales the file's 57 by the share of estimated work left: 25, not the 10 a whole-day estimate would give", () => {
-    // Left out: slams, pull-up EMOM, negative pull-ups, dip mini-dose, heavy bag. At the built (deload)
+    // Left out: slams, pull-up EMOM, towel negatives, dip mini-dose, heavy bag. At the built (deload)
     // dose the estimator reads 1425s for the whole day and 615s for what is left, so the header scales
     // the written 57 by that share: 57 x 615 / 1425 = 24.6, rounded to 25. Never below what remains (10).
     expect(training(buildSession(program, settings, W4D1)).targetMinutes).toBe(57);
@@ -153,7 +153,7 @@ describe("the header's minutes with anything left out or added back", () => {
     const addedBack = injuredOn(W1D1, { addBack: ["3:pull_up"] });
 
     // Written 57, scaled by the share of estimated work left once the five left-out rows (slams, pull-up EMOM,
-    // negative pull-ups, dips, bag) are gone; added back, the halved 5-minute pull-up EMOM raises that share (+7, as before the negatives).
+    // towel negatives, dips, bag) are gone; added back, the halved 5-minute pull-up EMOM raises that share (+7, as before the negatives).
     expect(leftOut.targetMinutes).toBe(22);
     expect(addedBack.targetMinutes).toBe(29);
     expect(addedBack.targetMinutes).toBeGreaterThanOrEqual(estimatedSessionMinutes(addedBack.blocks));

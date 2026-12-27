@@ -4204,9 +4204,10 @@ document, with no new app code.
   choice. Making it skippable is a small follow-up if Ed wants it.
 - **What goes:** the Day 5 heavy bag item (and with it its shadow boxing
   swap, gear-up and the "5:6" optional block). `heavy_bag` and
-  `shadow_boxing` stay in the library for Day 1. A stored "5:6" skip from
-  an older session is harmless: nothing on Day 5 is optional any more, so
-  it is never matched (check this in a test).
+  `shadow_boxing` stay in the library for Day 1. *Changed by step 6:* the
+  jazz block is optional too, so a Day 5 boxing skip stored before this
+  change now reads "Solo jazz skipped" in History (a skip stores only the
+  day and block, not its label), and that past Day 5 counts as complete.
 - **Minutes:** the bag block was about 7 min (5 × 30s work, 4 × 30s rest,
   2:00 gear-up). Four routines of about 3–3.5 min with 60s rest between
   are about 17 min. Day 5 goes from ~55 to ~65 before the neck work below.
@@ -4261,10 +4262,10 @@ document, with no new app code.
        like a lift (reps and kg steppers, and with one set "Log set" never
        starts the 60s rest; the row's Rest button does). Tick-only logging
        for text-rep finisher items would fit better.
-     - *For Ed:* the jazz is required, so a Day 5 without it stays
-       unfinished and a "Finish Day 5" offer carries it; Day 5 + Day 6
-       combined is ~102 min; the injury and finish estimators weigh each
-       routine as one short set (~3 min for ~17 min of dancing).
+     - *For Ed:* Day 5 + Day 6 combined is ~102 min (~85 with the jazz
+       skipped); the injury and finish estimators weigh each routine as
+       one short set (~3 min for ~17 min of dancing). Ed then chose to
+       make the jazz skippable (step 6).
 
 **Solo jazz becomes skippable** *(behavior change, follow-up in the same
 PR)*. Ed chose (28 Dec) to make the jazz skippable like boxing, after the
@@ -4286,7 +4287,7 @@ review showed a Day 5 without dancing stays unfinished. Rules:
    jazz today?", ~67 min · 6 blocks. Skip: ~50 min · 5 blocks, and
    logging every other set completes the session. Day 5 + Day 6 on 14 Nov
    with the jazz skipped: ~102 − 17 = ~85 min. Day 1's boxing skip is
-   still ~50 → ~43 (no `minutes`, interval estimate).
+   still ~57 → ~50 (no `minutes`, interval estimate).
 
 6. [x] Make the jazz skippable (rules above). Unit tests: parser accepts
        and rejects `minutes`; the skip takes 17 off Day 5 and 7 off Day 1;
@@ -4373,8 +4374,33 @@ added to the two exercises already there rather than replacing one, at
 - **Minutes:** about 2 min, so Day 2 goes from 30 to 32 and the week
   to about 277 min.
 
-- **Merge point:** Day 5 ends with solo jazz, the upper days warm up
-  with neck isometrics and Day 2 warms up with duck walks.
+9. [x] **Fixes from the second challenger review** (steps 6 to 8): stale
+       PLAN.md text and test comments. Recorded, not changed:
+     - *The day Ed updates:* if yesterday was Day 1, 4 or 5 under the old
+       file, its sets use the old exercise ids, so Today offers a false
+       "Finish Day N today" that one day. Update after a Day 6 or the rest
+       day, or ignore the offer.
+     - *History reads labels and left-out rows from the current file*, so
+       an old Day 5 boxing skip says "Solo jazz skipped", and a past
+       flagged-shoulder Day 4 says "Left out: Farmers walks".
+     - *Old series stay as closed entries* in Progress ("Pull-ups —
+       Mini-dose", "Negative pull-ups", "Single-leg calf raise —
+       Mini-dose"); "Last time" starts blank once for the towel rows and
+       the farmers walks. Nothing is deleted.
+     - *Follow-up:* the log screen has no distance or tick-only mode, so
+       farmers walks log metres as reps, and Progress draws no point when
+       only kg is logged. Same follow-up as the dance routines.
+     - *For Ed:* heavy carries load the lower back, but a finish that
+       carries Day 4's walks onto Day 5 keeps Day 5's back extensions
+       (`farmers_walk` is not in the finish's back-heavy list); and Day 4's
+       carries come the day before Day 5's grip-limited towel work.
+       `optional.minutes` is only used by a skip; the finish and injury
+       estimators still undercount the jazz.
+
+- **Merge point:** Day 5 ends with optional solo jazz, the upper days
+  warm up with neck isometrics, Day 2 warms up with duck walks, the Day 5
+  mini-dose and both days' negatives use towels, and farmers walks
+  replace the Day 4 calf raise mini-dose.
 
 
 

@@ -727,7 +727,7 @@ function readOptionalSkipMinutes(record: UnknownRecord, path: string): number | 
 }
 
 /**
- * Reads a block's optional `optional` object (`{ "label": "Boxing" }`). A
+ * Reads a block's optional `optional` object (`{ "label": "Boxing" }`, or with `"minutes": 17` as on the solo jazz). A
  * non-object, or a missing/blank label, is an error. Called by `parseBlock`.
  */
 function readOptionalBlock(record: UnknownRecord, path: string, warnings: ProgramWarning[]): OptionalBlock | undefined {
