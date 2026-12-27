@@ -4245,14 +4245,32 @@ document, with no new app code.
        with the tests that pin those warm-ups and minutes. Unit test: the
        item is in those three warm-ups only, and a flagged shoulder keeps
        it (caution).
-3. [ ] README and the program document (kept in the project files) match.
+3. [ ] Duck walks in the Day 2 warm-up (below), with the tests that pin
+       Day 2's warm-up and minutes. Unit test: Day 2's warm-up is Cossack
+       squats, hip abduction/adduction, then duck walks, 30 steps, for its
+       2 rounds.
+4. [ ] README and the program document (kept in the project files) match.
 
-- **Merge point:** Day 5 ends with solo jazz and the upper days warm up
-  with neck isometrics.
+**Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
+added to the two exercises already there rather than replacing one, at
+2 sets of 30 walking steps.
 
-**For Ed, not yet in the plan:** farmers walks, towel pull-ups and duck
-walks were proposed in the thread with options; they get their own plan
-once Ed picks.
+- **Exercise:** a new `duck_walk` ("Duck walks"), category `warmup`,
+  evidence coaching practice, no shoulder tag. Cues: squat all the way
+  down, chest up; walk forward in small steps staying low; knees track
+  over the toes; stop if the knees complain.
+- **Dose:** `"reps": "30 steps"` as the third item of the warm-up
+  superset, whose `"rounds": 2` makes the 2 sets. No no-equipment swap is
+  needed.
+- **Minutes:** about 2 min, so Day 2 goes from 30 to 32 and the week
+  to about 277 min.
+
+- **Merge point:** Day 5 ends with solo jazz, the upper days warm up
+  with neck isometrics and Day 2 warms up with duck walks.
+
+**For Ed, not yet in the plan:** farmers walks and towel pull-ups were
+proposed in the thread with options; they get their own plan once Ed
+picks.
 
 ## 6. Worked examples (used as unit-test fixtures)
 
