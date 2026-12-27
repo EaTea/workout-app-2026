@@ -4324,6 +4324,36 @@ fatigue check still compare like with like.
        negatives (2 sets in a deload); Day 1's EMOM is still pull-ups from
        the max.
 
+**Farmers walks** *(behavior change, follow-up in the same PR)*. Ed
+chose (28 Dec) to have farmers walks replace the Day 4 calf raise
+mini-dose. Calves keep their heavy Day 6 main work, and carries load the
+calves too.
+
+- **Exercises:** new `farmers_walk` ("Farmers walks"), category
+  `strength`, evidence coaching practice, shoulder `avoid` (heavy load
+  hangs from the arms), no stand-in, so a flagged shoulder leaves Day 4's
+  mini-dose empty. Cues: a heavy dumbbell or kettlebell in each hand;
+  stand tall, shoulders down and back, ribs down; short quick steps;
+  heavy enough that the last 10 m is hard while posture holds. New
+  no-equipment swap `water_jug_carry` ("Water jug carry": a full water
+  jug or loaded bag in each hand), shoulder `avoid`, `"reps": "40-60 m"`.
+- **Dose:** the Day 4 mini-dose item `single_leg_calf_raise` becomes
+  `{ "exercise": "farmers_walk", "sets": 3, "reps": "30-40 m", "load":
+  "heavy", "restSec": [60, 90], "note": "Heavy, unlike the other
+  mini-doses: stop a set if posture slips" }`. A deload halves the sets
+  like every set-based item. No weekly increase.
+- **Minutes:** about 6 min against about 3 for the calf raises, so Day 4
+  goes from 30 to 32 and the week from about 277 to about 279.
+- `single_leg_calf_raise` stays (Day 6 main strength), and so do its
+  swap and stand-in exercises if Day 6 still uses them; a stand-in or
+  swap used only by the removed Day 4 item can go if nothing else needs
+  it, but keep library entries History needs for old logged sets.
+
+8. [ ] Farmers walks as above, with the tests that pin Day 4's mini-dose,
+       minutes, swaps, shoulder lists and the weekly total. Unit tests:
+       Day 4's mini-dose is 3 × 30–40 m farmers walks (2 sets in a
+       deload); a flagged shoulder leaves it out; the no-equipment swap.
+
 **Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
 added to the two exercises already there rather than replacing one, at
 2 sets of 30 walking steps.
@@ -4341,8 +4371,7 @@ added to the two exercises already there rather than replacing one, at
 - **Merge point:** Day 5 ends with solo jazz, the upper days warm up
   with neck isometrics and Day 2 warms up with duck walks.
 
-**For Ed, not yet in the plan:** farmers walks were proposed in the
-thread with options; they get their own plan once Ed picks.
+
 
 ## 6. Worked examples (used as unit-test fixtures)
 
