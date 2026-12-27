@@ -70,11 +70,11 @@ describe("buildSwappedCombinedSession and buildSwappedSessionFor", () => {
   const combine = { hostDay: 1, addedDay: 2, addedDate: "2026-11-10" };
   const combines = new Map([[hostDate, combine]]);
 
-  it("merges the two days the way Today builds them (80 minutes, Day 2's rows keep their own block positions)", () => {
+  it("merges the two days the way Today builds them (82 minutes, Day 2's rows keep their own block positions)", () => {
     const { session } = buildSwappedCombinedSession(program, settings, noSets, new Map(), hostDate, combine);
 
     expect(session.days).toEqual([1, 2]);
-    expect(session.targetMinutes).toBe(80);
+    expect(session.targetMinutes).toBe(82);
     const rows = session.blocks.flatMap((block) => block.parts.map((part) => `D${part.source.day}#${part.source.blockPosition}`));
     expect(rows).toEqual(["D1#1", "D2#1", "D1#2", "D2#2", "D1#3", "D2#3", "D1#4", "D2#4", "D1#5", "D1#6"]);
   });
@@ -255,8 +255,8 @@ describe("buildSwappedCombinedSession for a stored finish (part-done day added t
     expect(session.finishOf).toBe(1);
     // Day 2's own warm-up and jumps stay in full; Day 1 brings blocks 3 to 6 with their own positions.
     expect(rowsOf(session)).toEqual(["D2#1", "D2#2", "D1#3", "D2#3", "D1#4", "D2#4", "D1#5", "D1#6"]);
-    // Day 2 (30) plus the 45 minutes left of Day 1 (57 scaled by 25 of 31 required sets, to the nearest 5), less 4 for dropped extras.
-    expect(session.targetMinutes).toBe(30 + 45 - 4);
+    // Day 2 (32) plus the 45 minutes left of Day 1 (57 scaled by 25 of 31 required sets, to the nearest 5), less 4 for dropped extras.
+    expect(session.targetMinutes).toBe(32 + 45 - 4);
   });
 
   it("sets saved on the host date with day = 1 are found by the row's own day and position (blockSlotsOf)", () => {

@@ -52,7 +52,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
   it("orders blocks by type with the earlier day first, alternating the explosive blocks", () => {
     expect(outline(combined.blocks)).toEqual([
       "warmup|single|D1#1:ytwi&pallof_press&neck_isometric",
-      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
+      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction&duck_walk",
       "explosive|alternate|D1#2:med_ball_slam+D2#2:split_squat_jump",
       "mainStrength|single|D1#3:pull_up&negative_pull_up",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
@@ -76,7 +76,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
     expect(ALTERNATING_EXPLOSIVE_MINUTES_SAVED).toBe(3);
     expect(DROPPED_EXTRAS_MINUTES_SAVED).toBe(4);
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(57 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 32 - 3 - 4);
   });
 
   it("names the days, focus, week and phase", () => {
@@ -85,7 +85,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
 
   it("keeps both warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 3]);
   });
 
   it("gives the same result whichever order the sessions are passed in", () => {
@@ -105,7 +105,7 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
 
   it("alternates the leg jumps with the wall throws (week 2 is even) and keeps the crab core", () => {
     expect(outline(combined.blocks)).toEqual([
-      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
+      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction&duck_walk",
       "warmup|single|D3#1:pallof_press&lateral_raise&plate_halo&neck_isometric",
       "explosive|alternate|D2#2:split_squat_jump+D3#2:rotational_wall_throw",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
@@ -119,7 +119,7 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
 
   it("saves only the alternating minutes: nothing optional or bag in either day", () => {
     expect(combined.droppedForTime).toEqual({ optionalItems: false, bagRounds: false });
-    expect(combined.targetMinutes).toBe(30 + 49 - 3);
+    expect(combined.targetMinutes).toBe(32 + 49 - 3);
   });
 });
 
@@ -182,14 +182,14 @@ describe("combineSessions in the deload week 4 (23 Nov, Day 1 + Day 2)", () => {
 
   it("keeps the warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 3]);
   });
 
   it("has the bag at the deload's already-halved 2 rounds, which the cap leaves as they are", () => {
     const bag = combined.blocks.find((block) => block.type === "finisher")!.parts[0]!.block.items[0]!;
     expect(bag.rounds).toEqual({ min: 2, max: 2 });
     expect(combined.droppedForTime).toEqual({ optionalItems: true, bagRounds: false });
-    expect(combined.targetMinutes).toBe(57 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 32 - 3 - 4);
   });
 });
 
@@ -275,12 +275,12 @@ describe("combineSessions with finishOf (a finish ignores the allowed pairs)", (
   it("never goes below the host's own minutes: a 5-minute carried part's savings are clamped", () => {
     const carried = sessionOn("2026-11-09");
     if (carried.kind !== "training") throw new Error("expected training");
-    // Merging drops Day 1's side plank and bag round (-4), so a carried part worth 0 minutes would give 30 + 0 - 4 = 26.
+    // Merging drops Day 1's side plank and bag round (-4), so a carried part worth 0 minutes would give 32 + 0 - 4 = 28.
     const nothingCarried = { ...carried, targetMinutes: 0 };
 
     const combined = combineSessions(program, sessionOn("2026-11-10"), nothingCarried, { finishOf: 1 });
 
-    expect(combined.targetMinutes).toBe(30); // clamped to Day 2's own minutes
+    expect(combined.targetMinutes).toBe(32); // clamped to Day 2's own minutes
   });
 
   it("accepts the rest day as the host: Day 6's part becomes a short session on the rest day", () => {

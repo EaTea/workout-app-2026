@@ -215,8 +215,8 @@ describe("through the builders", () => {
     const plain = buildSwappedCombinedSession(program, settings, noSets, new Map(), WEEK_2_DAY_1, combine).session;
     const skipped = buildSwappedCombinedSession(program, settings, noSets, new Map(), WEEK_2_DAY_1, combine, new Set([BOXING_KEY])).session;
 
-    expect(plain.targetMinutes).toBe(80);
-    expect(skipped.targetMinutes).toBe(73);
+    expect(plain.targetMinutes).toBe(82);
+    expect(skipped.targetMinutes).toBe(75);
     expect(blockCountOf(plain)).toBe(plain.blocks.length);
     expect(blockCountOf(skipped)).toBe(plain.blocks.length - 1);
 

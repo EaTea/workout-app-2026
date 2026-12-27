@@ -102,14 +102,14 @@ test("a combined day (Day 1 + Day 2) asks about boxing with a D1 tag, and skippi
   await seedAt(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~80 min · 9 blocks")).toBeVisible();
+  await expect(page.getByText("~82 min · 9 blocks")).toBeVisible();
 
   const question = page.locator(".optional-block-question");
   await expect(question.locator(".item-day-label")).toHaveText("D1");
   await expect(question).toContainText("Boxing today?");
 
   await skipButton(page).click();
-  await expect(page.getByText("~73 min · 8 blocks")).toBeVisible();
+  await expect(page.getByText("~75 min · 8 blocks")).toBeVisible();
   await expect(page.getByText("Boxing skipped today")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add it back" })).toBeFocused();
 });

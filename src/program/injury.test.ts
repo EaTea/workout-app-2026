@@ -174,7 +174,7 @@ describe("the header's minutes with anything left out or added back", () => {
     const session = injuredOn(W4D2);
 
     expect(allItems(session).some(({ item }) => item.leftOut !== undefined)).toBe(false);
-    expect(session.targetMinutes).toBe(30);
+    expect(session.targetMinutes).toBe(32);
   });
 
   it("keeps the shoulder-free session's own estimate", () => {

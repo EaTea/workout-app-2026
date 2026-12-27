@@ -771,3 +771,18 @@ describe("neck isometrics in the upper-day warm-ups (Ed's request, mainly for po
     expect(session.blocks.flatMap((candidate) => candidate.items).some((entry) => entry.exercise.id === NECK)).toBe(false);
   });
 });
+
+describe("duck walks in the Day 2 warm-up (Ed's request)", () => {
+  /**
+   * Guards the content change that adds duck walks to Day 2's warm-up, after
+   * the two exercises already there, for the warm-up's 2 rounds. Reads the
+   * shipped program through `buildSession`, like the blocks above.
+   */
+  it("warms Day 2 up with Cossack squats, hip abduction/adduction, then 30 duck walk steps, for 2 rounds", () => {
+    const warmup = block(trainingOn("2026-11-03").blocks, "warmup");
+
+    expect(warmup.rounds).toEqual({ min: 2, max: 2 });
+    expect(warmup.items.map((entry) => entry.exercise.id)).toEqual(["cossack_squat", "hip_abduction_adduction", "duck_walk"]);
+    expect(warmup.items[2]!.target).toEqual({ kind: "text", text: "30 steps" });
+  });
+});

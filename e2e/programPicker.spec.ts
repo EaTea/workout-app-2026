@@ -31,7 +31,7 @@ test.describe("first visit", () => {
     await expect(page.getByRole("button", { name: /Explosive Endurance Program/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Steady Strength/ })).toBeVisible();
 
-    // The headline times are rounded to 15 minutes: Steady Strength is 135 min, Explosive 275 min (rounds to 4 h 30 min).
+    // The headline times are rounded to 15 minutes: Steady Strength is 135 min, Explosive 277 min (rounds to 4 h 30 min).
     await expect(page.getByRole("button", { name: /Steady Strength/ })).toContainText("about 2 h 15 min a week");
     await expect(page.getByRole("button", { name: /Explosive Endurance Program/ })).toContainText("about 4 h 30 min a week");
 

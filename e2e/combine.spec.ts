@@ -91,7 +91,7 @@ test("9 Nov: add Day 2, see the merged blocks with day labels, log a Day 2 set, 
   // The header names both days, both focuses and the length.
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1 + Day 2")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upper: pull + Lower: knee" })).toBeVisible();
-  await expect(page.getByText("~80 min · 9 blocks")).toBeVisible();
+  await expect(page.getByText("~82 min · 9 blocks")).toBeVisible();
 
   // Merged order: both warm-ups, the explosive blocks as one alternate block, then each day's main work.
   await expect(page.locator(".block-title")).toHaveText([
@@ -174,7 +174,7 @@ test("undo before logging puts both days back", async ({ page }) => {
   await page.goto("/");
 
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~80 min")).toBeVisible();
+  await expect(page.getByText("~82 min")).toBeVisible();
 
   await page.getByRole("button", { name: "Undo combine" }).click();
 
@@ -260,7 +260,7 @@ test("a combine whose host day passed with nothing logged lapses: both days are 
   await seedAt(page, "2026-11-09");
   await page.goto("/");
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~80 min")).toBeVisible();
+  await expect(page.getByText("~82 min")).toBeVisible();
 
   // The next day comes and nothing was logged on 9 Nov.
   await page.clock.setSystemTime(new Date("2026-11-10T12:00:00"));

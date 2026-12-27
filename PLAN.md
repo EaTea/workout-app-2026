@@ -4247,7 +4247,7 @@ document, with no new app code.
        with the tests that pin those warm-ups and minutes. Unit test: the
        item is in those three warm-ups only, and a flagged shoulder keeps
        it (caution).
-3. [ ] Duck walks in the Day 2 warm-up (below), with the tests that pin
+3. [x] Duck walks in the Day 2 warm-up (below), with the tests that pin
        Day 2's warm-up and minutes. Unit test: Day 2's warm-up is Cossack
        squats, hip abduction/adduction, then duck walks, 30 steps, for its
        2 rounds.
@@ -4297,7 +4297,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 275 min a week (57+30+49+30+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz and the neck isometrics); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 277 min a week (57+32+49+30+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz, the neck isometrics and the duck walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |
