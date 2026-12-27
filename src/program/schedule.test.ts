@@ -268,16 +268,16 @@ describe("further schedule rules", () => {
     expect(item(trainingOn("2026-11-23").blocks, "dip").sets[0]?.target).toMatchObject({ kind: "fixed", count: 7 });
   });
 
-  it("does not mark W8 mini-doses as retested-max targets (21 Dec dips 1 x 7, 25 Dec pull-ups 1 x 6)", () => {
+  it("does not mark W8 mini-doses as retested-max targets (21 Dec dips 1 x 7; 25 Dec towel pull-ups are 1 x 2-4, not max-based)", () => {
     const dips = item([block(trainingOn("2026-12-21").blocks, "miniDose")], "dip");
     expect(dips.sets).toHaveLength(1);
     expect(dips.sets[0]?.target).toMatchObject({ kind: "fixed", count: 7 });
     expect(dips.sets[0]?.target).not.toMatchObject({ basis: { usesRetestedMax: true } });
 
-    const pullUps = item([block(trainingOn("2026-12-25").blocks, "miniDose")], "pull_up");
+    const pullUps = item([block(trainingOn("2026-12-25").blocks, "miniDose")], "towel_pull_up");
     expect(pullUps.sets).toHaveLength(1);
-    expect(pullUps.sets[0]?.target).toMatchObject({ kind: "fixed", count: 6 });
-    expect(pullUps.sets[0]?.target).not.toMatchObject({ basis: { usesRetestedMax: true } });
+    expect(pullUps.sets[0]?.target).toMatchObject({ kind: "range", min: 2, max: 4 });
+    expect(pullUps.sets[0]?.target).toHaveProperty("basis", undefined);
   });
 
   it("does not raise mini-dose reps week to week", () => {
@@ -657,14 +657,16 @@ describe("optional block label on block views", () => {
   });
 });
 
-describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups)", () => {
+describe("towel pull-ups on Day 5 and towel negatives on Day 1 and Day 5 (Ed's request, for grip)", () => {
   /**
-   * Guards the content change that adds `negative_pull_up` right after the
-   * pull-ups: Day 1's Main strength block and Day 5's Mini-dose block hold
-   * [pull_up, negative_pull_up] in that order, as 3 sets of 5 with a 3-5s
-   * lowering in a normal week, and 2 sets in the deload (every set-based
-   * item is halved, rounding up). It reads the shipped program through
-   * `buildSession`, so it fails if the data drifts from what Ed asked for.
+   * Guards the content change that hangs the Day 5 pull-up mini-dose and both
+   * days' negatives from towels, while Day 1's EMOM stays on the bar and
+   * max-based (so it still compares with the weekly max test). Day 1's Main
+   * strength block is [pull_up, towel_negative_pull_up] and Day 5's Mini-dose
+   * block [towel_pull_up, towel_negative_pull_up]; the negatives are 3 sets of
+   * 3-5 with a 3-5s lowering, and 2 sets in the deload (every set-based item is
+   * halved, rounding up). It reads the shipped program through `buildSession`,
+   * so it fails if the data drifts from what Ed asked for.
    */
 
   /** The exercise ids of one block of the training session on `date`, in order (what Today lists in that block). */
@@ -672,27 +674,39 @@ describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups
     return block(trainingOn(date).blocks, blockType).items.map((entry) => entry.exercise.id);
   }
 
-  it("W2 D1 (9 Nov): Main strength is the pull-up EMOM, then 3 sets of 5 negatives with a 3-5s lowering", () => {
-    expect(exerciseIdsOf("mainStrength", "2026-11-09")).toEqual(["pull_up", "negative_pull_up"]);
+  it("W2 D1 (9 Nov): Main strength is the max-based pull-up EMOM, then 3 sets of 3-5 towel negatives with a 3-5s lowering", () => {
+    expect(exerciseIdsOf("mainStrength", "2026-11-09")).toEqual(["pull_up", "towel_negative_pull_up"]);
 
-    const negatives = item(trainingOn("2026-11-09").blocks, "negative_pull_up");
+    const emom = item(trainingOn("2026-11-09").blocks, "pull_up");
+    expect(emom.format).toBe("emom");
+    expect(emom.exercise.maxTested).toBe(true);
+    expect(emom.target).toHaveProperty("basis");
+
+    const negatives = item(trainingOn("2026-11-09").blocks, "towel_negative_pull_up");
     expect(negatives.sets).toHaveLength(3);
-    expect(negatives.sets.every((set) => set.target?.kind === "fixed" && set.target.count === 5)).toBe(true);
+    expect(negatives.sets.every((set) => set.target?.kind === "range" && set.target.min === 3 && set.target.max === 5)).toBe(true);
     expect(negatives.tempo).toBe("3-5s lowering");
   });
 
-  it("W2 D5 (13 Nov): the Mini-dose block is the pull-up mini-dose, then the negatives (3 sets of 5)", () => {
-    expect(exerciseIdsOf("miniDose", "2026-11-13")).toEqual(["pull_up", "negative_pull_up"]);
+  it("W2 D5 (13 Nov): the Mini-dose block is 2 sets of 2-4 towel pull-ups (not max-based), then 3 sets of 3-5 towel negatives", () => {
+    expect(exerciseIdsOf("miniDose", "2026-11-13")).toEqual(["towel_pull_up", "towel_negative_pull_up"]);
 
-    const negatives = item(trainingOn("2026-11-13").blocks, "negative_pull_up");
+    const pullUps = item(trainingOn("2026-11-13").blocks, "towel_pull_up");
+    expect(pullUps.exercise.maxTested).toBe(false);
+    expect(pullUps.sets).toHaveLength(2);
+    expect(pullUps.sets.every((set) => set.target?.kind === "range" && set.target.min === 2 && set.target.max === 4)).toBe(true);
+    expect(pullUps.sets[0]?.target).toHaveProperty("basis", undefined);
+
+    const negatives = item(trainingOn("2026-11-13").blocks, "towel_negative_pull_up");
     expect(negatives.sets).toHaveLength(3);
+    expect(negatives.sets.every((set) => set.target?.kind === "range" && set.target.min === 3 && set.target.max === 5)).toBe(true);
     expect(negatives.tempo).toBe("3-5s lowering");
   });
 
-  it("W4 deload (23 Nov D1, 27 Nov D5): the negatives drop to 2 sets and keep their order after the pull-ups", () => {
-    for (const [date, blockType] of [["2026-11-23", "mainStrength"], ["2026-11-27", "miniDose"]] as const) {
-      expect(exerciseIdsOf(blockType, date)).toEqual(["pull_up", "negative_pull_up"]);
-      expect(item(trainingOn(date).blocks, "negative_pull_up").sets).toHaveLength(2);
+  it("W4 deload (23 Nov D1, 27 Nov D5): the towel negatives drop to 2 sets and keep their place after the pull-ups", () => {
+    for (const [date, blockType, first] of [["2026-11-23", "mainStrength", "pull_up"], ["2026-11-27", "miniDose", "towel_pull_up"]] as const) {
+      expect(exerciseIdsOf(blockType, date)).toEqual([first, "towel_negative_pull_up"]);
+      expect(item(trainingOn(date).blocks, "towel_negative_pull_up").sets).toHaveLength(2);
     }
   });
 });

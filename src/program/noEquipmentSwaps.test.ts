@@ -33,7 +33,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "1:warmup:pallof_press": { swapExerciseId: "plank_shoulder_tap", reps: "12–15 per side" },
   "1:explosive:med_ball_slam": { swapExerciseId: "explosive_inverted_row" },
   "1:mainStrength:pull_up": { swapExerciseId: "inverted_row", reps: "6-8" },
-  "1:mainStrength:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "1:mainStrength:towel_negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "1:miniDose:dip": { swapExerciseId: "chair_dip", reps: EASY },
   "1:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "15-20", tempo: "2s hold at the top" },
   "1:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "10-15", tempo: "2-3s lowering" },
@@ -65,8 +65,8 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "5:warmup:lateral_raise": { swapExerciseId: "bottle_lateral_raise" },
   "5:explosive:db_push_press": { swapExerciseId: "backpack_push_press" },
   "5:mainStrength:overhead_press": { swapExerciseId: "pike_push_up", reps: "15-20", tempo: "2s lowering" },
-  "5:miniDose:pull_up": { swapExerciseId: "inverted_row", reps: EASY },
-  "5:miniDose:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "5:miniDose:towel_pull_up": { swapExerciseId: "inverted_row", reps: EASY },
+  "5:miniDose:towel_negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "5:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "15-20", tempo: "2-3s lowering" },
   "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "25", tempo: "2s hold at the top, slow" },
   // Day 6
@@ -183,8 +183,8 @@ describe("shipped program.json no-equipment swaps", () => {
   it("gives every swap of a max-based item its own non-max reps", () => {
     const maxBased = allItems().filter(({ item }) => item.noEquipment && item.exercise.maxTested);
 
-    // Pull-up EMOM and mini-dose, dip EMOM and mini-dose.
-    expect(maxBased).toHaveLength(4);
+    // Pull-up EMOM, dip EMOM and mini-dose (the Day 5 towel pull-ups are a fixed range, not max-based).
+    expect(maxBased).toHaveLength(3);
     for (const { item } of maxBased) {
       expect(item.noEquipment?.reps).toBeDefined();
       expect(item.noEquipment?.reps?.kind).not.toBe("percentOfMax");

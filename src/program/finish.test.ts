@@ -66,7 +66,7 @@ describe("remainingPartOf", () => {
     const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, warmUpAndSlams), DAY_ONE_DATE);
 
     // Block 1 (warm-up) and block 2 (slams, all 6 done) are gone; 3 to 6 are not renumbered.
-    expect(outline(part)).toEqual(["3:pull_up&negative_pull_up", "4:dip", "5:back_extension&hanging_leg_raise&side_plank", "6:heavy_bag"]);
+    expect(outline(part)).toEqual(["3:pull_up&towel_negative_pull_up", "4:dip", "5:back_extension&hanging_leg_raise&side_plank", "6:heavy_bag"]);
     expect(part.blocks.map((block) => block.position)).toEqual([3, 4, 5, 6]);
   });
 
@@ -225,7 +225,7 @@ describe("remainingPartOf", () => {
   });
 
   it("scales the minutes by the share of required sets left, to the nearest 5", () => {
-    // Required sets of Day 1: slams 6, pull-ups 9, negative pull-ups 3, dips 2, back extensions 4, leg raises 3, bag rounds 4 = 31. 25 left after the slams: 57 x 25/31 = 46.0.
+    // Required sets of Day 1: slams 6, pull-ups 9, towel negative pull-ups 3, dips 2, back extensions 4, leg raises 3, bag rounds 4 = 31. 25 left after the slams: 57 x 25/31 = 46.0.
     const part = remainingPartOf(dayOne, logWith(DAY_ONE_DATE, warmUpAndSlams), DAY_ONE_DATE);
 
     expect(part.targetMinutes).toBe(45);
@@ -241,7 +241,7 @@ describe("remainingPartOf", () => {
     const almostEverything = [
       ...warmUpAndSlams,
       ...setsLogged(DAY_ONE_DATE, 1, 3, "pull_up", 9),
-      ...setsLogged(DAY_ONE_DATE, 1, 3, "negative_pull_up", 3),
+      ...setsLogged(DAY_ONE_DATE, 1, 3, "towel_negative_pull_up", 3),
       ...setsLogged(DAY_ONE_DATE, 1, 4, "dip", 2),
       ...setsLogged(DAY_ONE_DATE, 1, 5, "back_extension", 4),
       ...setsLogged(DAY_ONE_DATE, 1, 5, "hanging_leg_raise", 3),

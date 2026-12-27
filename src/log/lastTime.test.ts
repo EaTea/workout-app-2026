@@ -5,7 +5,7 @@ import { withHeavyBagOnDayFive } from "../program/dayFiveBagFixture";
 import { findLastTime, lastTimeSetFor, type LastTimeQuery } from "./lastTime";
 import type { LoggedSession, LoggedSet, WorkoutLog } from "./model";
 
-/** The real program: days 4 and 6 both have the calf raise, day 1 has the pull-up EMOM and day 5 a pull-up mini-dose. */
+/** The real program: days 4 and 6 both have the calf raise, day 1 has the pull-up EMOM and a dip mini-dose, and day 3 the dip EMOM. */
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 
 /** A logged set with only the fields these tests care about. */
@@ -90,16 +90,16 @@ describe("findLastTime (same slot: day number and block type)", () => {
     expect(findLastTime(log, program, query("single_leg_calf_raise", 6, "mainStrength"), "2026-11-09")).toBeUndefined();
   });
 
-  it("pull-up EMOM ignores a pull-up mini-dose, even a more recent one", () => {
+  it("dip EMOM ignores a dip mini-dose, even a more recent one", () => {
     const log = makeLog(
-      makeSession("2026-11-02", 1, [makeSet("pull_up", 3, 1, 5)]),
-      makeSession("2026-11-06", 5, [makeSet("pull_up", 4, 1, 3)]),
+      makeSession("2026-11-04", 3, [makeSet("dip", 3, 1, 5)]),
+      makeSession("2026-11-06", 1, [makeSet("dip", 4, 1, 3)]),
     );
 
-    const emom = findLastTime(log, program, query("pull_up", 1, "mainStrength"), "2026-11-09");
-    expect(emom?.date).toBe("2026-11-02");
+    const emom = findLastTime(log, program, query("dip", 3, "mainStrength"), "2026-11-09");
+    expect(emom?.date).toBe("2026-11-04");
 
-    const miniDose = findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09");
+    const miniDose = findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09");
     expect(miniDose?.date).toBe("2026-11-06");
   });
 
@@ -152,17 +152,17 @@ describe("lastTimeSetFor", () => {
 });
 
 describe("findLastTime (sets that carry their own day)", () => {
-  /** One date holding two days: pull-ups as day 1 main strength (block 3) and as day 5 mini-dose (block 4). */
-  const twoDaySession = makeSession("2026-11-02", 1, [
-    { ...makeSet("pull_up", 3, 1, 8), day: 1 },
-    { ...makeSet("pull_up", 4, 1, 3), day: 5 },
+  /** One date holding two days: dips as day 3 main strength (block 3) and as day 1 mini-dose (block 4). */
+  const twoDaySession = makeSession("2026-11-02", 3, [
+    { ...makeSet("dip", 3, 1, 8), day: 3 },
+    { ...makeSet("dip", 4, 1, 3), day: 1 },
   ]);
 
   it("finds each day's own sets in a session holding two days", () => {
     const log = makeLog(twoDaySession);
 
-    const mainStrength = findLastTime(log, program, query("pull_up", 1, "mainStrength"), "2026-11-09");
-    const miniDose = findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09");
+    const mainStrength = findLastTime(log, program, query("dip", 3, "mainStrength"), "2026-11-09");
+    const miniDose = findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09");
 
     expect(mainStrength?.sets.map((set) => set.reps)).toEqual([8]);
     expect(miniDose?.sets.map((set) => set.reps)).toEqual([3]);
@@ -193,13 +193,13 @@ describe("findLastTime (sets that carry their own day)", () => {
   });
 
   it("reads an old-format log (no per-set day) exactly as before: the session's day decides", () => {
-    const log = makeLog(makeSession("2026-11-02", 5, [makeSet("pull_up", 4, 1, 4)]));
+    const log = makeLog(makeSession("2026-11-02", 1, [makeSet("dip", 4, 1, 4)]));
 
-    expect(findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
     // Same block type on another day's query still falls back to "any day".
-    expect(findLastTime(log, program, query("pull_up", 1, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(log, program, query("dip", 3, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
     // And a session with no stored day resolves nothing.
-    expect(findLastTime(makeLog(makeSession("2026-11-02", undefined, [makeSet("pull_up", 4, 1, 4)])), program, query("pull_up", 5, "miniDose"), "2026-11-09")).toBeUndefined();
+    expect(findLastTime(makeLog(makeSession("2026-11-02", undefined, [makeSet("dip", 4, 1, 4)])), program, query("dip", 1, "miniDose"), "2026-11-09")).toBeUndefined();
   });
 });
 

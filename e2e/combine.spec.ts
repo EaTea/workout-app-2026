@@ -62,7 +62,7 @@ async function storedSessionOn(page: Page, date: string) {
 
 /** Today's row for an exercise name. */
 function row(page: Page, name: string) {
-  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  // Case-sensitive on purpose: "Towel negative pull-ups" and "Towel pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
   return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
@@ -388,7 +388,7 @@ test("finish: log Day 1 late at night, relaunch after midnight, finish it on 10 
   await page.goto("/");
   await expect(page.getByText("10 Nov · Week 2 of 8 · Day 2")).toBeVisible();
 
-  // Left of Day 1: slams, pull-ups, negative pull-ups, dips, back extension, hanging leg raise, heavy bag (the warm-up and the optional side plank do not count).
+  // Left of Day 1: slams, pull-ups, towel negative pull-ups, dips, back extension, hanging leg raise, heavy bag (the warm-up and the optional side plank do not count).
   const finishButton = page.getByRole("button", { name: "Finish Day 1 today (7 exercises left)" });
   await expect(finishButton).toBeVisible();
   await expect(page.getByRole("button", { name: /Add missed/ })).toHaveCount(0);

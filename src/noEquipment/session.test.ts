@@ -123,9 +123,9 @@ describe("buildSwappedCombinedSession and buildSwappedSessionFor", () => {
     const both = buildSwappedCombinedSession(program, settings, noSets, new Map([[hostDate, new Set(["3:pull_up", "1.3:pull_up"])]]), hostDate, combine);
     const none = buildSwappedCombinedSession(program, settings, noSets, new Map(), hostDate, combine);
 
-    // Block 3 now also holds the negative pull-ups, which a "3:pull_up" tick leaves alone (the tick is per exercise).
-    expect(pullUpBlock3(none.session)).toEqual(["pull_up", "negative_pull_up"]);
-    expect(pullUpBlock3(plain.session)).not.toEqual(["pull_up", "negative_pull_up"]);
+    // Block 3 now also holds the towel negative pull-ups, which a "3:pull_up" tick leaves alone (the tick is per exercise).
+    expect(pullUpBlock3(none.session)).toEqual(["pull_up", "towel_negative_pull_up"]);
+    expect(pullUpBlock3(plain.session)).not.toEqual(["pull_up", "towel_negative_pull_up"]);
     expect(pullUpBlock3(plain.session)).toEqual(pullUpBlock3(qualified.session));
     expect(pullUpBlock3(both.session)).toEqual(pullUpBlock3(qualified.session));
   });

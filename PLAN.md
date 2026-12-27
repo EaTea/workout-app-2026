@@ -4318,7 +4318,7 @@ fatigue check still compare like with like.
   logged before the change.
 - **Minutes:** unchanged (same sets and rest).
 
-7. [ ] Towels as above, with the tests and E2E checks that pin the Day 1
+7. [x] Towels as above, with the tests and E2E checks that pin the Day 1
        and Day 5 items. Unit tests: Day 5 mini-dose is 2 × 2–4 towel
        pull-ups and not max-based; both days' negatives are 3 × 3–5 towel
        negatives (2 sets in a deload); Day 1's EMOM is still pull-ups from

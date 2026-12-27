@@ -110,7 +110,7 @@ describe("First time back", () => {
   });
 
   it("counts a set logged on the clearing date itself", () => {
-    expect(itemOf(sessionOn(W5D5, { log: logPullUp(CLEAR_DATE) }), "pull_up").firstTimeBack).toBeUndefined();
+    expect(itemOf(sessionOn(W6D1, { log: logPullUp(CLEAR_DATE) }), "pull_up").firstTimeBack).toBeUndefined();
   });
 
   it("keeps the mark while today's own sets are logged, but stops offering Half sets", () => {
@@ -121,7 +121,7 @@ describe("First time back", () => {
 
   it("ignores sets logged under a stand-in's id and sets before the clear", () => {
     const earlier = logPullUp("2026-11-29");
-    expect(itemOf(sessionOn(W5D5, { log: earlier }), "pull_up").firstTimeBack).toBeDefined();
+    expect(itemOf(sessionOn(W6D1, { log: earlier }), "pull_up").firstTimeBack).toBeDefined();
   });
 
   it("ends the mark when sets were logged under the item's no-equipment swap id (inverted rows for pull-ups)", () => {

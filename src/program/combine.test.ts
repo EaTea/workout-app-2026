@@ -54,7 +54,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
       "warmup|single|D1#1:ytwi&pallof_press&neck_isometric",
       "warmup|single|D2#1:cossack_squat&hip_abduction_adduction&duck_walk",
       "explosive|alternate|D1#2:med_ball_slam+D2#2:split_squat_jump",
-      "mainStrength|single|D1#3:pull_up&negative_pull_up",
+      "mainStrength|single|D1#3:pull_up&towel_negative_pull_up",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
       "miniDose|single|D1#4:dip",
       "miniDose|single|D2#4:single_leg_rdl",
