@@ -3911,7 +3911,7 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
 | 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
-| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (calf raise left); D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (farmers walks left); D5 back extensions kept (no swings or RDL carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions left out (the RDL is carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up only | none | "Finish Day 4 today"; D5 back extensions left out |
 | 14 Nov W2 D6 | 15 Nov W2 rest | warm-up, skater bounds | none | "Finish Day 6 today", a short session on the rest day |
@@ -4343,13 +4343,18 @@ calves too.
   mini-doses: stop a set if posture slips" }`. A deload halves the sets
   like every set-based item. No weekly increase.
 - **Minutes:** about 6 min against about 3 for the calf raises, so Day 4
-  goes from 30 to 32 and the week from about 277 to about 279.
+  goes from 30 to 32 and the week from about 277 to about 279. That
+  crosses the headline's rounding step, so the Overview and the program
+  picker now say "about 4 h 45 min a week" (was "about 4 h 30 min").
+- **Flagged shoulder:** only the mini-dose row is left out (with "Add it
+  back"); Day 4 keeps its broad jumps and one-hand RDL, so it does not
+  become the shoulder-free session.
 - `single_leg_calf_raise` stays (Day 6 main strength), and so do its
   swap and stand-in exercises if Day 6 still uses them; a stand-in or
   swap used only by the removed Day 4 item can go if nothing else needs
   it, but keep library entries History needs for old logged sets.
 
-8. [ ] Farmers walks as above, with the tests that pin Day 4's mini-dose,
+8. [x] Farmers walks as above, with the tests that pin Day 4's mini-dose,
        minutes, swaps, shoulder lists and the weekly total. Unit tests:
        Day 4's mini-dose is 3 × 30–40 m farmers walks (2 sets in a
        deload); a flagged shoulder leaves it out; the no-equipment swap.
@@ -4396,7 +4401,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 277 min a week (57+32+49+30+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz, the neck isometrics and the duck walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 279 min a week (57+32+49+32+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |

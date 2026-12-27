@@ -136,7 +136,7 @@ describe("combineSessions, Day 3 + Day 4 on 12 Nov (Day 4 catching up Day 3)", (
 
   it("keeps Day 3's crab core and takes only the two days' minutes", () => {
     expect(outline(combined.blocks).filter((line) => line.startsWith("core"))).toEqual(["core|single|D3#5:crab_knee_to_elbow&crab_base_switch_sprawl"]);
-    expect(combined.targetMinutes).toBe(49 + 30);
+    expect(combined.targetMinutes).toBe(49 + 32);
   });
 });
 

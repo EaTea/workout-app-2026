@@ -18,7 +18,7 @@ describe("buildProgramOverview: headline numbers", () => {
     expect(overview.goal).toBe(program.goal);
     expect(overview.lengthWeeks).toBe(8);
     expect(overview.trainingDaysPerWeek).toBe(6);
-    expect(overview.weeklyMinutes).toBe(277); // 57+32+49+30+67+42
+    expect(overview.weeklyMinutes).toBe(279); // 57+32+49+32+67+42
     expect(overview.sessionOrder).toEqual(program.sessionOrder);
     expect(overview.currentWeek).toBeUndefined();
   });

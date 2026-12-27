@@ -5,7 +5,7 @@ import { withHeavyBagOnDayFive } from "../program/dayFiveBagFixture";
 import { findLastTime, lastTimeSetFor, type LastTimeQuery } from "./lastTime";
 import type { LoggedSession, LoggedSet, WorkoutLog } from "./model";
 
-/** The real program: days 4 and 6 both have the calf raise, day 1 has the pull-up EMOM and a dip mini-dose, and day 3 the dip EMOM. */
+/** The real program: days 2 and 6 both have the split squat (main lift, then mini-dose), day 1 has the pull-up EMOM and a dip mini-dose, and day 3 the dip EMOM. */
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 
 /** A logged set with only the fields these tests care about. */
@@ -70,24 +70,25 @@ describe("findLastTime (same slot: day number and block type)", () => {
     expect(findLastTime(log, programWithTwoDipDays, query("dip", 6, "mainStrength"), "2026-11-09")?.date).toBe("2026-11-05");
   });
 
-  it("calf raise: the heavy main lift on day 6 ignores the easy mini-dose on day 4", () => {
+  it("split squat: the main lift on day 2 ignores the easy mini-dose on day 6", () => {
+    const squat = "zercher_bulgarian_split_squat";
     const log = makeLog(
-      makeSession("2026-11-04", 4, [makeSet("single_leg_calf_raise", 4, 1, 20)]),
-      makeSession("2026-11-07", 6, [makeSet("single_leg_calf_raise", 3, 1, 9)]),
-      makeSession("2026-11-11", 4, [makeSet("single_leg_calf_raise", 4, 1, 22)]),
+      makeSession("2026-11-03", 2, [makeSet(squat, 3, 1, 12)]),
+      makeSession("2026-11-07", 6, [makeSet(squat, 4, 1, 8)]),
+      makeSession("2026-11-14", 6, [makeSet(squat, 4, 1, 9)]),
     );
 
-    const main = findLastTime(log, program, query("single_leg_calf_raise", 6, "mainStrength"), "2026-11-14");
-    expect(main?.date).toBe("2026-11-07");
+    const main = findLastTime(log, program, query(squat, 2, "mainStrength"), "2026-11-17");
+    expect(main?.date).toBe("2026-11-03");
 
-    const miniDose = findLastTime(log, program, query("single_leg_calf_raise", 4, "miniDose"), "2026-11-14");
-    expect(miniDose?.date).toBe("2026-11-11");
+    const miniDose = findLastTime(log, program, query(squat, 6, "miniDose"), "2026-11-17");
+    expect(miniDose?.date).toBe("2026-11-14");
   });
 
-  it("calf raise: with only mini-dose history, the main lift has no last time", () => {
-    const log = makeLog(makeSession("2026-11-04", 4, [makeSet("single_leg_calf_raise", 4, 1, 20)]));
+  it("split squat: with only mini-dose history, the main lift has no last time", () => {
+    const log = makeLog(makeSession("2026-11-07", 6, [makeSet("zercher_bulgarian_split_squat", 4, 1, 8)]));
 
-    expect(findLastTime(log, program, query("single_leg_calf_raise", 6, "mainStrength"), "2026-11-09")).toBeUndefined();
+    expect(findLastTime(log, program, query("zercher_bulgarian_split_squat", 2, "mainStrength"), "2026-11-10")).toBeUndefined();
   });
 
   it("dip EMOM ignores a dip mini-dose, even a more recent one", () => {

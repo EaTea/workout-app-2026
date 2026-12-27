@@ -49,7 +49,6 @@ const EXPECTED_STAND_INS: Record<string, { exerciseId: string; reps?: string | n
   "6:miniDose:zercher_bulgarian_split_squat": { exerciseId: "suitcase_bulgarian_split_squat" },
   "2:miniDose:single_leg_rdl": { exerciseId: "one_hand_single_leg_rdl" },
   "4:mainStrength:single_leg_rdl": { exerciseId: "one_hand_single_leg_rdl" },
-  "4:miniDose:single_leg_calf_raise": { exerciseId: "one_hand_single_leg_calf_raise" },
   "6:mainStrength:single_leg_calf_raise": { exerciseId: "one_hand_single_leg_calf_raise" },
 };
 
@@ -74,6 +73,7 @@ const EXPECTED_TAGGED_WITHOUT_STAND_IN = [
   "3:core:crab_knee_to_elbow", "3:core:crab_base_switch_sprawl",
   "3:finisher:on_the_spot_crawl",
   "1:finisher:heavy_bag",
+  "4:miniDose:farmers_walk",
   "4:warmup:single_leg_hip_thrust", "6:warmup:single_leg_hip_thrust",
 ];
 
@@ -97,7 +97,7 @@ describe("shoulder tags in the shipped program", () => {
     const avoid = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "avoid");
     const caution = Object.values(program.exercises).filter((exercise) => exercise.loads?.shoulder === "caution");
 
-    expect(avoid).toHaveLength(32); // includes towel_pull_up and towel_negative_pull_up (avoid like the bar versions, which stay in the library)
+    expect(avoid).toHaveLength(34); // includes the towel pull-ups (the bar versions stay in the library), farmers_walk and its water jug swap
     expect(caution.map((exercise) => exercise.id).sort()).toEqual(
       ["pallof_press", "back_extension", "side_plank", "hollow_hold", "single_leg_hip_thrust", "single_leg_rdl", "single_leg_calf_raise", "backpack_single_leg_rdl", "stair_calf_raise", "prone_back_extension", "neck_isometric"].sort(),
     );
@@ -132,7 +132,6 @@ describe("shoulder tags in the shipped program", () => {
     expect(byKey.get("5:core:hanging_leg_raise")?.tempo).toBe("2-3s lowering");
     expect(byKey.get("1:core:side_plank")?.note).toBe("Uninjured side only");
     expect(byKey.get("1:core:side_plank")?.perSide).toBe(false);
-    expect(byKey.get("4:miniDose:single_leg_calf_raise")?.load).toBe("uninjured hand");
     expect(byKey.get("6:mainStrength:single_leg_calf_raise")?.load).toBe("uninjured hand; first set heavy");
     expect(byKey.get("2:mainStrength:zercher_bulgarian_split_squat")?.note).toBe("Switch legs without rest; rest between rounds");
     expect(byKey.get("4:mainStrength:single_leg_rdl")?.tempo).toBe("3s lowering");

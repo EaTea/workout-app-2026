@@ -130,7 +130,7 @@ object; a program without it (Explosive Endurance) has no safety notes.
 
 The picker, "Choose your program" (`#/programs`), has one large card per program
 in `programs.json` order, built only from the program's own data: its name,
-goal and the same "8 weeks · 6 training days a week · about 4 h 30 min a week"
+goal and the same "8 weeks · 6 training days a week · about 4 h 45 min a week"
 headline the Overview shows. The program you are running is marked "Current".
 A program whose file can't be loaded or parsed gets a disabled card saying
 "This program can't be loaded:" followed by the error (which names the file);

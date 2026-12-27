@@ -60,7 +60,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
     reps: "12-15",
     tempo: "3s lowering, 3s hold at the bottom",
   },
-  "4:miniDose:single_leg_calf_raise": { swapExerciseId: "stair_calf_raise" },
+  "4:miniDose:farmers_walk": { swapExerciseId: "water_jug_carry", reps: "40-60 m" },
   // Day 5
   "5:warmup:lateral_raise": { swapExerciseId: "bottle_lateral_raise" },
   "5:explosive:db_push_press": { swapExerciseId: "backpack_push_press" },
@@ -78,7 +78,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "6:miniDose:zercher_bulgarian_split_squat": { swapExerciseId: "backpack_bulgarian_split_squat" },
 };
 
-/** The 16 swap exercises the plan's "Library" bullet lists. */
+/** Every swap exercise the plan lists (the "Library" bullet and the ones added since). */
 const SWAP_EXERCISE_IDS = [
   "explosive_inverted_row",
   "backpack_swing",
@@ -97,6 +97,7 @@ const SWAP_EXERCISE_IDS = [
   "bottle_lateral_raise",
   "water_jug_halo",
   "side_lying_hip_raise",
+  "water_jug_carry",
 ];
 
 /** One item of the shipped program with where it sits, for tables and filters. */
@@ -191,10 +192,10 @@ describe("shipped program.json no-equipment swaps", () => {
     }
   });
 
-  it("defines all 17 swap exercises as untested coaching-practice entries that a swap uses", () => {
+  it("defines all 18 swap exercises as untested coaching-practice entries that a swap uses", () => {
     const usedByASwap = new Set(allItems().flatMap(({ item }) => (item.noEquipment ? [item.noEquipment.exercise.id] : [])));
 
-    expect(SWAP_EXERCISE_IDS).toHaveLength(17);
+    expect(SWAP_EXERCISE_IDS).toHaveLength(18);
     for (const id of SWAP_EXERCISE_IDS) {
       const exercise = program.exercises[id];
       if (exercise === undefined) throw new Error(`missing swap exercise ${id}`);

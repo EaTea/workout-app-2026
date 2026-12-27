@@ -800,3 +800,52 @@ describe("duck walks in the Day 2 warm-up (Ed's request)", () => {
     expect(warmup.items[2]!.target).toEqual({ kind: "text", text: "30 steps" });
   });
 });
+
+describe("farmers walks in the Day 4 mini-dose (Ed's request, in place of the calf raises)", () => {
+  /**
+   * Guards the content change that swaps Day 4's single-leg calf raise
+   * mini-dose for heavy farmers walks: 3 sets of 30-40 m (2 in the deload),
+   * left out for a flagged shoulder because the load hangs from the arms, and
+   * swapped for a water jug carry under "No equipment". Reads the shipped
+   * program through `buildSession` (and `applyInjuries`, the step Today runs
+   * on it next), so it fails if the data drifts.
+   */
+
+  /** The Mini-dose block of the Day 4 session on `date`. */
+  function miniDoseOn(date: string): BlockView {
+    return block(trainingOn(date).blocks, "miniDose");
+  }
+
+  it("W1 D4 (5 Nov): the Mini-dose is only 3 sets of 30-40 m heavy farmers walks, 60-90s rest, with the posture note", () => {
+    expect(miniDoseOn("2026-11-05").items.map((entry) => entry.exercise.id)).toEqual(["farmers_walk"]);
+
+    const carry = item(trainingOn("2026-11-05").blocks, "farmers_walk");
+    expect(carry.sets).toHaveLength(3);
+    expect(carry.sets[0]?.target).toEqual({ kind: "text", text: "30-40 m" });
+    expect(carry.load).toBe("heavy");
+    expect(carry.restSec).toEqual({ min: 60, max: 90 });
+    expect(carry.note).toBe("Heavy, unlike the other mini-doses: stop a set if posture slips");
+  });
+
+  it("W4 deload (26 Nov): 2 sets", () => {
+    expect(item(trainingOn("2026-11-26").blocks, "farmers_walk").sets).toHaveLength(2);
+  });
+
+  it("swaps to a 40-60 m water jug carry with no equipment", () => {
+    const swap = item(trainingOn("2026-11-05").blocks, "farmers_walk").noEquipment;
+
+    expect(swap?.exercise.id).toBe("water_jug_carry");
+    expect(swap?.sets[0]?.target).toEqual({ kind: "text", text: "40-60 m" });
+  });
+
+  it("is left out, with no stand-in, when the shoulder is flagged, and the rest of Day 4 stays (no shoulder-free session)", () => {
+    const context = { program, settings, log: { sessions: {} }, logDate: "2026-11-05", sessionDate: "2026-11-05" };
+    const flagged = applyInjuries(trainingOn("2026-11-05"), context, ["shoulder"], new Set());
+    if (flagged.kind !== "training") throw new Error("expected a training day");
+
+    const carry = item(flagged.blocks, "farmers_walk");
+    expect(carry.leftOut).toBeDefined();
+    expect(carry.injuryStandInFor).toBeUndefined();
+    expect(flagged.areaFreeSession).toBeUndefined();
+  });
+});

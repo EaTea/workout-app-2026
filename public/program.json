@@ -138,6 +138,14 @@
       "loads": { "shoulder": "caution" }
     },
 
+    "farmers_walk": {
+      "name": "Farmers walks",
+      "category": "strength",
+      "cues": ["A heavy dumbbell or kettlebell in each hand", "Stand tall: shoulders down and back, ribs down", "Short, quick steps", "Heavy enough that the last 10 m is hard while posture holds"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
+
     "back_extension": {
       "name": "Back extension with thoracic finish",
       "category": "core",
@@ -360,6 +368,13 @@
       "cues": ["Weight in the uninjured hand only; a bag or water jug works", "Hips square"],
       "evidence": "coaching practice"
     },
+    "water_jug_carry": {
+      "name": "Water jug carry",
+      "category": "strength",
+      "cues": ["A full water jug or loaded bag in each hand", "Stand tall: shoulders down and back, ribs down", "Short, quick steps"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "one_hand_single_leg_calf_raise": {
       "name": "Single-leg calf raise, one hand",
       "category": "strength",
@@ -471,7 +486,7 @@
     {
       "day": 4,
       "focus": "Lower: hinge",
-      "targetMinutes": 30,
+      "targetMinutes": 32,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "single_leg_hip_thrust", "reps": "12-15" },
@@ -484,7 +499,7 @@
           { "exercise": "single_leg_rdl", "sets": 3, "reps": "10-12", "perSide": true, "tempo": "3s lowering", "noEquipment": { "exercise": "backpack_single_leg_rdl", "reps": "12-15", "load": "backpack or full water jug", "tempo": "3s lowering, 3s hold at the bottom" }, "injury": { "shoulder": { "exercise": "one_hand_single_leg_rdl", "load": "uninjured hand only", "tempo": "3s lowering" } } }
         ]},
         { "type": "miniDose", "items": [
-          { "exercise": "single_leg_calf_raise", "sets": 2, "reps": "easy, ~50% effort", "perSide": true, "noEquipment": { "exercise": "stair_calf_raise" }, "injury": { "shoulder": { "exercise": "one_hand_single_leg_calf_raise", "load": "uninjured hand" } } }
+          { "exercise": "farmers_walk", "sets": 3, "reps": "30-40 m", "load": "heavy", "restSec": [60, 90], "note": "Heavy, unlike the other mini-doses: stop a set if posture slips", "noEquipment": { "exercise": "water_jug_carry", "reps": "40-60 m" } }
         ]}
       ]
     },

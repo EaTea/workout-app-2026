@@ -295,10 +295,10 @@ describe("withoutBackExtensionsWhenLowerBackLoaded", () => {
     expect(guarded.kind === "training" && guarded.blocks.some((block) => block.position === 5)).toBe(false);
   });
 
-  it("removes nothing when only the calf raise is carried", () => {
-    const calfRaiseOnly: TrainingSessionView = { ...dayFour, blocks: dayFour.blocks.filter((block) => block.position === 4) };
+  it("removes nothing when only the farmers walks are carried", () => {
+    const carryOnly: TrainingSessionView = { ...dayFour, blocks: dayFour.blocks.filter((block) => block.position === 4) };
 
-    expect(withoutBackExtensionsWhenLowerBackLoaded(dayFive, calfRaiseOnly, program)).toBe(dayFive);
+    expect(withoutBackExtensionsWhenLowerBackLoaded(dayFive, carryOnly, program)).toBe(dayFive);
   });
 
   it("removes nothing in an allowed pair, as a normal combine does not (swings carried with [4, 5] allowed)", () => {
