@@ -4169,6 +4169,91 @@ the pull-ups on Day 1 and Day 5. It is a content change to
        is now ~78 min and Day 5 + Day 6 ~90 min.
 - **Merge point:** both days show the negatives after the pull-ups.
 
+### Solo jazz on Day 5 and neck isometrics *(behavior change, content only)*
+
+Ed asked (27 Dec) for two changes after living with the program:
+
+1. **Day 5's boxing becomes solo jazz practice.** Two boxing sessions a
+   week hasn't worked; Ed gets one in. So Day 1 keeps its optional heavy
+   bag finisher, and Day 5's finisher becomes four solo jazz routines Ed
+   already knows: The Big Apple, The Shim Sham, The Tranky Doo and Mama's
+   Stew.
+2. **Light neck resistance training, mainly for posture.**
+
+Both are content changes to `public/program.json` and the program
+document, with no new app code.
+
+**Solo jazz (Day 5 finisher).**
+
+- **Exercises:** four new entries, `big_apple` ("The Big Apple"),
+  `shim_sham` ("The Shim Sham"), `tranky_doo` ("The Tranky Doo") and
+  `mamas_stew` ("Mama's Stew"), category `finisher`, evidence coaching
+  practice, no shoulder tag (no load on the arms, so a flagged shoulder
+  keeps them). Cues are generic practice cues, not choreography: dance it
+  once to its song, mark a rusty section slowly first, stay light on the
+  feet.
+- **Dose:** each routine is its own straight-sets item, in the order
+  above: `"sets": 1, "reps": "1 run-through to the music", "restSec": 60,
+  "sameEveryWeek": true`. One item per routine so Today names each one
+  and each logs on its own. `sameEveryWeek` because it is skill practice:
+  a deload doesn't halve it and no phase changes it.
+- **Not optional.** The boxing block carried `"optional": { "label":
+  "Boxing" }`; the jazz block doesn't. *Why:* `estimatedBlockMinutes`
+  only measures interval items, so skipping a straight-sets block would
+  leave the header minutes unchanged, and Ed asked for a swap, not a
+  choice. Making it skippable is a small follow-up if Ed wants it.
+- **What goes:** the Day 5 heavy bag item (and with it its shadow boxing
+  swap, gear-up and the "5:6" optional block). `heavy_bag` and
+  `shadow_boxing` stay in the library for Day 1. A stored "5:6" skip from
+  an older session is harmless: nothing on Day 5 is optional any more, so
+  it is never matched (check this in a test).
+- **Minutes:** the bag block was about 7 min (5 × 30s work, 4 × 30s rest,
+  2:00 gear-up). Four routines of about 3–3.5 min with 60s rest between
+  are about 17 min. Day 5 goes from ~55 to ~65 before the neck work below.
+
+**Neck isometrics (warm-up on Days 1, 3 and 5).**
+
+- **Exercise:** a new `neck_isometric` ("Neck isometrics, hand
+  resistance"), category `warmup`. Cues: sit or stand tall with the chin
+  slightly tucked; press the head into the palm forwards, backwards, then
+  to each side; light, about a third of full effort, the head doesn't
+  move; hold 10 seconds each way and breathe. Evidence: an RCT of
+  posture-correcting exercise for forward head posture,
+  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12384431/. Shoulder tag
+  `caution` (an arm supplies the resistance), with the cue "With a sore
+  shoulder, use the other hand".
+- **Dose:** `"reps": "10s hold each way"`, as one more item of the
+  warm-up superset, so it runs for the warm-up's 2 rounds. No
+  no-equipment swap is needed (it uses none).
+- **Placement:** the warm-ups of the three upper days, Day 1 (pull),
+  Day 3 (push) and Day 5 (overhead), which already hold the posture work
+  (YTWI, halos). Three light sessions a week; nothing heavy on the neck
+  comes after it, and the lower days stay as they are.
+- **Minutes:** about 2 min per day (8 holds of 10s a round, 2 rounds,
+  plus changeovers): Day 1 ~55 → ~57, Day 3 ~47 → ~49, Day 5 ~65 → ~67.
+  The week goes from about 259 to about 275 min.
+
+**Steps.**
+
+1. [ ] Day 5's finisher becomes the four jazz routines: exercises, items,
+       Day 5 minutes, and the data and E2E tests that pin Day 5's
+       finisher, its optional boxing, its minutes and the weekly total.
+       Unit test: Day 5's finisher lists the four routines in order, 1 set
+       each, in a normal week and in a deload, and Day 5 has no optional
+       block; Day 1 still has one.
+2. [ ] Neck isometrics in the Day 1, 3 and 5 warm-ups and their minutes,
+       with the tests that pin those warm-ups and minutes. Unit test: the
+       item is in those three warm-ups only, and a flagged shoulder keeps
+       it (caution).
+3. [ ] README and the program document (kept in the project files) match.
+
+- **Merge point:** Day 5 ends with solo jazz and the upper days warm up
+  with neck isometrics.
+
+**For Ed, not yet in the plan:** farmers walks, towel pull-ups and duck
+walks were proposed in the thread with options; they get their own plan
+once Ed picks.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
