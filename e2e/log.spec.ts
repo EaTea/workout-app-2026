@@ -272,6 +272,28 @@ test("heavy-bag rounds are just ticked, and a ?date= preview logs to that date",
   await expect(row(page, "Heavy bag").locator(".item-progress")).toHaveCount(0);
 });
 
+test("Day 5 ends with the four solo jazz routines, not boxing, and each logs on its own", async ({ page }) => {
+  await seedStoredSettings(page);
+  // 13 Nov is week 2, day 5. The clock is set to it: a date after the app's today can't be logged.
+  await page.clock.install({ time: new Date("2026-11-13T12:00:00") });
+  await page.goto("/");
+
+  for (const routine of ["The Big Apple", "The Shim Sham", "The Tranky Doo", "Mama's Stew"]) {
+    await expect(row(page, routine)).toBeVisible();
+  }
+  await expect(row(page, "Heavy bag")).toHaveCount(0);
+  await expect(page.getByText("Boxing today?")).toHaveCount(0);
+
+  await row(page, "The Shim Sham").locator(".item-open").click();
+  await page.getByRole("button", { name: /✓ Log set/ }).click();
+  // Its only set, so no rest timer follows.
+  await expect(page.getByText("All sets logged.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Today", exact: true }).click();
+
+  await expect(row(page, "The Shim Sham").locator(".item-progress")).toContainText("1/1");
+  await expect(row(page, "The Big Apple").locator(".item-progress")).toHaveCount(0);
+});
+
 test("an unknown item or a rest day shows 'Nothing to log here' with a way back", async ({ page }) => {
   await seedSettings(page);
 

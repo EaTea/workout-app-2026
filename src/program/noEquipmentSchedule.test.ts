@@ -231,8 +231,8 @@ describe("swap views: worked examples (PR 17)", () => {
     expect(calf.sets.every((set) => set.target?.kind === "range" && set.target.min === 20 && set.target.max === 30)).toBe(true);
   });
 
-  it("4 Dec W5 D5 and 30 Nov W5 D1: shadow boxing keeps the power-endurance work range 25-35s", () => {
-    expect(swapOn("2026-12-04", "finisher", "heavy_bag").workSec).toEqual({ min: 25, max: 35 });
+  it("30 Nov W5 D1: shadow boxing keeps the power-endurance work range 25-35s", () => {
+    expect(swapOn("2026-11-30", "finisher", "heavy_bag").workSec).toEqual({ min: 25, max: 35 });
   });
 });
 

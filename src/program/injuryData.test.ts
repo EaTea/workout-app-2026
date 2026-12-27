@@ -72,7 +72,7 @@ const EXPECTED_TAGGED_WITHOUT_STAND_IN = [
   "3:miniDose:overhead_press", "5:mainStrength:overhead_press",
   "3:core:crab_knee_to_elbow", "3:core:crab_base_switch_sprawl",
   "3:finisher:on_the_spot_crawl",
-  "1:finisher:heavy_bag", "5:finisher:heavy_bag",
+  "1:finisher:heavy_bag",
   "4:warmup:single_leg_hip_thrust", "6:warmup:single_leg_hip_thrust",
 ];
 

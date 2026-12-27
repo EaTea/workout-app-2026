@@ -629,16 +629,14 @@ describe("block-level optional marker (the boxing finisher)", () => {
     return json.days.find((day: any) => day.day === dayNumber).blocks.find((block: any) => block.type === "finisher");
   }
 
-  it("marks the finisher blocks of Days 1 and 5 as optional Boxing, and no other block", () => {
+  it("marks the finisher block of Day 1 as optional Boxing, and no other block (Day 5's solo jazz is not optional)", () => {
     expect(dayOf(1).blocks[5]!.optional).toEqual({ label: "Boxing" });
-    expect(dayOf(5).blocks[5]!.optional).toEqual({ label: "Boxing" });
+    expect(dayOf(5).blocks[5]!.optional).toBeUndefined();
 
     const optionalBlocks = Object.values(program.days).flatMap((day) => (day?.blocks ?? []).filter((block) => block.optional !== undefined));
-    expect(optionalBlocks).toHaveLength(2);
-    for (const block of optionalBlocks) {
-      expect(block.type).toBe("finisher");
-      expect(block.items[0]!.exerciseId).toBe("heavy_bag");
-    }
+    expect(optionalBlocks).toHaveLength(1);
+    expect(optionalBlocks[0]!.type).toBe("finisher");
+    expect(optionalBlocks[0]!.items[0]!.exerciseId).toBe("heavy_bag");
   });
 
   it("leaves item-level optional flags alone", () => {

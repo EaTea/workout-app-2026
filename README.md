@@ -130,7 +130,7 @@ object; a program without it (Explosive Endurance) has no safety notes.
 
 The picker, "Choose your program" (`#/programs`), has one large card per program
 in `programs.json` order, built only from the program's own data: its name,
-goal and the same "8 weeks · 6 training days a week · about 4 h a week"
+goal and the same "8 weeks · 6 training days a week · about 4 h 30 min a week"
 headline the Overview shows. The program you are running is marked "Current".
 A program whose file can't be loaded or parsed gets a disabled card saying
 "This program can't be loaded:" followed by the error (which names the file);
@@ -370,12 +370,14 @@ deload halving of its sets, minutes or rounds, so it is the same in all 8 weeks
 (and Today shows no "Power endurance" line for it; in deload and power
 endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
-rounds of 90s with 60s rest, Day 6 is ~42 min). Anything but true or false is
+rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher,
+four solo jazz routines (The Big Apple, The Shim Sham, The Tranky Doo and
+Mama's Stew, one run-through of each with 60s rest; Day 5 is ~65 min). Anything but true or false is
 an error, and so is combining it with `weeklyIncrease` or putting it in a block
 with its own `rounds` or `minutes` (both would still change from week to week).
 
 A whole block can be made optional with a block-level `"optional": { "label":
-"Boxing" }` (the shipped Day 1 and Day 5 heavy bag finishers have it). Today
+"Boxing" }` (the shipped Day 1 heavy bag finisher has it). Today
 then asks "Boxing today?" under the header, with **Yes** (the default, the
 program as written) and **Skip**. Once skipped, the block shows as one line,
 "Boxing skipped today · Add it back", which keeps its block number; "Add it

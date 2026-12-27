@@ -83,6 +83,16 @@ describe("applySkippedBlocks", () => {
     expect(trainingOn(WEEK_5_DAY_1).targetMinutes - trainingOn(WEEK_5_DAY_1, [BOXING_KEY]).targetMinutes).toBe(7);
   });
 
+  it("a stored Day 5 skip (\"5:6\", from when Day 5 ended with boxing) skips nothing and leaves the minutes alone", () => {
+    const plain = trainingOn("2026-11-13");
+    const stored = trainingOn("2026-11-13", [optionalBlockKey(5, 6)]);
+
+    expect(plain.dayNumber).toBe(5);
+    expect(stored.blocks.some((block) => block.skipped)).toBe(false);
+    expect(stored.targetMinutes).toBe(65);
+    expect(blockCountOf(stored)).toBe(blockCountOf(plain));
+  });
+
   it("ignores a key for a block that is not optional, a block of another day, or a nonsense key", () => {
     const plain = trainingOn(WEEK_2_DAY_1);
 

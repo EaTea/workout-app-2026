@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { TrainingSettings } from "../settings/model";
 import { ALTERNATING_EXPLOSIVE_MINUTES_SAVED, DROPPED_EXTRAS_MINUTES_SAVED, blockSlotsOf, combineSessions, type CombinedBlock, type CombinedSession } from "./combine";
+import { withHeavyBagOnDayFive } from "./dayFiveBagFixture";
 import { parseProgram } from "./parse";
 import { buildSession, type SessionView } from "./schedule";
 import { applyNoEquipmentChoices } from "./noEquipment";
@@ -11,8 +12,8 @@ import { applyNoEquipmentChoices } from "./noEquipment";
  * examples, using the shipped public/program.json and a 2 Nov 2026 start.
  *
  * Minutes: the plan's rule (sum, minus 3 when explosive alternates, minus 4
- * when optional items or a bag round are dropped) gives 73, 74, 77 and 85 for
- * Day 1+2, 2+3, 3+4 and 5+6, the figures the plan states.
+ * when optional items or a bag round are dropped) gives 78, 74, 77 and 100 for
+ * Day 1+2, 2+3, 3+4 and 5+6 with the shipped day lengths.
  */
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
@@ -142,23 +143,26 @@ describe("combineSessions, Day 3 + Day 4 on 12 Nov (Day 4 catching up Day 3)", (
 describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
   const combined = combineDates("2026-11-13", "2026-11-14");
 
-  it("keeps Day 5's core (hollow hold out) and bag, then Day 6's wall sit", () => {
+  it("keeps Day 5's core (hollow hold out) and jazz routines, then Day 6's wall sit", () => {
     const outlines = outline(combined.blocks);
     expect(outlines.filter((line) => /^(core|finisher)/.test(line))).toEqual([
       "core|single|D5#5:hanging_leg_raise&back_extension",
-      "finisher|single|D5#6:heavy_bag",
+      "finisher|single|D5#6:big_apple&shim_sham&tranky_doo&mamas_stew",
       "finisher|single|D6#5:wall_sit",
     ]);
   });
 
-  it("caps the bag at 4 rounds but leaves the wall sit's fixed 5 rounds alone", () => {
-    const finishers = combined.blocks.filter((block) => block.type === "finisher").map((block) => block.parts[0]!.block.items[0]!);
+  it("caps a bag at 4 rounds but leaves the wall sit's fixed 5 rounds alone", () => {
+    // The shipped Day 5 ends with solo jazz, so a fixture puts the bag back on it to meet Day 6's wall sit.
+    const bagProgram = withHeavyBagOnDayFive(program);
+    const bagAndWallSit = combineSessions(bagProgram, buildSession(bagProgram, settings, "2026-11-13"), buildSession(bagProgram, settings, "2026-11-14"));
+    const finishers = bagAndWallSit.blocks.filter((block) => block.type === "finisher").map((block) => block.parts[0]!.block.items[0]!);
     expect(finishers.map((item) => item.rounds)).toEqual([{ min: 4, max: 4 }, { min: 5, max: 5 }]);
   });
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(55 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(65 + 42 - 3 - 4);
   });
 });
 

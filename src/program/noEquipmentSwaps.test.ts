@@ -69,7 +69,6 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "5:miniDose:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "5:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "15-20", tempo: "2-3s lowering" },
   "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "25", tempo: "2s hold at the top, slow" },
-  "5:finisher:heavy_bag": { swapExerciseId: "shadow_boxing" },
   // Day 6
   "6:mainStrength:single_leg_calf_raise": {
     swapExerciseId: "stair_calf_raise",
@@ -158,8 +157,8 @@ describe("shipped program.json no-equipment swaps", () => {
   it("gives explosive and heavy bag swaps no reps of their own (same reps as the original)", () => {
     const checked = allItems().filter(({ blockType, item }) => item.noEquipment && (blockType === "explosive" || item.exerciseId === "heavy_bag"));
 
-    // Day 1, 4 and 5 explosive items plus the Day 1 and 5 heavy bag.
-    expect(checked).toHaveLength(5);
+    // Day 1, 4 and 5 explosive items plus the Day 1 heavy bag.
+    expect(checked).toHaveLength(4);
     for (const { item } of checked) {
       expect(item.noEquipment?.reps).toBeUndefined();
       expect(item.noEquipment?.durationSec).toBeUndefined();
@@ -250,11 +249,11 @@ describe("shipped steady-strength.json", () => {
 });
 
 describe("gear-up break and the heavy bag swap", () => {
-  it("both shipped heavy bag items have a 120s gear-up", () => {
+  it("the shipped heavy bag item (Day 1 only) has a 120s gear-up", () => {
     const heavyBags = allItems().filter(({ item }) => item.exerciseId === "heavy_bag");
 
-    expect(heavyBags).toHaveLength(2);
-    expect(heavyBags.map(({ item }) => item.gearUpSec)).toEqual([120, 120]);
+    expect(heavyBags.map(({ key }) => key)).toEqual(["1:finisher:heavy_bag"]);
+    expect(heavyBags.map(({ item }) => item.gearUpSec)).toEqual([120]);
   });
 
   it("the shadow boxing swap does not inherit the gear-up", () => {

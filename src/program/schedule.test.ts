@@ -695,3 +695,27 @@ describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups
     }
   });
 });
+
+describe("solo jazz on Day 5 (Ed's request, in place of the second boxing session)", () => {
+  /**
+   * Guards the content change that makes Day 5's finisher the four solo jazz
+   * routines Ed knows, each its own one-set item so Today names and logs each.
+   * They are skill practice, so a deload must not halve them, and the block is
+   * not optional (Day 1 keeps the optional heavy bag). Reads the shipped
+   * program through `buildSession`, like the block above.
+   */
+  const routines = ["big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
+
+  it("lists the four routines in order, 1 set each, in a normal week (13 Nov) and the deload (27 Nov)", () => {
+    for (const date of ["2026-11-13", "2026-11-27"]) {
+      const finisher = block(trainingOn(date).blocks, "finisher");
+      expect(finisher.items.map((entry) => entry.exercise.id), date).toEqual(routines);
+      expect(finisher.items.map((entry) => entry.sets.length), date).toEqual([1, 1, 1, 1]);
+    }
+  });
+
+  it("has no optional block on Day 5, while Day 1 still has Boxing", () => {
+    expect(trainingOn("2026-11-13").blocks.every((candidate) => candidate.optional === undefined)).toBe(true);
+    expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
+  });
+});
