@@ -458,8 +458,8 @@ export function estimatedSessionMinutes(blocks: readonly BlockView[]): number {
 /**
  * The header's minutes after a change to the rows (items left out, added back
  * or halved). The estimator alone reads far below the file's written minutes
- * (it counts work, not setup or rests between sets: Day 1 is 38 against a
- * written 55), so instead of re-estimating the whole day this scales the
+ * (it counts work, not setup or rests between sets: Day 1 is 40 against a
+ * written 57), so instead of re-estimating the whole day this scales the
  * written minutes by the share of the estimated work left (`after` over
  * `before`, in seconds so rounding does not drift). Never below the
  * estimator's reading of what remains

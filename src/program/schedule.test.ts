@@ -4,6 +4,7 @@ import type { TrainingSettings } from "../settings/model";
 import { parseProgram } from "./parse";
 import type { BlockView, ItemView, SessionView } from "./schedule";
 import { buildSession } from "./schedule";
+import { applyInjuries } from "./injury";
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 
@@ -598,13 +599,13 @@ describe("Day 3 crab core block (PLAN.md PR 13)", () => {
   /**
    * Asserts the Day 3 core block of the session on `date`: both crab
    * exercises have the expected number of sets of 10 and 6 reps, the rest
-   * between pairs is `rest`, and Day 3 targets 47 minutes. Shared by the
+   * between pairs is `rest`, and Day 3 targets 49 minutes. Shared by the
    * four worked-example weeks below.
    */
   function expectDay3Core(date: string, expectedSets: number, rest: { min: number; max: number }) {
     const session = trainingOn(date);
     expect(session.dayNumber).toBe(3);
-    expect(session.targetMinutes).toBe(47);
+    expect(session.targetMinutes).toBe(49);
 
     const core = block(session.blocks, "core");
     expect(core.restSecBetweenPairs).toEqual(rest);
@@ -621,7 +622,7 @@ describe("Day 3 crab core block (PLAN.md PR 13)", () => {
     expect(types[types.indexOf("core") - 1]).toBe("miniDose");
   }
 
-  it("4 Nov (W1 D3): 3 x 10 and 3 x 6, rest 45-60s, about 47 min", () => {
+  it("4 Nov (W1 D3): 3 x 10 and 3 x 6, rest 45-60s, about 49 min", () => {
     expectDay3Core("2026-11-04", 3, { min: 45, max: 60 });
   });
 
@@ -717,5 +718,56 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
   it("has no optional block on Day 5, while Day 1 still has Boxing", () => {
     expect(trainingOn("2026-11-13").blocks.every((candidate) => candidate.optional === undefined)).toBe(true);
     expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
+  });
+});
+
+describe("neck isometrics in the upper-day warm-ups (Ed's request, mainly for posture)", () => {
+  /**
+   * Guards the content change that adds light hand-resisted neck isometrics as
+   * the last warm-up item of the three upper days, and nowhere else. Reads the
+   * shipped program through `buildSession` and, for the flagged shoulder,
+   * through `applyInjuries`, as Today does.
+   */
+  const NECK = "neck_isometric";
+
+  /** Week 1's six training dates, Day 1 (2 Nov) to Day 6 (7 Nov). */
+  const weekOne = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"];
+
+  /** The week 1 session on `date` with the shoulder flagged. */
+  function flaggedOn(date: string): SessionView {
+    const context = { program, settings, log: { sessions: {} }, logDate: date, sessionDate: date };
+    return applyInjuries(buildSession(program, settings, date), context, ["shoulder"], new Set(), false);
+  }
+
+  it("is the last warm-up item on Days 1, 3 and 5, and in no other block or day", () => {
+    const placements = weekOne.flatMap((date) => {
+      const session = trainingOn(date);
+      return session.blocks.filter((candidate) => candidate.items.some((entry) => entry.exercise.id === NECK)).map((candidate) => ({
+        day: session.dayNumber,
+        type: candidate.type,
+        last: candidate.items[candidate.items.length - 1]!.exercise.id,
+      }));
+    });
+
+    expect(placements).toEqual([1, 3, 5].map((day) => ({ day, type: "warmup", last: NECK })));
+  });
+
+  it("stays in, pain-free only, on Days 1 and 5 with the shoulder flagged", () => {
+    for (const date of ["2026-11-02", "2026-11-06"]) {
+      const session = flaggedOn(date);
+      if (session.kind !== "training") throw new Error(`expected training on ${date}`);
+
+      const neck = item(session.blocks, NECK);
+      expect(neck.painFreeOnly, date).toBe(true);
+      expect(neck.leftOut, date).toBeUndefined();
+    }
+  });
+
+  it("goes with the rest of Day 3 when a flagged shoulder swaps in the shoulder-free session", () => {
+    const session = flaggedOn("2026-11-04");
+    if (session.kind !== "training") throw new Error("expected training");
+
+    expect(session.areaFreeSession).toBeDefined();
+    expect(session.blocks.flatMap((candidate) => candidate.items).some((entry) => entry.exercise.id === NECK)).toBe(false);
   });
 });

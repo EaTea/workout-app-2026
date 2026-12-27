@@ -91,7 +91,7 @@ test("9 Nov: add Day 2, see the merged blocks with day labels, log a Day 2 set, 
   // The header names both days, both focuses and the length.
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1 + Day 2")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upper: pull + Lower: knee" })).toBeVisible();
-  await expect(page.getByText("~78 min · 9 blocks")).toBeVisible();
+  await expect(page.getByText("~80 min · 9 blocks")).toBeVisible();
 
   // Merged order: both warm-ups, the explosive blocks as one alternate block, then each day's main work.
   await expect(page.locator(".block-title")).toHaveText([
@@ -174,13 +174,13 @@ test("undo before logging puts both days back", async ({ page }) => {
   await page.goto("/");
 
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~78 min")).toBeVisible();
+  await expect(page.getByText("~80 min")).toBeVisible();
 
   await page.getByRole("button", { name: "Undo combine" }).click();
 
   // Day 1 alone again, offering Day 2 once more.
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1", { exact: true })).toBeVisible();
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
   await expect(page.getByRole("button", { name: "Short on time? Add Day 2 to today" })).toBeVisible();
 
   // A normal session's sets do not store a day, exactly as before combining existed.
@@ -204,8 +204,8 @@ test("12 Nov: add the missed Day 3, with the kettlebell swings as their own bloc
   await page.getByRole("button", { name: "Add missed Day 3 to today" }).click();
 
   await expect(page.getByText("12 Nov · Week 2 of 8 · Day 3 + Day 4")).toBeVisible();
-  // Day 3 is 47 min (with the on-the-spot crawl finisher) and Day 4 is 30 min.
-  await expect(page.getByText("~77 min")).toBeVisible();
+  // Day 3 is 49 min (with the on-the-spot crawl finisher) and Day 4 is 30 min.
+  await expect(page.getByText("~79 min")).toBeVisible();
   // Week 2 is even, so Day 3's explosive item is the wall throws (PR 26).
   await expect(row(page, "Rotational med ball wall throws").locator(".item-day-label")).toHaveText("D3");
   await expect(row(page, "Kettlebell swings").locator(".item-day-label")).toHaveText("D4");
@@ -260,7 +260,7 @@ test("a combine whose host day passed with nothing logged lapses: both days are 
   await seedAt(page, "2026-11-09");
   await page.goto("/");
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~78 min")).toBeVisible();
+  await expect(page.getByText("~80 min")).toBeVisible();
 
   // The next day comes and nothing was logged on 9 Nov.
   await page.clock.setSystemTime(new Date("2026-11-10T12:00:00"));

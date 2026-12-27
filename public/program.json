@@ -24,6 +24,13 @@
       "evidence": "coaching practice",
       "loads": { "shoulder": "avoid" }
     },
+    "neck_isometric": {
+      "name": "Neck isometrics, hand resistance",
+      "category": "warmup",
+      "cues": ["Sit or stand tall, chin slightly tucked", "Press the head into the palm: forwards, backwards, then to each side", "Light: about a third of full effort, the head doesn't move", "Hold 10 seconds each way and keep breathing", "With a sore shoulder, use the other hand"],
+      "evidence": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12384431/",
+      "loads": { "shoulder": "caution" }
+    },
     "cossack_squat": { "name": "Cossack squat", "category": "warmup", "evidence": "coaching practice" },
     "hip_abduction_adduction": { "name": "Hip abduction / adduction", "category": "warmup", "evidence": "coaching practice" },
     "single_leg_hip_thrust": { "name": "Single-leg hip thrust", "category": "warmup", "evidence": "coaching practice", "cues": ["With a sore shoulder, do it with the shoulders on the floor if the bench presses on it"], "loads": { "shoulder": "caution" } },
@@ -363,11 +370,12 @@
     {
       "day": 1,
       "focus": "Upper: pull",
-      "targetMinutes": 55,
+      "targetMinutes": 57,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
-          { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } }
+          { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "med_ball_slam", "sets": 6, "reps": 6, "restSec": [30, 45], "noEquipment": { "exercise": "explosive_inverted_row", "load": "body weight under a sturdy table" } }
@@ -412,12 +420,13 @@
     {
       "day": 3,
       "focus": "Upper: push",
-      "targetMinutes": 47,
+      "targetMinutes": 49,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } },
           { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } },
-          { "exercise": "plate_halo", "reps": "8 each direction", "load": "5-10 kg plate", "noEquipment": { "exercise": "water_jug_halo" } }
+          { "exercise": "plate_halo", "reps": "8 each direction", "load": "5-10 kg plate", "noEquipment": { "exercise": "water_jug_halo" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "plyo_push_up", "weeks": [1, 3, 5, 7], "sets": 5, "reps": 5, "restSec": 45 },
@@ -461,11 +470,12 @@
     {
       "day": 5,
       "focus": "Upper: overhead",
-      "targetMinutes": 65,
+      "targetMinutes": 67,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
-          { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } }
+          { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "db_push_press", "sets": 5, "reps": 5, "load": "moderate", "restSec": 45, "noEquipment": { "exercise": "backpack_push_press", "load": "backpack with books" } }

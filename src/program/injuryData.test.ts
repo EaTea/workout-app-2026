@@ -60,6 +60,7 @@ const EXPECTED_STAND_INS: Record<string, { exerciseId: string; reps?: string | n
  */
 const EXPECTED_TAGGED_WITHOUT_STAND_IN = [
   "1:warmup:pallof_press", "3:warmup:pallof_press",
+  "1:warmup:neck_isometric", "3:warmup:neck_isometric", "5:warmup:neck_isometric",
   "3:warmup:lateral_raise", "5:warmup:lateral_raise",
   "3:warmup:plate_halo",
   "1:explosive:med_ball_slam",
@@ -98,7 +99,7 @@ describe("shoulder tags in the shipped program", () => {
 
     expect(avoid).toHaveLength(30); // 28 before negative_pull_up and its slow_lowering_inverted_row swap (both avoid, like pull_up and inverted_row)
     expect(caution.map((exercise) => exercise.id).sort()).toEqual(
-      ["pallof_press", "back_extension", "side_plank", "hollow_hold", "single_leg_hip_thrust", "single_leg_rdl", "single_leg_calf_raise", "backpack_single_leg_rdl", "stair_calf_raise", "prone_back_extension"].sort(),
+      ["pallof_press", "back_extension", "side_plank", "hollow_hold", "single_leg_hip_thrust", "single_leg_rdl", "single_leg_calf_raise", "backpack_single_leg_rdl", "stair_calf_raise", "prone_back_extension", "neck_isometric"].sort(),
     );
     for (const id of NEW_EXERCISE_IDS) expect(program.exercises[id]?.loads, id).toBeUndefined();
   });

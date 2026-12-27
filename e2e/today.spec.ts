@@ -27,7 +27,7 @@ test("week 2 day 1 shows header, six blocks in order and computed doses", async 
 
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upper: pull" })).toBeVisible();
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
 
   await expect(page.locator(".block-title")).toHaveText([
     "1 · Warm-up · 2 rounds",
@@ -43,8 +43,11 @@ test("week 2 day 1 shows header, six blocks in order and computed doses", async 
   await expect(row(page, "Pull-ups").locator(".item-details")).toHaveText("40% of max 12 · +1 this week");
   await expect(row(page, "Negative pull-ups").locator(".item-dose-main")).toHaveText("3 × 5");
   // The negatives come straight after the pull-up EMOM, in the same block.
-  await expect(page.locator(".item-row").nth(3)).toContainText("Pull-ups");
-  await expect(page.locator(".item-row").nth(4)).toContainText("Negative pull-ups");
+  await expect(page.locator(".item-row").nth(4)).toContainText("Pull-ups");
+  await expect(page.locator(".item-row").nth(5)).toContainText("Negative pull-ups");
+  // The neck isometrics close the warm-up, after the two posture and trunk moves.
+  await expect(page.locator(".item-row").nth(2)).toContainText("Neck isometrics, hand resistance");
+  await expect(row(page, "Neck isometrics").locator(".item-dose-main")).toHaveText("10s hold each way");
   await expect(row(page, "Dips").locator(".item-dose-main")).toHaveText("2 × 7");
   await expect(row(page, "Med ball slams").locator(".item-dose-main")).toHaveText("6 × 6");
   await expect(page.locator(".deload-note")).toHaveCount(0);

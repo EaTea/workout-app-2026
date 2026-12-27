@@ -65,13 +65,13 @@ describe("applySkippedBlocks", () => {
     expect(blockCountOf(flagged)).toBe(2);
   });
 
-  it("W2 D1: marks the boxing block, keeps its position, drops 7 minutes and one block (55 to 48, 6 to 5)", () => {
+  it("W2 D1: marks the boxing block, keeps its position, drops 7 minutes and one block (57 to 50, 6 to 5)", () => {
     const plain = trainingOn(WEEK_2_DAY_1);
     const skipped = trainingOn(WEEK_2_DAY_1, [BOXING_KEY]);
 
-    expect(plain.targetMinutes).toBe(55);
+    expect(plain.targetMinutes).toBe(57);
     expect(blockCountOf(plain)).toBe(6);
-    expect(skipped.targetMinutes).toBe(48);
+    expect(skipped.targetMinutes).toBe(50);
     expect(blockCountOf(skipped)).toBe(5);
     expect(skipped.blocks).toHaveLength(6);
     expect(finisherOf(skipped).skipped).toBe(true);
@@ -89,7 +89,7 @@ describe("applySkippedBlocks", () => {
 
     expect(plain.dayNumber).toBe(5);
     expect(stored.blocks.some((block) => block.skipped)).toBe(false);
-    expect(stored.targetMinutes).toBe(65);
+    expect(stored.targetMinutes).toBe(67);
     expect(blockCountOf(stored)).toBe(blockCountOf(plain));
   });
 
@@ -121,7 +121,7 @@ describe("logged sets win over a stored skip", () => {
   it("applySkippedBlocks does not skip a block with a set logged on that date", () => {
     const session = applySkippedBlocks(buildSession(program, settings, WEEK_2_DAY_1), new Set([BOXING_KEY]), logWithBagRound, WEEK_2_DAY_1);
 
-    expect(session.kind === "training" && session.targetMinutes).toBe(55);
+    expect(session.kind === "training" && session.targetMinutes).toBe(57);
     expect(session.kind === "training" && finisherOf(session).skipped).toBeUndefined();
   });
 
@@ -136,7 +136,7 @@ describe("logged sets win over a stored skip", () => {
 
     const { session } = buildSwappedSessionFor(program, settings, logWithBagRound, new Map(), new Map(), WEEK_2_DAY_1, WEEK_2_DAY_1, skips);
 
-    expect(session.kind === "training" && session.targetMinutes).toBe(55);
+    expect(session.kind === "training" && session.targetMinutes).toBe(57);
     expect(session.kind === "training" && blockCountOf(session)).toBe(6);
   });
 
@@ -152,7 +152,7 @@ describe("logged sets win over a stored skip", () => {
 });
 
 describe("No equipment with a skipped block", () => {
-  it("skips the shadow boxing block too, which has no gear-up, so 5 minutes come off (55 to 50)", () => {
+  it("skips the shadow boxing block too, which has no gear-up, so 5 minutes come off (57 to 52)", () => {
     const ticks = new Map([[WEEK_2_DAY_1, new Set(["6:heavy_bag"])]]);
 
     const { session } = buildSwappedSession(program, settings, noSets, ticks, WEEK_2_DAY_1, new Set([BOXING_KEY]));
@@ -160,7 +160,7 @@ describe("No equipment with a skipped block", () => {
     if (session.kind !== "training") throw new Error("expected training");
     expect(finisherOf(session).items[0]!.exercise.id).toBe("shadow_boxing");
     expect(finisherOf(session).skipped).toBe(true);
-    expect(session.targetMinutes).toBe(50);
+    expect(session.targetMinutes).toBe(52);
   });
 });
 
@@ -197,7 +197,7 @@ describe("through the builders", () => {
   it("buildSwappedSession applies the date's skipped keys", () => {
     const { session } = buildSwappedSession(program, settings, noSets, new Map(), WEEK_2_DAY_1, new Set([BOXING_KEY]));
 
-    expect(session.kind === "training" && session.targetMinutes).toBe(48);
+    expect(session.kind === "training" && session.targetMinutes).toBe(50);
     expect(session.kind === "training" && finisherOf(session).skipped).toBe(true);
   });
 
@@ -207,7 +207,7 @@ describe("through the builders", () => {
     const onSkippedDate = buildSwappedSessionFor(program, settings, noSets, new Map(), new Map(), WEEK_2_DAY_1, WEEK_2_DAY_1, skips).session;
     const onOtherDate = buildSwappedSessionFor(program, settings, noSets, new Map(), new Map(), WEEK_5_DAY_1, WEEK_5_DAY_1, skips).session;
 
-    expect(onSkippedDate.kind === "training" && onSkippedDate.targetMinutes).toBe(48);
+    expect(onSkippedDate.kind === "training" && onSkippedDate.targetMinutes).toBe(50);
     expect(onOtherDate.kind === "training" && onOtherDate.targetMinutes).toBe(trainingOn(WEEK_5_DAY_1).targetMinutes);
   });
 
@@ -215,8 +215,8 @@ describe("through the builders", () => {
     const plain = buildSwappedCombinedSession(program, settings, noSets, new Map(), WEEK_2_DAY_1, combine).session;
     const skipped = buildSwappedCombinedSession(program, settings, noSets, new Map(), WEEK_2_DAY_1, combine, new Set([BOXING_KEY])).session;
 
-    expect(plain.targetMinutes).toBe(78);
-    expect(skipped.targetMinutes).toBe(71);
+    expect(plain.targetMinutes).toBe(80);
+    expect(skipped.targetMinutes).toBe(73);
     expect(blockCountOf(plain)).toBe(plain.blocks.length);
     expect(blockCountOf(skipped)).toBe(plain.blocks.length - 1);
 

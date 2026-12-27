@@ -18,7 +18,7 @@ describe("buildProgramOverview: headline numbers", () => {
     expect(overview.goal).toBe(program.goal);
     expect(overview.lengthWeeks).toBe(8);
     expect(overview.trainingDaysPerWeek).toBe(6);
-    expect(overview.weeklyMinutes).toBe(269); // 55+30+47+30+65+42
+    expect(overview.weeklyMinutes).toBe(275); // 57+30+49+30+67+42
     expect(overview.sessionOrder).toEqual(program.sessionOrder);
     expect(overview.currentWeek).toBeUndefined();
   });
@@ -83,7 +83,7 @@ describe("buildProgramOverview: days", () => {
       kind: "training",
       dayNumber: 1,
       focus: "Upper: pull",
-      targetMinutes: 55,
+      targetMinutes: 57,
       keyExercises: ["Med ball slams", "Pull-ups"],
     });
   });

@@ -174,10 +174,10 @@ describe("Half sets today", () => {
     expect(after.halvedForReturn).toBe(true);
     expect(after.firstTimeBack).toBeDefined();
     expect(after.minutes).toBe(Math.ceil(before.minutes! / 2));
-    // W5 D1: the file's 55, scaled by the share of estimated work left once halving the 9-minute EMOM to 5 takes 4 of the
-    // estimator's 37 minutes: 55 x 33/37 = 49.
-    expect(plain.targetMinutes).toBe(55);
-    expect(halved.targetMinutes).toBe(49);
+    // W5 D1: the file's 57, scaled by the share of estimated work left once halving the 9-minute EMOM to 5 takes 4 of the
+    // estimator's 39 minutes: 57 x 35/39 = 51.
+    expect(plain.targetMinutes).toBe(57);
+    expect(halved.targetMinutes).toBe(51);
   });
 
   it("is not offered, and does not mark the row halved, where halving changes nothing (a warm-up, a one-set item)", () => {

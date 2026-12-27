@@ -372,7 +372,7 @@ endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
 rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher,
 four solo jazz routines (The Big Apple, The Shim Sham, The Tranky Doo and
-Mama's Stew, one run-through of each with 60s rest; Day 5 is ~65 min). Anything but true or false is
+Mama's Stew, one run-through of each with 60s rest; Day 5 is ~67 min). Anything but true or false is
 an error, and so is combining it with `weeklyIncrease` or putting it in a block
 with its own `rounds` or `minutes` (both would still change from week to week).
 

@@ -51,7 +51,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
 
   it("orders blocks by type with the earlier day first, alternating the explosive blocks", () => {
     expect(outline(combined.blocks)).toEqual([
-      "warmup|single|D1#1:ytwi&pallof_press",
+      "warmup|single|D1#1:ytwi&pallof_press&neck_isometric",
       "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
       "explosive|alternate|D1#2:med_ball_slam+D2#2:split_squat_jump",
       "mainStrength|single|D1#3:pull_up&negative_pull_up",
@@ -76,7 +76,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
     expect(ALTERNATING_EXPLOSIVE_MINUTES_SAVED).toBe(3);
     expect(DROPPED_EXTRAS_MINUTES_SAVED).toBe(4);
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 30 - 3 - 4);
   });
 
   it("names the days, focus, week and phase", () => {
@@ -85,7 +85,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
 
   it("keeps both warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([2, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 2]);
   });
 
   it("gives the same result whichever order the sessions are passed in", () => {
@@ -106,7 +106,7 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
   it("alternates the leg jumps with the wall throws (week 2 is even) and keeps the crab core", () => {
     expect(outline(combined.blocks)).toEqual([
       "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
-      "warmup|single|D3#1:pallof_press&lateral_raise&plate_halo",
+      "warmup|single|D3#1:pallof_press&lateral_raise&plate_halo&neck_isometric",
       "explosive|alternate|D2#2:split_squat_jump+D3#2:rotational_wall_throw",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
       "mainStrength|single|D3#3:dip",
@@ -119,7 +119,7 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
 
   it("saves only the alternating minutes: nothing optional or bag in either day", () => {
     expect(combined.droppedForTime).toEqual({ optionalItems: false, bagRounds: false });
-    expect(combined.targetMinutes).toBe(30 + 47 - 3);
+    expect(combined.targetMinutes).toBe(30 + 49 - 3);
   });
 });
 
@@ -136,7 +136,7 @@ describe("combineSessions, Day 3 + Day 4 on 12 Nov (Day 4 catching up Day 3)", (
 
   it("keeps Day 3's crab core and takes only the two days' minutes", () => {
     expect(outline(combined.blocks).filter((line) => line.startsWith("core"))).toEqual(["core|single|D3#5:crab_knee_to_elbow&crab_base_switch_sprawl"]);
-    expect(combined.targetMinutes).toBe(47 + 30);
+    expect(combined.targetMinutes).toBe(49 + 30);
   });
 });
 
@@ -162,7 +162,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(65 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(67 + 42 - 3 - 4);
   });
 });
 
@@ -182,14 +182,14 @@ describe("combineSessions in the deload week 4 (23 Nov, Day 1 + Day 2)", () => {
 
   it("keeps the warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([2, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 2]);
   });
 
   it("has the bag at the deload's already-halved 2 rounds, which the cap leaves as they are", () => {
     const bag = combined.blocks.find((block) => block.type === "finisher")!.parts[0]!.block.items[0]!;
     expect(bag.rounds).toEqual({ min: 2, max: 2 });
     expect(combined.droppedForTime).toEqual({ optionalItems: true, bagRounds: false });
-    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 30 - 3 - 4);
   });
 });
 
