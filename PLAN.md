@@ -2084,7 +2084,7 @@ import (an older export without it imports as no combines).
 | 12 Nov (W2 D4) | Day 3 (11 Nov) had nothing logged | "Add missed Day 3 to today"; no "Add Day 5" ([4, 5] isn't a pair) |
 | 12 Nov (W2 D4) | Day 3 added | Explosive: rotational wall throws (Day 3's even-week item, PR 26), then the kettlebell swing EMOM as its own block; Day 3 crab core kept; ~70 min |
 | 23 Nov (W4 D1, deload) | Day 2 added | Both days' sets halved first, then merged |
-| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and bag, then the Day 6 wall sits; ~85 min |
+| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and solo jazz, then the Day 6 wall sits; ~102 min (was ~85 with the bag) |
 
 **Notes from implementing PR 25 steps 1 to 3.**
 - *The no-equipment ticks are not in the export*, so the combines store was
@@ -4217,9 +4217,10 @@ document, with no new app code.
   resistance"), category `warmup`. Cues: sit or stand tall with the chin
   slightly tucked; press the head into the palm forwards, backwards, then
   to each side; light, about a third of full effort, the head doesn't
-  move; hold 10 seconds each way and breathe. Evidence: an RCT of
-  posture-correcting exercise for forward head posture,
-  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12384431/. Shoulder tag
+  move; hold 10 seconds each way and breathe. Evidence: coaching
+  practice. (A first draft cited PMC12384431, but the review found that
+  trial used motor-learning and VR tasks, not strengthening, so it doesn't
+  back this exercise.) Shoulder tag
   `caution` (an arm supplies the resistance), with the cue "With a sore
   shoulder, use the other hand". On Day 3 a flagged shoulder swaps the
   whole day for the shoulder-free session, which has no neck work; on
@@ -4231,7 +4232,7 @@ document, with no new app code.
   Day 3 (push) and Day 5 (overhead), which already hold the posture work
   (YTWI, halos). Three light sessions a week; nothing heavy on the neck
   comes after it, and the lower days stay as they are.
-- **Minutes:** about 2 min per day (8 holds of 10s a round, 2 rounds,
+- **Minutes:** about 2 min per day (4 holds of 10s a round, 2 rounds,
   plus changeovers): Day 1 ~55 → ~57, Day 3 ~47 → ~49, Day 5 ~65 → ~67.
   The week goes from about 259 to about 275 min.
 
@@ -4251,7 +4252,19 @@ document, with no new app code.
        Day 2's warm-up and minutes. Unit test: Day 2's warm-up is Cossack
        squats, hip abduction/adduction, then duck walks, 30 steps, for its
        2 rounds.
-4. [ ] README and the program document (kept in the project files) match.
+4. [x] README and the program document (kept in the project files) match.
+5. [x] **Fixes from the challenger review:** the neck evidence is coaching
+       practice (the cited trial didn't test strengthening); stale minute
+       figures in a combine test comment, a schedule test comment and two
+       worked-example rows.
+     - *Known limitation, follow-up:* the log screen treats a dance routine
+       like a lift (reps and kg steppers, and with one set "Log set" never
+       starts the 60s rest; the row's Rest button does). Tick-only logging
+       for text-rep finisher items would fit better.
+     - *For Ed:* the jazz is required, so a Day 5 without it stays
+       unfinished and a "Finish Day 5" offer carries it; Day 5 + Day 6
+       combined is ~102 min; the injury and finish estimators weigh each
+       routine as one short set (~3 min for ~17 min of dancing).
 
 **Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
 added to the two exercises already there rather than replacing one, at
@@ -4293,7 +4306,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 28 Nov | W4 D6 | Deload | Wall sit 5 rounds × 90s / 60s, not halved; skater bounds still halved to 3 × 6 per side |
 | 5 Dec | W5 D6 | Power endurance | Wall sit 5 × 90s / 60s, unchanged (no "+5s work" line); W5 D1 heavy bag still 25–35s |
 | 26 Dec | W8 D6 | Deload + retest | Skater bounds 3 × 6 per side; wall sit 5 × 90s / 60s (the retest card shows on Today) |
-| 4 Nov | W1 D3 | Base | Core superset: crab knee-to-elbow 3 × 10, crab to base switch and sprawl 3 × 6, rest 45–60s between pairs; Day 3 about 40 min |
+| 4 Nov | W1 D3 | Base | Core superset: crab knee-to-elbow 3 × 10, crab to base switch and sprawl 3 × 6, rest 45–60s between pairs; Day 3 about 49 min |
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |

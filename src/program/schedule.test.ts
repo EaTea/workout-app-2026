@@ -509,7 +509,7 @@ describe("power endurance timer adjustments (weeks 5-7)", () => {
 });
 
 describe("an item marked sameEveryWeek", () => {
-  /** The real program with the heavy bag (an interval item on days 1 and 5) opted out of week-by-week changes. */
+  /** The real program with the heavy bag (an interval item, the Day 1 finisher) opted out of week-by-week changes. */
   function programWithOptedOutBag() {
     const modified = structuredClone(program);
     for (const day of Object.values(modified.days)) {

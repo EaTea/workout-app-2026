@@ -28,7 +28,7 @@
       "name": "Neck isometrics, hand resistance",
       "category": "warmup",
       "cues": ["Sit or stand tall, chin slightly tucked", "Press the head into the palm: forwards, backwards, then to each side", "Light: about a third of full effort, the head doesn't move", "Hold 10 seconds each way and keep breathing", "With a sore shoulder, use the other hand"],
-      "evidence": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12384431/",
+      "evidence": "coaching practice",
       "loads": { "shoulder": "caution" }
     },
     "cossack_squat": { "name": "Cossack squat", "category": "warmup", "evidence": "coaching practice" },

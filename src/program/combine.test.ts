@@ -12,7 +12,7 @@ import { applyNoEquipmentChoices } from "./noEquipment";
  * examples, using the shipped public/program.json and a 2 Nov 2026 start.
  *
  * Minutes: the plan's rule (sum, minus 3 when explosive alternates, minus 4
- * when optional items or a bag round are dropped) gives 78, 74, 77 and 100 for
+ * when optional items or a bag round are dropped) gives 82, 78, 79 and 102 for
  * Day 1+2, 2+3, 3+4 and 5+6 with the shipped day lengths.
  */
 
