@@ -702,7 +702,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
    * Guards the content change that makes Day 5's finisher the four solo jazz
    * routines Ed knows, each its own one-set item so Today names and logs each.
    * They are skill practice, so a deload must not halve them, and the block is
-   * not optional (Day 1 keeps the optional heavy bag). Reads the shipped
+   * skippable like Day 1's optional heavy bag. Reads the shipped
    * program through `buildSession`, like the block above.
    */
   const routines = ["big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
@@ -715,8 +715,8 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
     }
   });
 
-  it("has no optional block on Day 5, while Day 1 still has Boxing", () => {
-    expect(trainingOn("2026-11-13").blocks.every((candidate) => candidate.optional === undefined)).toBe(true);
+  it("makes the Day 5 finisher skippable as Solo jazz, 17 minutes, while Day 1 still has Boxing", () => {
+    expect(block(trainingOn("2026-11-13").blocks, "finisher").optional).toEqual({ label: "Solo jazz", minutes: 17 });
     expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
   });
 });

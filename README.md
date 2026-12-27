@@ -377,13 +377,17 @@ an error, and so is combining it with `weeklyIncrease` or putting it in a block
 with its own `rounds` or `minutes` (both would still change from week to week).
 
 A whole block can be made optional with a block-level `"optional": { "label":
-"Boxing" }` (the shipped Day 1 heavy bag finisher has it). Today
+"Boxing" }` (the shipped Day 1 heavy bag finisher has it, and the Day 5 solo
+jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 17 }`). Today
 then asks "Boxing today?" under the header, with **Yes** (the default, the
 program as written) and **Skip**. Once skipped, the block shows as one line,
 "Boxing skipped today · Add it back", which keeps its block number; "Add it
 back" is the way to change your mind. A skipped block is no longer counted in
-the header's blocks and minutes (the minutes are the length of the block's
-default timer plan, rounded to the nearest minute) or in whether the session is
+the header's blocks and minutes (the minutes are the block's
+`optional.minutes` when given, a whole number from 1 to 120 and otherwise an
+error; without it, the length of the block's default interval timer plan,
+rounded to the nearest minute, so a block with no interval item needs
+`minutes` for the header to drop) or in whether the session is
 complete, and History notes "Boxing skipped". The question is only offered
 for today and earlier dates, and the choice is final once a set of that block
 is logged: logged sets always win over a skip. `label` must be non-empty text

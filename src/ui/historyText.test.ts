@@ -229,9 +229,12 @@ describe("skippedBlockLines", () => {
     expect(skippedBlockLines(twoBagProgram, new Set(["1:6", "5:6"]), combined)).toEqual(["Boxing skipped", "Boxing skipped"]);
   });
 
-  it("says nothing about a stored Day 5 skip in the shipped program, where Day 5 has no optional block", () => {
+  it("names the Day 5 skip in the shipped program \"Solo jazz skipped\", unless a routine was logged anyway", () => {
     const dayFiveSession = sessionWith({ programWeek: 3, day: 5, sets: [set(3)] });
-    expect(skippedBlockLines(program, new Set(["5:6"]), dayFiveSession)).toEqual([]);
+    expect(skippedBlockLines(program, new Set(["5:6"]), dayFiveSession)).toEqual(["Solo jazz skipped"]);
+
+    const withRoutine = sessionWith({ programWeek: 3, day: 5, sets: [set(3), { ...set(6), exerciseId: "big_apple" }] });
+    expect(skippedBlockLines(program, new Set(["5:6"]), withRoutine)).toEqual([]);
   });
 
   it("leaves out a skip when a set of that block was logged anyway (logged sets win)", () => {

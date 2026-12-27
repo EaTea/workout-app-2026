@@ -11,7 +11,8 @@ import { optionalBlockKey, type OptionalBlockKey } from "./model";
  *
  *   buildSession ─▶ (No equipment swaps) ─▶ applySkippedBlocks(skipped keys of the date)
  *                                              ├─ block gets `skipped: true` (kept, same position)
- *                                              └─ targetMinutes drops by the block's estimate
+ *                                              └─ targetMinutes drops by the block's `optional.minutes`,
+ *                                                 else its timer estimate
  *
  * The block is MARKED rather than removed so Today (step 4) can still draw
  * "Boxing skipped today · Add it back" in its place with its original number,
@@ -26,9 +27,11 @@ import { optionalBlockKey, type OptionalBlockKey } from "./model";
  * seconds of the timer plan its first interval item would run with the
  * default settings (work, rest, ... as `buildIntervalPlan` builds it, which
  * will include any gear-up segment that plan gains), rounded to the nearest
- * minute with half rounding up. A block with no interval item (none ships
- * today) has no timer to measure, so its estimate is 0 and skipping it
- * leaves the header's minutes alone.
+ * minute with half rounding up. A block with no interval item (the Day 5
+ * solo jazz) has no timer to measure, so its estimate is 0; such a block says
+ * what a skip saves with `optional.minutes` instead (see `applySkippedBlocks`,
+ * which prefers it). The injury estimator (`program/injury.ts`) also calls
+ * this, and deliberately does not see that override.
  */
 export function estimatedBlockMinutes(block: BlockView): number {
   const intervalItem = block.items.find((item) => item.format === "interval");
@@ -51,7 +54,8 @@ export function isBlockStarted(log: WorkoutLog, date: string, day: number, block
 
 /**
  * Returns `session` with every block whose key is in `skippedKeys` marked
- * skipped and `targetMinutes` reduced by `estimatedBlockMinutes` for each
+ * skipped and `targetMinutes` reduced, for each, by its `optional.minutes`
+ * when the file gives it and otherwise by `estimatedBlockMinutes`
  * (never below 0). Only blocks with `optional` set can be skipped; a key for
  * any other block is ignored. Logged sets win: a block with any set logged on
  * `date` (or `alsoLoggedOnDate`, a finish's added date) in `log` is never treated as skipped, whatever is stored (the
@@ -78,7 +82,7 @@ export function applySkippedBlocks(
     // A finish's added day may have been started on its own date (`alsoLoggedOnDate`).
     if (alsoLoggedOnDate !== undefined && isBlockStarted(log, alsoLoggedOnDate, session.dayNumber, block.position, exerciseIds)) return block;
 
-    minutesSaved += estimatedBlockMinutes(block);
+    minutesSaved += block.optional?.minutes ?? estimatedBlockMinutes(block);
     return { ...block, skipped: true };
   });
 

@@ -102,7 +102,9 @@ const PROGRAM_INFO_KEYS = allowedKeysOf<ProgramInfoWire>()(["name", "goal", "len
 const EXERCISE_KEYS = allowedKeysOf<ExerciseWire>()(["name", "category", "cues", "alternative", "evidence", "progression", "maxTested", "loads"]);
 const DAY_KEYS = allowedKeysOf<DayWire>()(["day", "focus", "targetMinutes", "blocks"]);
 const BLOCK_KEYS = allowedKeysOf<BlockWire>()(["type", "format", "rounds", "minutes", "restSecBetweenPairs", "optional", "items"]);
-const OPTIONAL_BLOCK_KEYS = allowedKeysOf<OptionalBlockWire>()(["label"]);
+/** The most minutes a block's `optional.minutes` may claim: two hours, well beyond any block. */
+const MAX_SKIP_MINUTES = 120;
+const OPTIONAL_BLOCK_KEYS = allowedKeysOf<OptionalBlockWire>()(["label", "minutes"]);
 const ITEM_KEYS = allowedKeysOf<ItemWire>()([
   "exercise", "format", "sets", "reps", "repsPctOfMax", "restSec", "minutes", "rounds", "workSec", "gearUpSec", "durationSec", "perSide", "optional", "sameEveryWeek", "load", "note", "tempo", "weeklyIncrease", "noEquipment", "injury", "weeks",
 ]);
@@ -710,6 +712,21 @@ function failOnExerciseRepeatedInSameWeek(items: BlockItem[], itemsPath: string)
 }
 
 /**
+ * Reads the optional block marker's `minutes`, the figure a skip takes off the
+ * header (`applySkippedBlocks`): absent stays absent, otherwise a whole number
+ * from 1 to MAX_SKIP_MINUTES. Called by `readOptionalBlock`.
+ */
+function readOptionalSkipMinutes(record: UnknownRecord, path: string): number | undefined {
+  const minutes = readOptionalNumber(record, "minutes", path);
+  if (minutes === undefined) return undefined;
+
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_SKIP_MINUTES) {
+    fail(child(path, "minutes"), `expected a whole number of minutes from 1 to ${MAX_SKIP_MINUTES} but found ${minutes}`);
+  }
+  return minutes;
+}
+
+/**
  * Reads a block's optional `optional` object (`{ "label": "Boxing" }`). A
  * non-object, or a missing/blank label, is an error. Called by `parseBlock`.
  */
@@ -723,7 +740,8 @@ function readOptionalBlock(record: UnknownRecord, path: string, warnings: Progra
   const label = readString(optionalRecord, "label", optionalPath);
   if (label.trim() === "") fail(child(optionalPath, "label"), "must not be empty");
 
-  return { label };
+  const minutes = readOptionalSkipMinutes(optionalRecord, optionalPath);
+  return minutes === undefined ? { label } : { label, minutes };
 }
 
 /**

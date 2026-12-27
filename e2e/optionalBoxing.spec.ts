@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Optional boxing on Today (PR 29): start date 2 Nov 2026, so 9 Nov is week 2
- * day 1 (heavy bag finisher marked optional) and 10 Nov is day 2 (no
- * optional block). The clock is fixed at noon on 9 Nov, so 9 Nov is "today"
+ * Optional blocks on Today (PR 29): start date 2 Nov 2026, so 9 Nov is week 2
+ * day 1 (heavy bag finisher marked optional), 13 Nov is day 5 (solo jazz
+ * finisher marked optional) and 10 Nov is day 2 (no optional block). The clock is fixed at noon on 9 Nov, so 9 Nov is "today"
  * and later dates are in the future.
  */
 
@@ -140,4 +140,28 @@ test("week 2 day 2 has no optional block, so no boxing question", async ({ page 
   await expect(page.getByRole("heading", { name: "Lower: knee" })).toBeVisible();
   await expect(page.getByText(/today\?$/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+});
+
+test("week 2 day 5: skip the solo jazz (17 minutes off), keep it across a reload, and add it back", async ({ page }) => {
+  await seedAt(page, "2026-11-13");
+  await page.goto("/");
+
+  await expect(page.getByText("Solo jazz today?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yes, Solo jazz today" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("~67 min · 6 blocks")).toBeVisible();
+
+  await page.getByRole("button", { name: "Skip Solo jazz today" }).click();
+  await expect(page.getByText("Solo jazz skipped today")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
+  await expect(page.locator(".block-title").last()).toHaveText("6 · Finisher");
+  await expect(page.locator(".item-row", { hasText: "The Shim Sham" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add it back" })).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add it back" }).click();
+  await expect(page.getByText("~67 min · 6 blocks")).toBeVisible();
+  await expect(page.locator(".item-row", { hasText: "The Shim Sham" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip Solo jazz today" })).toBeFocused();
 });

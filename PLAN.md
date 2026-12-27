@@ -4197,7 +4197,7 @@ document, with no new app code.
   "sameEveryWeek": true`. One item per routine so Today names each one
   and each logs on its own. `sameEveryWeek` because it is skill practice:
   a deload doesn't halve it and no phase changes it.
-- **Not optional.** The boxing block carried `"optional": { "label":
+- **Not optional** (changed by step 6, below). The boxing block carried `"optional": { "label":
   "Boxing" }`; the jazz block doesn't. *Why:* `estimatedBlockMinutes`
   only measures interval items, so skipping a straight-sets block would
   leave the header minutes unchanged, and Ed asked for a swap, not a
@@ -4288,7 +4288,7 @@ review showed a Day 5 without dancing stays unfinished. Rules:
    with the jazz skipped: ~102 − 17 = ~85 min. Day 1's boxing skip is
    still ~50 → ~43 (no `minutes`, interval estimate).
 
-6. [ ] Make the jazz skippable (rules above). Unit tests: parser accepts
+6. [x] Make the jazz skippable (rules above). Unit tests: parser accepts
        and rejects `minutes`; the skip takes 17 off Day 5 and 7 off Day 1;
        combined Day 5 + 6. E2E: skip the jazz on 13 Nov, header ~50 min ·
        5 blocks, add it back.
