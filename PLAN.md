@@ -4293,6 +4293,37 @@ review showed a Day 5 without dancing stays unfinished. Rules:
        combined Day 5 + 6. E2E: skip the jazz on 13 Nov, header ~50 min ·
        5 blocks, add it back.
 
+**Towel pull-ups** *(behavior change, follow-up in the same PR)*. Ed
+chose (28 Dec) towels for the Day 5 pull-up mini-dose and for the
+negatives on both Day 1 and Day 5. The Day 1 pull-up EMOM and the weekly
+max pull-up test stay on the bar, so the max-based figures and the
+fatigue check still compare like with like.
+
+- **Exercises:** new `towel_pull_up` ("Towel pull-ups") and
+  `towel_negative_pull_up` ("Towel negative pull-ups"), category
+  `strength`, evidence coaching practice, not max-tested, shoulder
+  `avoid` like the bar versions. Cues: drape two towels over the bar, one
+  in each hand, and grip them tight; pull the chest up between the hands
+  (negatives: jump or step up, then lower for 3 to 5 seconds to a dead
+  hang); end the set when the grip starts to slip.
+- **Day 5 mini-dose:** the `pull_up` item (2 × 50% of max) becomes
+  `towel_pull_up`, `"sets": 2, "reps": "2-4"`. Grip gives out before the
+  back, so a share of the bar max would overshoot. Its no-equipment swap
+  (inverted rows, easy) stays.
+- **Negatives, Day 1 and Day 5:** the `negative_pull_up` items become
+  `towel_negative_pull_up` with `"reps": "3-5"`; sets, tempo, rest, the
+  Day 5 note and the no-equipment swap (slow-lowering inverted rows) stay.
+- `pull_up` and `negative_pull_up` stay in the library: Day 1 uses
+  `pull_up`, and History and "Last time" still need the names of sets
+  logged before the change.
+- **Minutes:** unchanged (same sets and rest).
+
+7. [ ] Towels as above, with the tests and E2E checks that pin the Day 1
+       and Day 5 items. Unit tests: Day 5 mini-dose is 2 × 2–4 towel
+       pull-ups and not max-based; both days' negatives are 3 × 3–5 towel
+       negatives (2 sets in a deload); Day 1's EMOM is still pull-ups from
+       the max.
+
 **Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
 added to the two exercises already there rather than replacing one, at
 2 sets of 30 walking steps.
@@ -4310,9 +4341,8 @@ added to the two exercises already there rather than replacing one, at
 - **Merge point:** Day 5 ends with solo jazz, the upper days warm up
   with neck isometrics and Day 2 warms up with duck walks.
 
-**For Ed, not yet in the plan:** farmers walks and towel pull-ups were
-proposed in the thread with options; they get their own plan once Ed
-picks.
+**For Ed, not yet in the plan:** farmers walks were proposed in the
+thread with options; they get their own plan once Ed picks.
 
 ## 6. Worked examples (used as unit-test fixtures)
 
