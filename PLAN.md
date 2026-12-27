@@ -4266,6 +4266,33 @@ document, with no new app code.
        combined is ~102 min; the injury and finish estimators weigh each
        routine as one short set (~3 min for ~17 min of dancing).
 
+**Solo jazz becomes skippable** *(behavior change, follow-up in the same
+PR)*. Ed chose (28 Dec) to make the jazz skippable like boxing, after the
+review showed a Day 5 without dancing stays unfinished. Rules:
+
+1. Day 5's finisher block gets `"optional": { "label": "Solo jazz",
+   "minutes": 17 }`. Today then asks "Solo jazz today?", and a skip shows
+   "Solo jazz skipped today · Add it back" and "Solo jazz skipped" in
+   History, through the existing optional-block code (PR 28 rule 2 to 5).
+2. A new optional field `minutes` on the block-level `optional` object:
+   the minutes a skip takes off the header. The skip uses it when present
+   and otherwise the interval estimate (`estimatedBlockMinutes`), so the
+   boxing block is unchanged. *Why a field:* the jazz has no timer to
+   measure, and the per-set estimators count each routine as a 45s set
+   (about 3 min for about 17 of dancing). Only the skip reads it: the
+   injury and finish estimators are unchanged. Wire type, parser (a whole
+   number from 1 to 120, else an error), model, README.
+3. Worked examples (start 2 Nov): 13 Nov (W2 D5), nothing chosen: "Solo
+   jazz today?", ~67 min · 6 blocks. Skip: ~50 min · 5 blocks, and
+   logging every other set completes the session. Day 5 + Day 6 on 14 Nov
+   with the jazz skipped: ~102 − 17 = ~85 min. Day 1's boxing skip is
+   still ~50 → ~43 (no `minutes`, interval estimate).
+
+6. [ ] Make the jazz skippable (rules above). Unit tests: parser accepts
+       and rejects `minutes`; the skip takes 17 off Day 5 and 7 off Day 1;
+       combined Day 5 + 6. E2E: skip the jazz on 13 Nov, header ~50 min ·
+       5 blocks, add it back.
+
 **Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
 added to the two exercises already there rather than replacing one, at
 2 sets of 30 walking steps.
