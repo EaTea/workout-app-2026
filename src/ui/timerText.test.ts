@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isLoggedAndUnchanged, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, logRowMinuteFor, skipButtonText } from "./timerText";
+import { isLoggedAndUnchanged, minuteChipAccessibleName, minuteChipClassName, minuteChipText, phaseWordFor, repsLogButtonState, roundCounterText, skipButtonAccessibleName, logRowMinuteFor, skipButtonText, skipIsTucked, revealedSkipText } from "./timerText";
+import type { SegmentPhase, TimerSegment, TimerStatus } from "../timer/engine";
 import type { MinuteRepsState } from "./timerSetLogging";
 
 describe("timer overlay text", () => {
@@ -113,5 +114,47 @@ describe("logRowMinuteFor", () => {
   it("keeps a held minute after the clock has moved on, so an unsaved edit survives the beep", () => {
     expect(logRowMinuteFor(5, { minute: 4, reason: "edit" })).toBe(4);
     expect(logRowMinuteFor(9, { minute: 3, reason: "chip" })).toBe(3);
+  });
+});
+
+describe("tucked skip", () => {
+  const phases: SegmentPhase[] = ["minute", "gearUp", "work", "rest"];
+  const statuses: TimerStatus[] = ["ready", "running", "paused", "finished"];
+
+  it("is tucked for every phase and status except a running gear-up", () => {
+    for (const phase of phases) {
+      for (const status of statuses) {
+        const expectedTucked = !(phase === "gearUp" && status === "running");
+        expect(skipIsTucked(phase, status), `${phase} ${status}`).toBe(expectedTucked);
+      }
+    }
+  });
+
+  /** Builds a minimal 30 s segment of the given phase in round `round` of 5, for the label tests below. */
+  function segmentOf(phase: SegmentPhase, round = 3): TimerSegment {
+    return { phase, durationSec: 30, round, totalRounds: 5, label: "x" };
+  }
+
+  it("names the next minute on an EMOM minute", () => {
+    expect(revealedSkipText(segmentOf("minute", 3), false, false)).toBe("Skip to minute 4 ›");
+  });
+
+  it("says Skip work / Skip rest on interval timers", () => {
+    expect(revealedSkipText(segmentOf("work"), false, false)).toBe("Skip work ›");
+    expect(revealedSkipText(segmentOf("rest"), false, false)).toBe("Skip rest ›");
+  });
+
+  it("says Finish on the last segment, whatever its phase", () => {
+    for (const phase of ["minute", "work", "rest"] as const) {
+      expect(revealedSkipText(segmentOf(phase), true, false)).toBe("Finish ›");
+    }
+  });
+
+  it("says Skip gear-up on a paused gear-up", () => {
+    expect(revealedSkipText(segmentOf("gearUp", 1), false, false)).toBe("Skip gear-up ›");
+  });
+
+  it("says End rest on a lone rest timer, ahead of Finish", () => {
+    expect(revealedSkipText(segmentOf("rest", 1), true, true)).toBe("End rest ›");
   });
 });
