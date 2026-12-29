@@ -4404,6 +4404,147 @@ added to the two exercises already there rather than replacing one, at
 
 
 
+### Plan: solo jazz practice around the Day 5 routines *(design)*
+
+Ed asked (29 Dec, project thread "Add solo jazz practice session") to turn
+the Day 5 solo jazz finisher from choreography review alone into a short
+practice session. After brainstorming, Ed chose: a vernacular step ladder
+as the warm-up, then the four routine run-throughs as now, then a closing
+drill that rotates week by week through four drills. Ed dropped the tempo
+ladder that was also on the table.
+
+**What Day 5's jazz block becomes** (still the one finisher block, still
+`"optional": { "label": "Solo jazz" }`, so one "Solo jazz today?" question
+skips all of it):
+
+```
+ C. Solo jazz (optional, about 29 min)
+    1. Vernacular step ladder ............ every week, ~6 min
+    2. The Big Apple    ┐
+    3. The Shim Sham    │ one run-through each,
+    4. The Tranky Doo   │ 60s rest, as now (~17 min)
+    5. Mama's Stew      ┘
+    6. Closing drill, by week (~6 min):
+         weeks 1, 5  Musicality rules
+         weeks 2, 6  Charleston intervals
+         weeks 3, 7  Drawn steps in AABA      <- needs new code (PR B)
+         weeks 4, 8  Five-move freestyle      (deload weeks: no intervals)
+```
+
+**Exercises** (all category `finisher`, evidence coaching practice, no
+shoulder tag since nothing loads the arms, `sameEveryWeek: true` so no
+deload halving and no power-endurance timer change):
+
+1. `jazz_step_ladder` ("Vernacular step ladder"): `"sets": 1, "reps": "30s
+   each step, one song (~160 bpm)"`. Cues: keep moving between steps
+   without stopping; keep the bounce; the steps, in order: Charleston,
+   Suzie Q, Fall Off the Log, Boogie Back, Boogie Forward, Apple Jacks,
+   Shorty George, Tackie Annie, Truckin', Scarecrow, Mess Around,
+   Kick-Ball-Change (12 × 30s = 6 min). First item of the block, before
+   the routines.
+2. `jazz_musicality_rules` ("Musicality rules"), weeks 1 and 5: `"sets": 2,
+   "reps": "1 song of freestyle, one rule"`, rest 60s. Cues give the rules
+   to pick from: Charleston variations only; hit every break and stop;
+   alternate 8 counts of a set step with 8 counts improvised; dance only
+   on the off-beats for a chorus.
+3. `charleston_intervals` ("Charleston intervals"), weeks 2 and 6:
+   `"format": "interval", "rounds": 6, "workSec": 30, "restSec": 30`, on
+   the existing interval timer. Cues: fast Charleston, as big and clean as
+   the legs allow; slow down rather than get sloppy.
+4. `jazz_drawn_steps` ("Drawn steps in AABA"), weeks 3 and 7: `"sets": 2,
+   "reps": "1 song each"`, rest 60s, plus the new `drawSteps` field (rules
+   below). The app picks one, two or three steps from the step ladder's
+   list, and Ed works out how to fit them into each phrase's AABA: two A
+   bars, one B bar, then an A bar. Cues explain the AABA phrase and leave
+   how to place the steps to Ed.
+5. `jazz_five_move_freestyle` ("Five-move freestyle"), weeks 4 and 8:
+   `"sets": 1, "reps": "1 song"`. Cues: for the whole song, every move is
+   one of step, stomp off, slide, kick or hold; let the music decide
+   which.
+
+The four routines keep their items, cues and doses unchanged.
+
+**Drawn steps (PR B, new code).**
+
+1. **File.** A new optional item field
+   `"drawSteps": { "from": [<step names>], "count": [1, 3] }`. `from` is a
+   list of at least two distinct, non-empty names; `count` is a whole
+   number or a `[min, max]` range with 1 ≤ min ≤ max ≤ the number of
+   names. Anything else is a parse error. Wire type `DrawStepsWire`, model
+   `StepDraw { pool, countMin, countMax }` on `BlockItem`, with
+   `parse`/model mapping as for every other field (CLAUDE.md section 6).
+   Not allowed on a `noEquipment` or injury swap.
+2. **The pick.** A pure function `drawStepsForSession(draw, seedKey)` in a
+   new `src/program/stepDraw.ts` hashes `seedKey` (the session's date, day
+   and block/item position) into a small seeded random generator, picks a
+   count in range, then that many distinct names, kept in the pool's
+   order so they read like the ladder. The same date always gives the
+   same steps, so a reload, the day plan and a combined day all agree,
+   and nothing needs storing.
+3. **Where it shows.** Under the item's name on Today, on the day plans
+   by week and on a combined day: "Today's steps: Suzie Q · Shorty
+   George". A day plan for another date shows that date's steps.
+4. **Logging and History** are unchanged: the item logs like the
+   routines (1 tick a song). The steps aren't stored; editing the pool in
+   the file changes what a past date would show, which nothing displays.
+5. **Not in scope** (follow-up if Ed wants it): a "Draw again" button.
+
+**Minutes.** Day 5's `targetMinutes` goes from 67 to 79 and the jazz
+skip's `optional.minutes` from 17 to 29 (6 ladder + 17 routines + about 6
+for the closing drill). The week goes from about 279 to about 291 min,
+which still rounds to "about 4 h 45 min a week", so the Overview and
+picker headline don't change. Day 5 + Day 6 combined becomes ~114 min
+(~85 with the jazz skipped, as now).
+
+**Worked examples** (start date 2 Nov 2026, so Week N Day 5 is 6 Nov
+plus 7 × (N − 1) days):
+
+| Date | Week · Day | Phase | Jazz block |
+| --- | --- | --- | --- |
+| 6 Nov | 1 · 5 | Base | Ladder, 4 routines, Musicality rules 2 × 1 song |
+| 13 Nov | 2 · 5 | Base | Ladder, 4 routines, Charleston intervals 6 × 30s/30s |
+| 20 Nov | 3 · 5 | Base | Ladder, 4 routines, Drawn steps 2 × 1 song, 1–3 steps shown |
+| 27 Nov | 4 · 5 | Deload | Ladder, 4 routines, Five-move freestyle 1 song (nothing halved) |
+| 11 Dec | 6 · 5 | Power endurance | Charleston intervals still 30s work (no +5s) |
+| 18 Dec | 7 · 5 | Power endurance | Drawn steps; 20 Nov reloaded still shows its own steps |
+
+Skipping the jazz on any of these takes 29 min and 1 block off the header
+(~79 → ~50 min · 6 → 5 blocks).
+
+**Steps and merge points.**
+
+- **PR A (this one):** the plan. *(design)*
+1. [ ] **PR B1, content only** *(behavior change)*: the ladder, the
+       musicality, interval and freestyle drills with their `weeks`, Day 5
+       minutes 67 → 75 and skip minutes 17 → 25 for weeks without the
+       drawn-steps drill (weeks 3 and 7 end with the routines until B2),
+       tests pinning Day 5's block per week (above table), the deload and
+       power-endurance cases, and the skip minutes. E2E: Day 5 week 2 shows
+       the Charleston intervals and its timer starts. README and the
+       program document match.
+   - **Merge point:** Day 5 has the warm-up and three of the four closing
+     drills.
+2. [ ] **PR B2, drawn steps** *(behavior change)*: parser and model for
+       `drawSteps` with unit tests (accepts, rejects each bad shape);
+       `drawStepsForSession` with tests (deterministic per seed, count
+       within range, distinct names from the pool, pool order); the
+       "Today's steps" line on Today, day plans and a combined day; the
+       `jazz_drawn_steps` item in weeks 3 and 7; minutes 75 → 79 and skip
+       25 → 29. E2E: Day 5 week 3 shows "Today's steps" with 1–3 names,
+       the same after a reload.
+   - **Merge point:** the full session as above.
+
+Each implementation PR is built step by step by a lower-cost implementer
+and challenged by a higher-reasoning reviewer before it opens (CLAUDE.md
+section 10).
+
+**Open questions for Ed.**
+
+- Two songs each for the musicality rules and drawn steps, or one?
+- The step pool: the 12 ladder steps, or add others (Fishtail, Crazy
+  Legs, Cross-Over Kicks)?
+
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
