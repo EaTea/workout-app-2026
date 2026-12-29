@@ -146,12 +146,13 @@ export interface ItemView {
   note?: string;
   tempo?: string;
   /**
-   * The steps drawn for this session from the item's `drawSteps`, in pool
-   * order; absent on every other item. Fixed by the session's date, day and
-   * the row's place in the program, and never stored. Absent on swap and
-   * stand-in views.
+   * The steps drawn for this session from the item's `drawSteps`: one list
+   * per set (a set is one song), `drawnSteps[0]` for set 1, each in pool
+   * order. Absent on every other item. Fixed by the session's date, day, the
+   * row's place in the program and the set number, and never stored. Absent
+   * on swap and stand-in views.
    */
-  drawnSteps?: string[];
+  drawnSteps?: string[][];
   /**
    * The program's descriptive progression rule (e.g. "+1 rep per minute"),
    * for display as a rule only (the exercise sheet). It is free text and is
@@ -476,7 +477,11 @@ function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekCon
       if (item.drawSteps === undefined) return itemView;
 
       const seedKey = `${sessionSeed}|block ${blockIndex + 1}|item ${block.items.indexOf(item) + 1}`;
-      return { ...itemView, drawnSteps: drawStepsForSession(item.drawSteps, seedKey) };
+      // One draw per set, so each song gets its own steps. An item written
+      // without "sets" is still done once, so it gets one draw.
+      const setCount = Math.max(1, itemView.sets.length);
+      const drawnSteps = Array.from({ length: setCount }, (_unused, setIndex) => drawStepsForSession(item.drawSteps!, `${seedKey}|set ${setIndex + 1}`));
+      return { ...itemView, drawnSteps };
     });
     views.push(view);
   });

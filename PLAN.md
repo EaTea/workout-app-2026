@@ -4454,8 +4454,8 @@ deload halving and no power-endurance timer change):
    the legs allow; slow down rather than get sloppy.
 4. `jazz_drawn_steps` ("Drawn steps in AABA"), weeks 3 and 7: `"sets": 2,
    "reps": "1 song each"`, rest 60s, plus the new `drawSteps` field (rules
-   below). The app picks one, two or three steps from a 40-step pool
-   (Ed's answers, below), and Ed works out how to fit them into each phrase's AABA: two A
+   below). For each song the app picks one, two or three steps from a
+   40-step pool (Ed's answers, below), and Ed works out how to fit them into each phrase's AABA: two A
    bars, one B bar, then an A bar. Cues explain the AABA phrase and leave
    how to place the steps to Ed.
 5. `jazz_five_move_freestyle` ("Five-move freestyle"), weeks 4 and 8:
@@ -4478,16 +4478,18 @@ The four routines keep their items, cues and doses unchanged.
    view of such an item doesn't inherit it (the steps belong to the drill
    being replaced).
 2. **The pick.** A pure function `drawStepsForSession(draw, seedKey)` in a
-   new `src/program/stepDraw.ts` hashes `seedKey` (the session's date, day
-   and block/item position) into a small seeded random generator, picks a
-   count in range, then that many distinct names, kept in the pool's
-   order so they read like the ladder. The same date always gives the
-   same steps, so a reload, the day plan and a combined day all agree,
+   new `src/program/stepDraw.ts` hashes `seedKey` (the session's date, day,
+   block/item position and set number) into a small seeded random
+   generator, picks a count in range, then that many distinct names, kept
+   in the pool's order so they read like the ladder. Each set (song) gets
+   its own draw, with `|set N` (N from 1) on its seed, so
+   `ItemView.drawnSteps` holds one list per set. The same date always gives
+   the same steps, so a reload, the day plan and a combined day all agree,
    and nothing needs storing.
-3. **Where it shows.** Under the item's name on Today and on a combined
-   day: "Today's steps: Suzie Q · Shorty George"; on the day plans by
-   week, which may be for another date, "Steps: Suzie Q · Shorty George"
-   with that date's own steps (changed after the challenger review).
+3. **Where it shows.** One line per song under the item's name, on Today,
+   a combined day and the day plans by week alike: "Song 1: Suzie Q ·
+   Shorty George", "Song 2: Charleston". A day plan, which may be for
+   another date, shows that date's own steps.
 4. **Logging and History** are unchanged: the item logs like the
    routines (1 tick a song). The steps aren't stored; editing the pool in
    the file changes what a past date would show, which nothing displays.
@@ -4508,7 +4510,7 @@ plus 7 × (N − 1) days):
 | --- | --- | --- | --- |
 | 6 Nov | 1 · 5 | Base | Ladder, 4 routines, Musicality rules 2 × 1 song |
 | 13 Nov | 2 · 5 | Base | Ladder, 4 routines, Charleston intervals 6 × 30s/30s |
-| 20 Nov | 3 · 5 | Base | Ladder, 4 routines, Drawn steps 2 × 1 song, 1–3 steps shown |
+| 20 Nov | 3 · 5 | Base | Ladder, 4 routines, Drawn steps 2 × 1 song, 1–3 steps shown per song |
 | 27 Nov | 4 · 5 | Deload | Ladder, 4 routines, Five-move freestyle 1 song (nothing halved) |
 | 11 Dec | 6 · 5 | Power endurance | Charleston intervals still 30s work (no +5s) |
 | 18 Dec | 7 · 5 | Power endurance | Drawn steps; 20 Nov reloaded still shows its own steps |
@@ -4556,8 +4558,9 @@ would ship minutes (75 and 25) that fit no week once its drills exist
        text-rep dance at 45s, so those headers move by a few minutes from
        week to week. Existing estimator limits, as for the routines.
      - *Follow-up:* the log screen doesn't show the drawn steps.
-     - *For Ed:* one draw covers both songs, so a cycle uses at most 6 of
-       the 40 steps; a separate draw per song would use more.
+4. [x] **A draw per song** *(behavior change)*: Ed chose (29 Dec) that
+       each song gets its own draw rather than one draw covering both, so a
+       session works more of the 40 steps. Rules 2 and 3 above.
 
 Each implementation PR is built step by step by a lower-cost implementer
 and challenged by a higher-reasoning reviewer before it opens (CLAUDE.md

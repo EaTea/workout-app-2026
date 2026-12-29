@@ -349,16 +349,13 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
- * The line under the name of an item with drawn steps (`ItemView.drawnSteps`),
- * or undefined for every other item. `screen` picks the wording: Today (normal
- * and combined days) says "Today's steps: Suzie Q · Shorty George"; a day plan,
- * which may be for another date, says just "Steps: Suzie Q · Shorty George".
+ * The lines under the name of an item with drawn steps (`ItemView.drawnSteps`),
+ * one per song: "Song 1: Suzie Q · Shorty George". Empty for every other item,
+ * so callers can just loop. Used by Today (normal and combined days) and the
+ * day plans by week.
  */
-export function formatDrawnSteps(item: ItemView, screen: "today" | "plan"): string | undefined {
-  if (item.drawnSteps === undefined) return undefined;
-
-  const label = screen === "today" ? "Today's steps" : "Steps";
-  return `${label}: ${item.drawnSteps.join(" · ")}`;
+export function formatDrawnSteps(item: ItemView): string[] {
+  return (item.drawnSteps ?? []).map((steps, setIndex) => `Song ${setIndex + 1}: ${steps.join(" · ")}`);
 }
 
 /**

@@ -258,10 +258,9 @@ function renderPlanItemRow(programId: string, item: ItemView, phase: string, cha
 
   const text = element("span", "item-text");
   text.append(element("span", "item-name", itemDisplayName(item)));
-  // The steps drawn for the planned date (another week's plan shows that date's own).
-  const drawnStepsLine = formatDrawnSteps(item, "plan");
-  if (drawnStepsLine !== undefined) {
-    text.append(element("span", "item-drawn-steps", drawnStepsLine));
+  // The steps drawn for each song on the planned date (another week's plan shows that date's own).
+  for (const songLine of formatDrawnSteps(item)) {
+    text.append(element("span", "item-drawn-steps", songLine));
   }
   if (item.rotatedIn !== undefined) {
     text.append(element("span", "item-rotated-in", `Rotated in for ${item.rotatedIn.originalName}`));

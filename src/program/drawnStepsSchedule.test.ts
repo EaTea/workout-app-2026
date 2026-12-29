@@ -3,6 +3,7 @@ import { combineSessions, blockSlotsOf } from "./combine";
 import { buildDayPlan } from "./dayPlan";
 import { parseProgram } from "./parse";
 import { applyStandIn, buildSession, type ItemView, type SessionView } from "./schedule";
+import { drawStepsForSession } from "./stepDraw";
 import { formatDrawnSteps } from "../ui/format";
 import type { TrainingSettings } from "../settings/model";
 
@@ -54,14 +55,23 @@ function drawRow(session: SessionView | ReturnType<typeof combineSessions> | und
 }
 
 describe("drawn steps in the session", () => {
-  const stepsOn = (date: string): string[] => drawRow(buildSession(PROGRAM, SETTINGS, date)).drawnSteps!;
+  const stepsOn = (date: string): string[][] => drawRow(buildSession(PROGRAM, SETTINGS, date)).drawnSteps!;
 
-  it("puts that date's steps on the item, and none on other items", () => {
+  it("puts that date's steps on the item, one list per set, and none on other items", () => {
     const session = buildSession(PROGRAM, SETTINGS, "2026-11-03");
 
-    expect(stepsOn("2026-11-03")).toHaveLength(3);
+    expect(stepsOn("2026-11-03").map((steps) => steps.length)).toEqual([3, 3]);
     expect(stepsOn("2026-11-03")).toEqual(stepsOn("2026-11-03"));
     expect(session.kind === "training" && session.blocks[0]!.items[0]!.drawnSteps).toBeUndefined();
+  });
+
+  it("draws each set on its own, seeded with the set number", () => {
+    const draw = PROGRAM.days[2]!.blocks[0]!.items[1]!.drawSteps!;
+    const [firstSong, secondSong] = stepsOn("2026-11-03");
+
+    expect(firstSong).toEqual(drawStepsForSession(draw, "2026-11-03|day 2|block 1|item 2|set 1"));
+    expect(secondSong).toEqual(drawStepsForSession(draw, "2026-11-03|day 2|block 1|item 2|set 2"));
+    expect(secondSong).not.toEqual(firstSong);
   });
 
   it("draws afresh on another date", () => {
@@ -84,13 +94,11 @@ describe("drawn steps in the session", () => {
     expect(applyStandIn(item, { exercise: PROGRAM.exercises.routine! }).drawSteps).toBeUndefined();
   });
 
-  it("is worded as Today's steps on Today and as Steps on a day plan, and only for items that have them", () => {
+  it("is worded as one line per song, and no lines for other items", () => {
     const row = drawRow(buildSession(PROGRAM, SETTINGS, "2026-11-03"));
-    const drawn = { ...row, drawnSteps: ["Suzie Q", "Shorty George"] };
+    const drawn = { ...row, drawnSteps: [["Suzie Q", "Shorty George"], ["Charleston"]] };
 
-    expect(formatDrawnSteps(drawn, "today")).toBe("Today's steps: Suzie Q · Shorty George");
-    expect(formatDrawnSteps(drawn, "plan")).toBe("Steps: Suzie Q · Shorty George");
-    expect(formatDrawnSteps({ ...row, drawnSteps: undefined }, "today")).toBeUndefined();
-    expect(formatDrawnSteps({ ...row, drawnSteps: undefined }, "plan")).toBeUndefined();
+    expect(formatDrawnSteps(drawn)).toEqual(["Song 1: Suzie Q · Shorty George", "Song 2: Charleston"]);
+    expect(formatDrawnSteps({ ...row, drawnSteps: undefined })).toEqual([]);
   });
 });

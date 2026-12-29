@@ -782,15 +782,18 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
     expect(freestyle.sets[0]?.target).toEqual({ kind: "text", text: "1 song" });
   });
 
-  it("20 Nov (W3) and 18 Dec (W7): drawn steps, 2 songs with 60s rest, 1 to 3 of the 40 steps drawn", () => {
+  it("20 Nov (W3) and 18 Dec (W7): drawn steps, 2 songs with 60s rest, 1 to 3 of the 40 steps drawn per song", () => {
     for (const date of ["2026-11-20", "2026-12-18"]) {
       const drill = item([jazzOn(date)], "jazz_drawn_steps");
 
       expect(drill.sets, date).toHaveLength(2);
       expect(drill.sets[0]?.target, date).toEqual({ kind: "text", text: "1 song each" });
       expect(drill.restSec, date).toEqual({ min: 60, max: 60 });
-      expect(drill.drawnSteps!.length, date).toBeGreaterThanOrEqual(1);
-      expect(drill.drawnSteps!.length, date).toBeLessThanOrEqual(3);
+      expect(drill.drawnSteps, date).toHaveLength(2);
+      for (const songSteps of drill.drawnSteps!) {
+        expect(songSteps.length, date).toBeGreaterThanOrEqual(1);
+        expect(songSteps.length, date).toBeLessThanOrEqual(3);
+      }
     }
 
     const draw = program.days[5]!.blocks[5]!.items.find((entry) => entry.exerciseId === "jazz_drawn_steps")!.drawSteps!;

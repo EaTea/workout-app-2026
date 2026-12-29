@@ -5,7 +5,7 @@ import type { StepDraw } from "./model";
  * drill). Pure: the same pool and seed key always give the same steps, so a
  * reload, the day plan and a combined day agree without storing anything.
  *
- *   seedKey ("2026-11-20|day 5|block 6|item 7")
+ *   seedKey ("2026-11-20|day 5|block 6|item 7|set 1")
  *      │  hashSeed         -> a 32-bit number
  *      ▼
  *   mulberry32             -> a repeatable stream of numbers in [0, 1)
@@ -16,8 +16,9 @@ import type { StepDraw } from "./model";
  */
 
 /**
- * Picks this session's steps for `draw`. `seedKey` names the session and row
- * (built in schedule.ts from the date, day, block and item position). Returns
+ * Picks one set's steps for `draw`. `seedKey` names the session, row and set
+ * (built in schedule.ts from the date, day, block and item position and set
+ * number). Returns
  * between `countMin` and `countMax` distinct names from the pool, kept in the
  * pool's order so they read like the step ladder.
  */

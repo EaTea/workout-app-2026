@@ -22,31 +22,32 @@ async function seedOnWeekThreeDayFive(page: Page): Promise<void> {
   await page.clock.install({ time: new Date("2026-11-20T12:00:00") });
 }
 
-/** The drawn-steps line of the drill's row ("Today's steps: ..." on Today, "Steps: ..." on a day plan). */
-function stepsLine(page: Page) {
+/** The drawn-steps lines of the drill's row, one per song ("Song 1: ...", "Song 2: ..."). */
+function stepsLines(page: Page) {
   return page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-drawn-steps");
 }
 
-test("week 3 day 5 shows 1 to 3 drawn steps, the same after a reload, on the day plan and on a combined day", async ({ page }) => {
+test("week 3 day 5 shows 1 to 3 drawn steps per song, the same after a reload, on the day plan and on a combined day", async ({ page }) => {
   await seedOnWeekThreeDayFive(page);
   await page.goto("/");
 
-  await expect(stepsLine(page)).toHaveText(/^Today's steps: /);
-  const shown = (await stepsLine(page).textContent())!;
-  const steps = shown.replace("Today's steps: ", "").split(" · ");
-  expect(steps.length).toBeGreaterThanOrEqual(1);
-  expect(steps.length).toBeLessThanOrEqual(3);
-  for (const step of steps) expect(POOL).toContain(step);
+  await expect(stepsLines(page)).toHaveText([/^Song 1: /, /^Song 2: /]);
+  const shown = await stepsLines(page).allTextContents();
+  for (const line of shown) {
+    const steps = line.replace(/^Song \d: /, "").split(" · ");
+    expect(steps.length).toBeGreaterThanOrEqual(1);
+    expect(steps.length).toBeLessThanOrEqual(3);
+    for (const step of steps) expect(POOL).toContain(step);
+  }
 
   await page.reload();
-  await expect(stepsLine(page)).toHaveText(shown);
+  await expect(stepsLines(page)).toHaveText(shown);
 
   await page.getByRole("button", { name: "Short on time? Add Day 6 to today" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("+");
-  await expect(stepsLine(page)).toHaveText(shown);
+  await expect(stepsLines(page)).toHaveText(shown);
 
   await page.goto("/#/plan/5/3");
   await expect(page.getByText("Day 5 · Week 3 of 8")).toBeVisible();
-  // The day plan may be for another date, so it says "Steps:", not "Today's steps:".
-  await expect(stepsLine(page)).toHaveText(shown.replace("Today's steps: ", "Steps: "));
+  await expect(stepsLines(page)).toHaveText(shown);
 });

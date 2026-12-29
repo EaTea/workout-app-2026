@@ -746,10 +746,9 @@ function renderItemRow(
   } else {
     text.append(element("span", "item-name", itemDisplayName(item)));
   }
-  // The drawn-steps drill: which steps to work into the dancing this session.
-  const drawnStepsLine = formatDrawnSteps(item, "today");
-  if (drawnStepsLine !== undefined) {
-    text.append(element("span", "item-drawn-steps", drawnStepsLine));
+  // The drawn-steps drill: which steps to work into the dancing, song by song.
+  for (const songLine of formatDrawnSteps(item)) {
+    text.append(element("span", "item-drawn-steps", songLine));
   }
   // A finish's half-done exercise: the row counts only the sets left, so say what was done yesterday.
   if (item.carriedFromYesterday !== undefined) {
