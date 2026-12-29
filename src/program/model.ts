@@ -120,6 +120,19 @@ export interface InjuryStandIn extends NoEquipmentSwap {
   perSide?: boolean;
 }
 
+/**
+ * The steps a drill draws from (`BlockItem.drawSteps`). Each session shows
+ * between `countMin` and `countMax` names from `pool`, chosen by
+ * `drawStepsForSession` (stepDraw.ts). The parser guarantees the pool holds at
+ * least two different names and 1 <= countMin <= countMax <= pool.length.
+ */
+export interface StepDraw {
+  /** The step names, in the order written in program.json (picks keep this order). */
+  pool: readonly string[];
+  countMin: number;
+  countMax: number;
+}
+
 /** One exercise inside a block, with its exercise-library entry resolved. */
 export interface BlockItem {
   exerciseId: string;
@@ -171,6 +184,8 @@ export interface BlockItem {
    * its item in week 4.
    */
   runsInWeeks: ReadonlySet<number> | "everyWeek";
+  /** Steps to draw for each session; undefined when the item has none. A swap or stand-in never carries it. */
+  drawSteps?: StepDraw;
 }
 
 /** One block of a session (warm-up, explosive, ...). */

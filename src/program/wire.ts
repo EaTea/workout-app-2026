@@ -76,6 +76,18 @@ export interface InjurySwapWire extends NoEquipmentSwapWire {
   perSide?: boolean;
 }
 
+/**
+ * An item's optional steps to draw for each session (`drawSteps`, the solo
+ * jazz "Drawn steps in AABA" drill): the app picks `count` names from `from`.
+ * The model holds it as `BlockItem.drawSteps`.
+ */
+export interface DrawStepsWire {
+  /** At least two different, non-empty step names. */
+  from: string[];
+  /** How many to pick: a whole number or `[min, max]`, with 1 <= min <= max <= the number of names. */
+  count: number | [number, number];
+}
+
 /** One exercise inside a block. `exercise` is a key of `exercises`. */
 export interface ItemWire {
   exercise: string;
@@ -109,6 +121,8 @@ export interface ItemWire {
    * The model holds it as `BlockItem.runsInWeeks`.
    */
   weeks?: number[];
+  /** Optional: step names the app draws from for each session; see `DrawStepsWire`. */
+  drawSteps?: DrawStepsWire;
 }
 
 /**
