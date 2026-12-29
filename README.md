@@ -448,7 +448,7 @@ done shows only "Song 2: ...", and "Half sets today" keeps "Song 1: ...".
 Before a start date is saved, the day plans count from today, so their steps
 change from one day to the next; adding a break moves later dates and so
 redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
-stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 40 steps
+stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 46 steps
 for each of its 2 songs.
 
 An interval item (the heavy bag) can carry `"gearUpSec"`, a number of seconds

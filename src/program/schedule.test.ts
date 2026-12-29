@@ -782,7 +782,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
     expect(freestyle.sets[0]?.target).toEqual({ kind: "text", text: "1 song" });
   });
 
-  it("20 Nov (W3) and 18 Dec (W7): drawn steps, 2 songs with 60s rest, 1 to 3 of the 40 steps drawn per song", () => {
+  it("20 Nov (W3) and 18 Dec (W7): drawn steps, 2 songs with 60s rest, 1 to 3 of the 46 steps drawn per song", () => {
     for (const date of ["2026-11-20", "2026-12-18"]) {
       const drill = item([jazzOn(date)], "jazz_drawn_steps");
 
@@ -797,7 +797,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
     }
 
     const draw = program.days[5]!.blocks[5]!.items.find((entry) => entry.exerciseId === "jazz_drawn_steps")!.drawSteps!;
-    expect(draw.pool).toHaveLength(40);
+    expect(draw.pool).toHaveLength(46);
     expect(draw.pool.slice(0, 2)).toEqual(["Charleston", "Suzie Q"]);
     expect(draw.pool[39]).toBe("Hitch Hike");
     expect({ min: draw.countMin, max: draw.countMax }).toEqual({ min: 1, max: 3 });

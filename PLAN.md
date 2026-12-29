@@ -4455,7 +4455,7 @@ deload halving and no power-endurance timer change):
 4. `jazz_drawn_steps` ("Drawn steps in AABA"), weeks 3 and 7: `"sets": 2,
    "reps": "1 song each"`, rest 60s, plus the new `drawSteps` field (rules
    below). For each song the app picks one, two or three steps from a
-   40-step pool (Ed's answers, below), and Ed works out how to fit them into each phrase's AABA: two A
+   46-step pool (Ed's answers, below), and Ed works out how to fit them into each phrase's AABA: two A
    bars, one B bar, then an A bar. Cues explain the AABA phrase and leave
    how to place the steps to Ed.
 5. `jazz_five_move_freestyle` ("Five-move freestyle"), weeks 4 and 8:
@@ -4564,7 +4564,7 @@ would ship minutes (75 and 25) that fit no week once its drills exist
      - *Follow-up:* the log screen doesn't show the drawn steps.
 4. [x] **A draw per song** *(behavior change)*: Ed chose (29 Dec) that
        each song gets its own draw rather than one draw covering both, so a
-       session works more of the 40 steps. Rules 2 and 3 above.
+       session works more of the 46 steps. Rules 2 and 3 above.
 5. [x] **Draw kept with its set** *(behavior change)*: a review found that
        finishing a part-done day and "Half sets today" cut the sets but not
        the item's draws, so the song lines no longer matched. The draw moved
@@ -4587,7 +4587,9 @@ Hitch Hike (40 names; sources: the lurklurk.org jazz steps list and the
 Wikibooks swing dancing jazz moves page, plus the steps the four routines
 use). The ladder stays at its 12 steps, so the draw often hands Ed a step
 the warm-up didn't rehearse. The list lives inline in the item's
-`drawSteps.from`, so Ed can edit it in the file.
+`drawSteps.from`, so Ed can edit it in the file. Ed then added (29 Dec)
+Squat Charleston, Jump Charleston, Round the World Charleston, Log
+Running, Kick Steps and Gaze Afar, as fundamentals the list missed, for 46 names.
 
 
 ## 6. Worked examples (used as unit-test fixtures)
