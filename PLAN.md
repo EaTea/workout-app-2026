@@ -4436,10 +4436,11 @@ shoulder tag since nothing loads the arms, `sameEveryWeek: true` so no
 deload halving and no power-endurance timer change):
 
 1. `jazz_step_ladder` ("Vernacular step ladder"): `"sets": 1, "reps": "30s
-   each step, one song (~160 bpm)"`. Cues: keep moving between steps
+   each step, about 6 min of music (~160 bpm)"` (12 steps run past one
+   song, so it says how much music, not how many songs). Cues: keep moving between steps
    without stopping; keep the bounce; the steps, in order: Charleston,
    Suzie Q, Fall Off the Log, Boogie Back, Boogie Forward, Apple Jacks,
-   Shorty George, Tackie Annie, Truckin', Scarecrow, Mess Around,
+   Shorty George, Tacky Annie, Truckin', Scarecrow, Mess Around,
    Kick-Ball-Change (12 × 30s = 6 min). First item of the block, before
    the routines.
 2. `jazz_musicality_rules` ("Musicality rules"), weeks 1 and 5: `"sets": 2,

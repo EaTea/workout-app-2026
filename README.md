@@ -372,7 +372,7 @@ endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
 rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher, a
 solo jazz practice session (Day 5 is ~79 min): a vernacular step ladder (30s on
-each of 12 steps, one song), four routines (The Big Apple, The Shim Sham, The
+each of 12 steps, about 6 min of music), four routines (The Big Apple, The Shim Sham, The
 Tranky Doo and Mama's Stew, one run-through of each with 60s rest), then a
 closing drill that depends on the week (table below). A `sameEveryWeek` that is anything but true or false is
 an error, and so is combining it with `weeklyIncrease` or putting it in a block

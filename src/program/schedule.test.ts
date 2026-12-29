@@ -751,7 +751,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
       const items = jazzOn(date).items.slice(0, opening.length);
       expect(items.map((entry) => entry.sets.length), date).toEqual([1, 1, 1, 1, 1]);
     }
-    expect(item([jazzOn("2026-11-06")], "jazz_step_ladder").sets[0]?.target).toEqual({ kind: "text", text: "30s each step, one song (~160 bpm)" });
+    expect(item([jazzOn("2026-11-06")], "jazz_step_ladder").sets[0]?.target).toEqual({ kind: "text", text: "30s each step, about 6 min of music (~160 bpm)" });
   });
 
   it("6 Nov (W1): musicality rules, 2 songs with 60s rest", () => {
