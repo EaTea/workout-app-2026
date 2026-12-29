@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseProgram } from "../program/parse";
+import { withHeavyBagOnDayFive } from "../program/dayFiveBagFixture";
 import { findLastTime, lastTimeSetFor, type LastTimeQuery } from "./lastTime";
 import type { LoggedSession, LoggedSet, WorkoutLog } from "./model";
 
-/** The real program: days 4 and 6 both have the calf raise, day 1 has the pull-up EMOM and day 5 a pull-up mini-dose. */
+/** The real program: days 2 and 6 both have the split squat (main lift, then mini-dose), day 1 has the pull-up EMOM and a dip mini-dose, and day 3 the dip EMOM. */
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 
 /** A logged set with only the fields these tests care about. */
@@ -69,36 +70,37 @@ describe("findLastTime (same slot: day number and block type)", () => {
     expect(findLastTime(log, programWithTwoDipDays, query("dip", 6, "mainStrength"), "2026-11-09")?.date).toBe("2026-11-05");
   });
 
-  it("calf raise: the heavy main lift on day 6 ignores the easy mini-dose on day 4", () => {
+  it("split squat: the main lift on day 2 ignores the easy mini-dose on day 6", () => {
+    const squat = "zercher_bulgarian_split_squat";
     const log = makeLog(
-      makeSession("2026-11-04", 4, [makeSet("single_leg_calf_raise", 4, 1, 20)]),
-      makeSession("2026-11-07", 6, [makeSet("single_leg_calf_raise", 3, 1, 9)]),
-      makeSession("2026-11-11", 4, [makeSet("single_leg_calf_raise", 4, 1, 22)]),
+      makeSession("2026-11-03", 2, [makeSet(squat, 3, 1, 12)]),
+      makeSession("2026-11-07", 6, [makeSet(squat, 4, 1, 8)]),
+      makeSession("2026-11-14", 6, [makeSet(squat, 4, 1, 9)]),
     );
 
-    const main = findLastTime(log, program, query("single_leg_calf_raise", 6, "mainStrength"), "2026-11-14");
-    expect(main?.date).toBe("2026-11-07");
+    const main = findLastTime(log, program, query(squat, 2, "mainStrength"), "2026-11-17");
+    expect(main?.date).toBe("2026-11-03");
 
-    const miniDose = findLastTime(log, program, query("single_leg_calf_raise", 4, "miniDose"), "2026-11-14");
-    expect(miniDose?.date).toBe("2026-11-11");
+    const miniDose = findLastTime(log, program, query(squat, 6, "miniDose"), "2026-11-17");
+    expect(miniDose?.date).toBe("2026-11-14");
   });
 
-  it("calf raise: with only mini-dose history, the main lift has no last time", () => {
-    const log = makeLog(makeSession("2026-11-04", 4, [makeSet("single_leg_calf_raise", 4, 1, 20)]));
+  it("split squat: with only mini-dose history, the main lift has no last time", () => {
+    const log = makeLog(makeSession("2026-11-07", 6, [makeSet("zercher_bulgarian_split_squat", 4, 1, 8)]));
 
-    expect(findLastTime(log, program, query("single_leg_calf_raise", 6, "mainStrength"), "2026-11-09")).toBeUndefined();
+    expect(findLastTime(log, program, query("zercher_bulgarian_split_squat", 2, "mainStrength"), "2026-11-10")).toBeUndefined();
   });
 
-  it("pull-up EMOM ignores a pull-up mini-dose, even a more recent one", () => {
+  it("dip EMOM ignores a dip mini-dose, even a more recent one", () => {
     const log = makeLog(
-      makeSession("2026-11-02", 1, [makeSet("pull_up", 3, 1, 5)]),
-      makeSession("2026-11-06", 5, [makeSet("pull_up", 4, 1, 3)]),
+      makeSession("2026-11-04", 3, [makeSet("dip", 3, 1, 5)]),
+      makeSession("2026-11-06", 1, [makeSet("dip", 4, 1, 3)]),
     );
 
-    const emom = findLastTime(log, program, query("pull_up", 1, "mainStrength"), "2026-11-09");
-    expect(emom?.date).toBe("2026-11-02");
+    const emom = findLastTime(log, program, query("dip", 3, "mainStrength"), "2026-11-09");
+    expect(emom?.date).toBe("2026-11-04");
 
-    const miniDose = findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09");
+    const miniDose = findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09");
     expect(miniDose?.date).toBe("2026-11-06");
   });
 
@@ -151,52 +153,54 @@ describe("lastTimeSetFor", () => {
 });
 
 describe("findLastTime (sets that carry their own day)", () => {
-  /** One date holding two days: pull-ups as day 1 main strength (block 3) and as day 5 mini-dose (block 4). */
-  const twoDaySession = makeSession("2026-11-02", 1, [
-    { ...makeSet("pull_up", 3, 1, 8), day: 1 },
-    { ...makeSet("pull_up", 4, 1, 3), day: 5 },
+  /** One date holding two days: dips as day 3 main strength (block 3) and as day 1 mini-dose (block 4). */
+  const twoDaySession = makeSession("2026-11-02", 3, [
+    { ...makeSet("dip", 3, 1, 8), day: 3 },
+    { ...makeSet("dip", 4, 1, 3), day: 1 },
   ]);
 
   it("finds each day's own sets in a session holding two days", () => {
     const log = makeLog(twoDaySession);
 
-    const mainStrength = findLastTime(log, program, query("pull_up", 1, "mainStrength"), "2026-11-09");
-    const miniDose = findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09");
+    const mainStrength = findLastTime(log, program, query("dip", 3, "mainStrength"), "2026-11-09");
+    const miniDose = findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09");
 
     expect(mainStrength?.sets.map((set) => set.reps)).toEqual([8]);
     expect(miniDose?.sets.map((set) => set.reps)).toEqual([3]);
   });
 
   it("counts a session for a day only if one of its sets is on that day, preferring it over a newer session of another day", () => {
-    // Heavy bag is block 6 (finisher) on both Day 1 and Day 5, so the block type cannot tell the days apart: only the day can.
+    // Heavy bag is block 6 (finisher) on both Day 1 and Day 5 here (a fixture: the shipped Day 5 ends with solo jazz),
+    // so the block type cannot tell the days apart: only the day can.
+    const twoBagProgram = withHeavyBagOnDayFive(program);
     const olderDayOne = makeSession("2026-11-02", 1, [makeSet("heavy_bag", 6, 1, 4)]);
 
     // A newer plain Day 5 session must not win the "same day" tier for a Day 1 query.
     const newerDayFive = makeLog(olderDayOne, makeSession("2026-11-04", 5, [makeSet("heavy_bag", 6, 1, 7)]));
-    expect(findLastTime(newerDayFive, program, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(newerDayFive, twoBagProgram, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(4);
     // ...but it is the answer for a Day 5 query, and Day 5 would otherwise fall back to it anyway.
-    expect(findLastTime(newerDayFive, program, query("heavy_bag", 5, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(7);
+    expect(findLastTime(newerDayFive, twoBagProgram, query("heavy_bag", 5, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(7);
 
     // A newer combined session (stored day 1) whose heavy-bag set is on Day 5 is not a Day 1 session for this exercise.
     const newerCombined = makeLog(olderDayOne, makeSession("2026-11-04", 1, [{ ...makeSet("heavy_bag", 6, 1, 7), day: 5 }]));
-    expect(findLastTime(newerCombined, program, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(newerCombined, twoBagProgram, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(4);
 
     // And a set on Day 1 inside a session stored as Day 5 does count for Day 1.
     const dayOneSetInDayFiveSession = makeLog(
       makeSession("2026-11-02", 5, [makeSet("heavy_bag", 6, 1, 4)]),
       makeSession("2026-11-04", 5, [{ ...makeSet("heavy_bag", 6, 1, 7), day: 1 }]),
     );
-    expect(findLastTime(dayOneSetInDayFiveSession, program, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(7);
+    expect(findLastTime(dayOneSetInDayFiveSession, twoBagProgram, query("heavy_bag", 1, "finisher"), "2026-11-09")?.sets[0]?.reps).toBe(7);
   });
 
   it("reads an old-format log (no per-set day) exactly as before: the session's day decides", () => {
-    const log = makeLog(makeSession("2026-11-02", 5, [makeSet("pull_up", 4, 1, 4)]));
+    const log = makeLog(makeSession("2026-11-02", 1, [makeSet("dip", 4, 1, 4)]));
 
-    expect(findLastTime(log, program, query("pull_up", 5, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(log, program, query("dip", 1, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
     // Same block type on another day's query still falls back to "any day".
-    expect(findLastTime(log, program, query("pull_up", 1, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
+    expect(findLastTime(log, program, query("dip", 3, "miniDose"), "2026-11-09")?.sets[0]?.reps).toBe(4);
     // And a session with no stored day resolves nothing.
-    expect(findLastTime(makeLog(makeSession("2026-11-02", undefined, [makeSet("pull_up", 4, 1, 4)])), program, query("pull_up", 5, "miniDose"), "2026-11-09")).toBeUndefined();
+    expect(findLastTime(makeLog(makeSession("2026-11-02", undefined, [makeSet("dip", 4, 1, 4)])), program, query("dip", 1, "miniDose"), "2026-11-09")).toBeUndefined();
   });
 });
 

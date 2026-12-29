@@ -33,7 +33,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "1:warmup:pallof_press": { swapExerciseId: "plank_shoulder_tap", reps: "12–15 per side" },
   "1:explosive:med_ball_slam": { swapExerciseId: "explosive_inverted_row" },
   "1:mainStrength:pull_up": { swapExerciseId: "inverted_row", reps: "6-8" },
-  "1:mainStrength:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "1:mainStrength:towel_negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "1:miniDose:dip": { swapExerciseId: "chair_dip", reps: EASY },
   "1:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "15-20", tempo: "2s hold at the top" },
   "1:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "10-15", tempo: "2-3s lowering" },
@@ -60,16 +60,15 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
     reps: "12-15",
     tempo: "3s lowering, 3s hold at the bottom",
   },
-  "4:miniDose:single_leg_calf_raise": { swapExerciseId: "stair_calf_raise" },
+  "4:miniDose:farmers_walk": { swapExerciseId: "water_jug_carry", reps: "40-60 m" },
   // Day 5
   "5:warmup:lateral_raise": { swapExerciseId: "bottle_lateral_raise" },
   "5:explosive:db_push_press": { swapExerciseId: "backpack_push_press" },
   "5:mainStrength:overhead_press": { swapExerciseId: "pike_push_up", reps: "15-20", tempo: "2s lowering" },
-  "5:miniDose:pull_up": { swapExerciseId: "inverted_row", reps: EASY },
-  "5:miniDose:negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
+  "5:miniDose:towel_pull_up": { swapExerciseId: "inverted_row", reps: EASY },
+  "5:miniDose:towel_negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "5:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "15-20", tempo: "2-3s lowering" },
   "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "25", tempo: "2s hold at the top, slow" },
-  "5:finisher:heavy_bag": { swapExerciseId: "shadow_boxing" },
   // Day 6
   "6:mainStrength:single_leg_calf_raise": {
     swapExerciseId: "stair_calf_raise",
@@ -79,7 +78,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "6:miniDose:zercher_bulgarian_split_squat": { swapExerciseId: "backpack_bulgarian_split_squat" },
 };
 
-/** The 16 swap exercises the plan's "Library" bullet lists. */
+/** Every swap exercise the plan lists (the "Library" bullet and the ones added since). */
 const SWAP_EXERCISE_IDS = [
   "explosive_inverted_row",
   "backpack_swing",
@@ -98,6 +97,7 @@ const SWAP_EXERCISE_IDS = [
   "bottle_lateral_raise",
   "water_jug_halo",
   "side_lying_hip_raise",
+  "water_jug_carry",
 ];
 
 /** One item of the shipped program with where it sits, for tables and filters. */
@@ -158,8 +158,8 @@ describe("shipped program.json no-equipment swaps", () => {
   it("gives explosive and heavy bag swaps no reps of their own (same reps as the original)", () => {
     const checked = allItems().filter(({ blockType, item }) => item.noEquipment && (blockType === "explosive" || item.exerciseId === "heavy_bag"));
 
-    // Day 1, 4 and 5 explosive items plus the Day 1 and 5 heavy bag.
-    expect(checked).toHaveLength(5);
+    // Day 1, 4 and 5 explosive items plus the Day 1 heavy bag.
+    expect(checked).toHaveLength(4);
     for (const { item } of checked) {
       expect(item.noEquipment?.reps).toBeUndefined();
       expect(item.noEquipment?.durationSec).toBeUndefined();
@@ -184,18 +184,18 @@ describe("shipped program.json no-equipment swaps", () => {
   it("gives every swap of a max-based item its own non-max reps", () => {
     const maxBased = allItems().filter(({ item }) => item.noEquipment && item.exercise.maxTested);
 
-    // Pull-up EMOM and mini-dose, dip EMOM and mini-dose.
-    expect(maxBased).toHaveLength(4);
+    // Pull-up EMOM, dip EMOM and mini-dose (the Day 5 towel pull-ups are a fixed range, not max-based).
+    expect(maxBased).toHaveLength(3);
     for (const { item } of maxBased) {
       expect(item.noEquipment?.reps).toBeDefined();
       expect(item.noEquipment?.reps?.kind).not.toBe("percentOfMax");
     }
   });
 
-  it("defines all 17 swap exercises as untested coaching-practice entries that a swap uses", () => {
+  it("defines all 18 swap exercises as untested coaching-practice entries that a swap uses", () => {
     const usedByASwap = new Set(allItems().flatMap(({ item }) => (item.noEquipment ? [item.noEquipment.exercise.id] : [])));
 
-    expect(SWAP_EXERCISE_IDS).toHaveLength(17);
+    expect(SWAP_EXERCISE_IDS).toHaveLength(18);
     for (const id of SWAP_EXERCISE_IDS) {
       const exercise = program.exercises[id];
       if (exercise === undefined) throw new Error(`missing swap exercise ${id}`);
@@ -250,11 +250,11 @@ describe("shipped steady-strength.json", () => {
 });
 
 describe("gear-up break and the heavy bag swap", () => {
-  it("both shipped heavy bag items have a 120s gear-up", () => {
+  it("the shipped heavy bag item (Day 1 only) has a 120s gear-up", () => {
     const heavyBags = allItems().filter(({ item }) => item.exerciseId === "heavy_bag");
 
-    expect(heavyBags).toHaveLength(2);
-    expect(heavyBags.map(({ item }) => item.gearUpSec)).toEqual([120, 120]);
+    expect(heavyBags.map(({ key }) => key)).toEqual(["1:finisher:heavy_bag"]);
+    expect(heavyBags.map(({ item }) => item.gearUpSec)).toEqual([120]);
   });
 
   it("the shadow boxing swap does not inherit the gear-up", () => {

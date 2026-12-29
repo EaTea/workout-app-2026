@@ -50,19 +50,19 @@ function logWith(date: string, sets: LoggedSet[]): WorkoutLog {
 /**
  * W2 D1 as the program defines it (hand-counted from public/program.json):
  *
- *   block 1 warm-up       ytwi 2 + pallof_press 2          = 4 sets, never required
+ *   block 1 warm-up       ytwi 2 + pallof_press 2 + neck_isometric 2 = 6 sets, never required
  *   block 2 explosive     med_ball_slam 6
- *   block 3 mainStrength  pull_up 9, negative_pull_up 3
+ *   block 3 mainStrength  pull_up 9, towel_negative_pull_up 3
  *   block 4 miniDose      dip 2
  *   block 5 core          back_extension 4, hanging_leg_raise 3, side_plank 2 (optional)
  *   block 6 finisher      heavy_bag 5 rounds, complete at its low end 4
  *
- * Required: 7 items, 6 + 9 + 3 + 2 + 4 + 3 + 4 = 31 sets. Every set of every item: 4 + 31 + 2 + 1 = 38.
+ * Required: 7 items, 6 + 9 + 3 + 2 + 4 + 3 + 4 = 31 sets. Every set of every item: 6 + 31 + 2 + 1 = 40.
  */
 const trainingDayRequiredItems = 7;
 const trainingDayRequiredSets = 31;
-const trainingDayWarmupSets = 4;
-const trainingDayAllSets = 38;
+const trainingDayWarmupSets = 6;
+const trainingDayAllSets = 40;
 
 describe("setsLeft", () => {
   it("counts the whole required session as left when nothing is logged", () => {

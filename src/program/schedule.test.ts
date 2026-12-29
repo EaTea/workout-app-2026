@@ -4,6 +4,7 @@ import type { TrainingSettings } from "../settings/model";
 import { parseProgram } from "./parse";
 import type { BlockView, ItemView, SessionView } from "./schedule";
 import { buildSession } from "./schedule";
+import { applyInjuries } from "./injury";
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
 
@@ -267,16 +268,16 @@ describe("further schedule rules", () => {
     expect(item(trainingOn("2026-11-23").blocks, "dip").sets[0]?.target).toMatchObject({ kind: "fixed", count: 7 });
   });
 
-  it("does not mark W8 mini-doses as retested-max targets (21 Dec dips 1 x 7, 25 Dec pull-ups 1 x 6)", () => {
+  it("does not mark W8 mini-doses as retested-max targets (21 Dec dips 1 x 7; 25 Dec towel pull-ups are 1 x 2-4, not max-based)", () => {
     const dips = item([block(trainingOn("2026-12-21").blocks, "miniDose")], "dip");
     expect(dips.sets).toHaveLength(1);
     expect(dips.sets[0]?.target).toMatchObject({ kind: "fixed", count: 7 });
     expect(dips.sets[0]?.target).not.toMatchObject({ basis: { usesRetestedMax: true } });
 
-    const pullUps = item([block(trainingOn("2026-12-25").blocks, "miniDose")], "pull_up");
+    const pullUps = item([block(trainingOn("2026-12-25").blocks, "miniDose")], "towel_pull_up");
     expect(pullUps.sets).toHaveLength(1);
-    expect(pullUps.sets[0]?.target).toMatchObject({ kind: "fixed", count: 6 });
-    expect(pullUps.sets[0]?.target).not.toMatchObject({ basis: { usesRetestedMax: true } });
+    expect(pullUps.sets[0]?.target).toMatchObject({ kind: "range", min: 2, max: 4 });
+    expect(pullUps.sets[0]?.target).toHaveProperty("basis", undefined);
   });
 
   it("does not raise mini-dose reps week to week", () => {
@@ -508,7 +509,7 @@ describe("power endurance timer adjustments (weeks 5-7)", () => {
 });
 
 describe("an item marked sameEveryWeek", () => {
-  /** The real program with the heavy bag (an interval item on days 1 and 5) opted out of week-by-week changes. */
+  /** The real program with the heavy bag (an interval item, the Day 1 finisher) opted out of week-by-week changes. */
   function programWithOptedOutBag() {
     const modified = structuredClone(program);
     for (const day of Object.values(modified.days)) {
@@ -598,13 +599,13 @@ describe("Day 3 crab core block (PLAN.md PR 13)", () => {
   /**
    * Asserts the Day 3 core block of the session on `date`: both crab
    * exercises have the expected number of sets of 10 and 6 reps, the rest
-   * between pairs is `rest`, and Day 3 targets 47 minutes. Shared by the
+   * between pairs is `rest`, and Day 3 targets 49 minutes. Shared by the
    * four worked-example weeks below.
    */
   function expectDay3Core(date: string, expectedSets: number, rest: { min: number; max: number }) {
     const session = trainingOn(date);
     expect(session.dayNumber).toBe(3);
-    expect(session.targetMinutes).toBe(47);
+    expect(session.targetMinutes).toBe(49);
 
     const core = block(session.blocks, "core");
     expect(core.restSecBetweenPairs).toEqual(rest);
@@ -621,7 +622,7 @@ describe("Day 3 crab core block (PLAN.md PR 13)", () => {
     expect(types[types.indexOf("core") - 1]).toBe("miniDose");
   }
 
-  it("4 Nov (W1 D3): 3 x 10 and 3 x 6, rest 45-60s, about 47 min", () => {
+  it("4 Nov (W1 D3): 3 x 10 and 3 x 6, rest 45-60s, about 49 min", () => {
     expectDay3Core("2026-11-04", 3, { min: 45, max: 60 });
   });
 
@@ -656,14 +657,16 @@ describe("optional block label on block views", () => {
   });
 });
 
-describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups)", () => {
+describe("towel pull-ups on Day 5 and towel negatives on Day 1 and Day 5 (Ed's request, for grip)", () => {
   /**
-   * Guards the content change that adds `negative_pull_up` right after the
-   * pull-ups: Day 1's Main strength block and Day 5's Mini-dose block hold
-   * [pull_up, negative_pull_up] in that order, as 3 sets of 5 with a 3-5s
-   * lowering in a normal week, and 2 sets in the deload (every set-based
-   * item is halved, rounding up). It reads the shipped program through
-   * `buildSession`, so it fails if the data drifts from what Ed asked for.
+   * Guards the content change that hangs the Day 5 pull-up mini-dose and both
+   * days' negatives from towels, while Day 1's EMOM stays on the bar and
+   * max-based (so it still compares with the weekly max test). Day 1's Main
+   * strength block is [pull_up, towel_negative_pull_up] and Day 5's Mini-dose
+   * block [towel_pull_up, towel_negative_pull_up]; the negatives are 3 sets of
+   * 3-5 with a 3-5s lowering, and 2 sets in the deload (every set-based item is
+   * halved, rounding up). It reads the shipped program through `buildSession`,
+   * so it fails if the data drifts from what Ed asked for.
    */
 
   /** The exercise ids of one block of the training session on `date`, in order (what Today lists in that block). */
@@ -671,27 +674,178 @@ describe("negative pull-ups on Day 1 and Day 5 (Ed's request, after the pull-ups
     return block(trainingOn(date).blocks, blockType).items.map((entry) => entry.exercise.id);
   }
 
-  it("W2 D1 (9 Nov): Main strength is the pull-up EMOM, then 3 sets of 5 negatives with a 3-5s lowering", () => {
-    expect(exerciseIdsOf("mainStrength", "2026-11-09")).toEqual(["pull_up", "negative_pull_up"]);
+  it("W2 D1 (9 Nov): Main strength is the max-based pull-up EMOM, then 3 sets of 3-5 towel negatives with a 3-5s lowering", () => {
+    expect(exerciseIdsOf("mainStrength", "2026-11-09")).toEqual(["pull_up", "towel_negative_pull_up"]);
 
-    const negatives = item(trainingOn("2026-11-09").blocks, "negative_pull_up");
+    const emom = item(trainingOn("2026-11-09").blocks, "pull_up");
+    expect(emom.format).toBe("emom");
+    expect(emom.exercise.maxTested).toBe(true);
+    expect(emom.target).toHaveProperty("basis");
+
+    const negatives = item(trainingOn("2026-11-09").blocks, "towel_negative_pull_up");
     expect(negatives.sets).toHaveLength(3);
-    expect(negatives.sets.every((set) => set.target?.kind === "fixed" && set.target.count === 5)).toBe(true);
+    expect(negatives.sets.every((set) => set.target?.kind === "range" && set.target.min === 3 && set.target.max === 5)).toBe(true);
     expect(negatives.tempo).toBe("3-5s lowering");
   });
 
-  it("W2 D5 (13 Nov): the Mini-dose block is the pull-up mini-dose, then the negatives (3 sets of 5)", () => {
-    expect(exerciseIdsOf("miniDose", "2026-11-13")).toEqual(["pull_up", "negative_pull_up"]);
+  it("W2 D5 (13 Nov): the Mini-dose block is 2 sets of 2-4 towel pull-ups (not max-based), then 3 sets of 3-5 towel negatives", () => {
+    expect(exerciseIdsOf("miniDose", "2026-11-13")).toEqual(["towel_pull_up", "towel_negative_pull_up"]);
 
-    const negatives = item(trainingOn("2026-11-13").blocks, "negative_pull_up");
+    const pullUps = item(trainingOn("2026-11-13").blocks, "towel_pull_up");
+    expect(pullUps.exercise.maxTested).toBe(false);
+    expect(pullUps.sets).toHaveLength(2);
+    expect(pullUps.sets.every((set) => set.target?.kind === "range" && set.target.min === 2 && set.target.max === 4)).toBe(true);
+    expect(pullUps.sets[0]?.target).toHaveProperty("basis", undefined);
+
+    const negatives = item(trainingOn("2026-11-13").blocks, "towel_negative_pull_up");
     expect(negatives.sets).toHaveLength(3);
+    expect(negatives.sets.every((set) => set.target?.kind === "range" && set.target.min === 3 && set.target.max === 5)).toBe(true);
     expect(negatives.tempo).toBe("3-5s lowering");
   });
 
-  it("W4 deload (23 Nov D1, 27 Nov D5): the negatives drop to 2 sets and keep their order after the pull-ups", () => {
-    for (const [date, blockType] of [["2026-11-23", "mainStrength"], ["2026-11-27", "miniDose"]] as const) {
-      expect(exerciseIdsOf(blockType, date)).toEqual(["pull_up", "negative_pull_up"]);
-      expect(item(trainingOn(date).blocks, "negative_pull_up").sets).toHaveLength(2);
+  it("W4 deload (23 Nov D1, 27 Nov D5): the towel negatives drop to 2 sets and keep their place after the pull-ups", () => {
+    for (const [date, blockType, first] of [["2026-11-23", "mainStrength", "pull_up"], ["2026-11-27", "miniDose", "towel_pull_up"]] as const) {
+      expect(exerciseIdsOf(blockType, date)).toEqual([first, "towel_negative_pull_up"]);
+      expect(item(trainingOn(date).blocks, "towel_negative_pull_up").sets).toHaveLength(2);
     }
+  });
+});
+
+describe("solo jazz on Day 5 (Ed's request, in place of the second boxing session)", () => {
+  /**
+   * Guards the content change that makes Day 5's finisher the four solo jazz
+   * routines Ed knows, each its own one-set item so Today names and logs each.
+   * They are skill practice, so a deload must not halve them, and the block is
+   * skippable like Day 1's optional heavy bag. Reads the shipped
+   * program through `buildSession`, like the block above.
+   */
+  const routines = ["big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
+
+  it("lists the four routines in order, 1 set each, in a normal week (13 Nov) and the deload (27 Nov)", () => {
+    for (const date of ["2026-11-13", "2026-11-27"]) {
+      const finisher = block(trainingOn(date).blocks, "finisher");
+      expect(finisher.items.map((entry) => entry.exercise.id), date).toEqual(routines);
+      expect(finisher.items.map((entry) => entry.sets.length), date).toEqual([1, 1, 1, 1]);
+    }
+  });
+
+  it("makes the Day 5 finisher skippable as Solo jazz, 17 minutes, while Day 1 still has Boxing", () => {
+    expect(block(trainingOn("2026-11-13").blocks, "finisher").optional).toEqual({ label: "Solo jazz", minutes: 17 });
+    expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
+  });
+});
+
+describe("neck isometrics in the upper-day warm-ups (Ed's request, mainly for posture)", () => {
+  /**
+   * Guards the content change that adds light hand-resisted neck isometrics as
+   * the last warm-up item of the three upper days, and nowhere else. Reads the
+   * shipped program through `buildSession` and, for the flagged shoulder,
+   * through `applyInjuries`, as Today does.
+   */
+  const NECK = "neck_isometric";
+
+  /** Week 1's six training dates, Day 1 (2 Nov) to Day 6 (7 Nov). */
+  const weekOne = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"];
+
+  /** The week 1 session on `date` with the shoulder flagged. */
+  function flaggedOn(date: string): SessionView {
+    const context = { program, settings, log: { sessions: {} }, logDate: date, sessionDate: date };
+    return applyInjuries(buildSession(program, settings, date), context, ["shoulder"], new Set(), false);
+  }
+
+  it("is the last warm-up item on Days 1, 3 and 5, and in no other block or day", () => {
+    const placements = weekOne.flatMap((date) => {
+      const session = trainingOn(date);
+      return session.blocks.filter((candidate) => candidate.items.some((entry) => entry.exercise.id === NECK)).map((candidate) => ({
+        day: session.dayNumber,
+        type: candidate.type,
+        last: candidate.items[candidate.items.length - 1]!.exercise.id,
+      }));
+    });
+
+    expect(placements).toEqual([1, 3, 5].map((day) => ({ day, type: "warmup", last: NECK })));
+  });
+
+  it("stays in, pain-free only, on Days 1 and 5 with the shoulder flagged", () => {
+    for (const date of ["2026-11-02", "2026-11-06"]) {
+      const session = flaggedOn(date);
+      if (session.kind !== "training") throw new Error(`expected training on ${date}`);
+
+      const neck = item(session.blocks, NECK);
+      expect(neck.painFreeOnly, date).toBe(true);
+      expect(neck.leftOut, date).toBeUndefined();
+    }
+  });
+
+  it("goes with the rest of Day 3 when a flagged shoulder swaps in the shoulder-free session", () => {
+    const session = flaggedOn("2026-11-04");
+    if (session.kind !== "training") throw new Error("expected training");
+
+    expect(session.areaFreeSession).toBeDefined();
+    expect(session.blocks.flatMap((candidate) => candidate.items).some((entry) => entry.exercise.id === NECK)).toBe(false);
+  });
+});
+
+describe("duck walks in the Day 2 warm-up (Ed's request)", () => {
+  /**
+   * Guards the content change that adds duck walks to Day 2's warm-up, after
+   * the two exercises already there, for the warm-up's 2 rounds. Reads the
+   * shipped program through `buildSession`, like the blocks above.
+   */
+  it("warms Day 2 up with Cossack squats, hip abduction/adduction, then 30 duck walk steps, for 2 rounds", () => {
+    const warmup = block(trainingOn("2026-11-03").blocks, "warmup");
+
+    expect(warmup.rounds).toEqual({ min: 2, max: 2 });
+    expect(warmup.items.map((entry) => entry.exercise.id)).toEqual(["cossack_squat", "hip_abduction_adduction", "duck_walk"]);
+    expect(warmup.items[2]!.target).toEqual({ kind: "text", text: "30 steps" });
+  });
+});
+
+describe("farmers walks in the Day 4 mini-dose (Ed's request, in place of the calf raises)", () => {
+  /**
+   * Guards the content change that swaps Day 4's single-leg calf raise
+   * mini-dose for heavy farmers walks: 3 sets of 30-40 m (2 in the deload),
+   * left out for a flagged shoulder because the load hangs from the arms, and
+   * swapped for a water jug carry under "No equipment". Reads the shipped
+   * program through `buildSession` (and `applyInjuries`, the step Today runs
+   * on it next), so it fails if the data drifts.
+   */
+
+  /** The Mini-dose block of the Day 4 session on `date`. */
+  function miniDoseOn(date: string): BlockView {
+    return block(trainingOn(date).blocks, "miniDose");
+  }
+
+  it("W1 D4 (5 Nov): the Mini-dose is only 3 sets of 30-40 m heavy farmers walks, 60-90s rest, with the posture note", () => {
+    expect(miniDoseOn("2026-11-05").items.map((entry) => entry.exercise.id)).toEqual(["farmers_walk"]);
+
+    const carry = item(trainingOn("2026-11-05").blocks, "farmers_walk");
+    expect(carry.sets).toHaveLength(3);
+    expect(carry.sets[0]?.target).toEqual({ kind: "text", text: "30-40 m" });
+    expect(carry.load).toBe("heavy");
+    expect(carry.restSec).toEqual({ min: 60, max: 90 });
+    expect(carry.note).toBe("Heavy, unlike the other mini-doses: stop a set if posture slips");
+  });
+
+  it("W4 deload (26 Nov): 2 sets", () => {
+    expect(item(trainingOn("2026-11-26").blocks, "farmers_walk").sets).toHaveLength(2);
+  });
+
+  it("swaps to a 40-60 m water jug carry with no equipment", () => {
+    const swap = item(trainingOn("2026-11-05").blocks, "farmers_walk").noEquipment;
+
+    expect(swap?.exercise.id).toBe("water_jug_carry");
+    expect(swap?.sets[0]?.target).toEqual({ kind: "text", text: "40-60 m" });
+  });
+
+  it("is left out, with no stand-in, when the shoulder is flagged, and the rest of Day 4 stays (no shoulder-free session)", () => {
+    const context = { program, settings, log: { sessions: {} }, logDate: "2026-11-05", sessionDate: "2026-11-05" };
+    const flagged = applyInjuries(trainingOn("2026-11-05"), context, ["shoulder"], new Set());
+    if (flagged.kind !== "training") throw new Error("expected a training day");
+
+    const carry = item(flagged.blocks, "farmers_walk");
+    expect(carry.leftOut).toBeDefined();
+    expect(carry.injuryStandInFor).toBeUndefined();
+    expect(flagged.areaFreeSession).toBeUndefined();
   });
 });

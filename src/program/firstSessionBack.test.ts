@@ -13,7 +13,7 @@ import type { ItemView, SessionView } from "./schedule";
  * shipped program: start 2 Nov 2026, max pull-ups 12, dips 15, a break from
  * 26 Nov to 3 Dec (7 days). 3 Dec is W4 D4 (lower body, no pull-ups), 4 Dec
  * W4 D5, 10 Dec W5 D4. Day 4's rows are: block 1 warm-up (hip thrust, hip
- * abduction), block 2 kettlebell swing, block 3 single-leg RDL, block 4 calf raise.
+ * abduction), block 2 kettlebell swing, block 3 single-leg RDL, block 4 farmers walks.
  */
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
@@ -79,7 +79,10 @@ describe("First session back after a break", () => {
     const session = sessionOn("2026-12-03");
 
     expect(itemOf(session, "kettlebell_swing").firstTimeBack?.halfSetsOffered).toBe(true);
-    expect(itemOf(session, "single_leg_calf_raise").firstTimeBack?.halfSetsOffered).toBe(false);
+    // The deload's 3 sets of carries are 2, so halving still changes them. 4 Dec (W4 D5) has a
+    // 2-set mini-dose that the deload already cut to one set.
+    expect(itemOf(session, "farmers_walk").firstTimeBack?.halfSetsOffered).toBe(true);
+    expect(itemOf(sessionOn("2026-12-04"), "towel_pull_up").firstTimeBack?.halfSetsOffered).toBe(false);
   });
 
   it("marks nothing after a 3-day break", () => {
@@ -105,14 +108,14 @@ describe("First session back after a break", () => {
     for (const item of mainItems(sessionOn("2026-11-25"))) expect(item.firstTimeBack).toBeUndefined();
   });
 
-  it("stops marking an exercise once it was trained: a swing logged on 3 Dec is unmarked on 10 Dec (W5 D4), the RDL and calf raise are still marked", () => {
+  it("stops marking an exercise once it was trained: a swing logged on 3 Dec is unmarked on 10 Dec (W5 D4), the RDL and farmers walks are still marked", () => {
     const session = sessionOn("2026-12-10", { log: logSwing("2026-12-03") });
 
     expect(session.week).toBe(5);
     expect(session.dayNumber).toBe(4);
     expect(itemOf(session, "kettlebell_swing").firstTimeBack).toBeUndefined();
     expect(itemOf(session, "single_leg_rdl").firstTimeBack?.reason).toBe("break");
-    expect(itemOf(session, "single_leg_calf_raise").firstTimeBack?.reason).toBe("break");
+    expect(itemOf(session, "farmers_walk").firstTimeBack?.reason).toBe("break");
   });
 
   it("keeps the mark on 10 Dec when nothing was trained since the break", () => {

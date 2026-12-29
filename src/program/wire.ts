@@ -114,10 +114,13 @@ export interface ItemWire {
 /**
  * A block-level `optional` marker: the athlete may skip the whole block for a
  * session. `label` names it in the "<label> today?" question. Not to be
- * confused with the item-level `optional: true` flag.
+ * confused with the item-level `optional: true` flag. `minutes` (a whole number
+ * from 1 to 120) is what a skip takes off the header, for a block whose items
+ * have no interval timer to measure (the solo jazz finisher).
  */
 export interface OptionalBlockWire {
   label: string;
+  minutes?: number;
 }
 
 /** One block of a day (warmup, explosive, mainStrength, miniDose, core, finisher). */
@@ -127,7 +130,7 @@ export interface BlockWire {
   rounds?: NumberOrRangeWire;
   minutes?: number;
   restSecBetweenPairs?: NumberOrRangeWire;
-  /** Marks the whole block as skippable (the heavy bag finisher); see `OptionalBlockWire`. */
+  /** Marks the whole block as skippable (the Day 1 and Day 5 finishers); see `OptionalBlockWire`. */
   optional?: OptionalBlockWire;
   items: ItemWire[];
 }

@@ -24,8 +24,21 @@
       "evidence": "coaching practice",
       "loads": { "shoulder": "avoid" }
     },
+    "neck_isometric": {
+      "name": "Neck isometrics, hand resistance",
+      "category": "warmup",
+      "cues": ["Sit or stand tall, chin slightly tucked", "Press the head into the palm: forwards, backwards, then to each side", "Light: about a third of full effort, the head doesn't move", "Hold 10 seconds each way and keep breathing", "With a sore shoulder, use the other hand"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "caution" }
+    },
     "cossack_squat": { "name": "Cossack squat", "category": "warmup", "evidence": "coaching practice" },
     "hip_abduction_adduction": { "name": "Hip abduction / adduction", "category": "warmup", "evidence": "coaching practice" },
+    "duck_walk": {
+      "name": "Duck walks",
+      "category": "warmup",
+      "cues": ["Squat all the way down, chest up", "Walk forward in small steps, staying low", "Knees track over the toes", "Stop if the knees complain"],
+      "evidence": "coaching practice"
+    },
     "single_leg_hip_thrust": { "name": "Single-leg hip thrust", "category": "warmup", "evidence": "coaching practice", "cues": ["With a sore shoulder, do it with the shoulders on the floor if the bench presses on it"], "loads": { "shoulder": "caution" } },
 
     "med_ball_slam": {
@@ -78,6 +91,20 @@
       "evidence": "coaching practice",
       "loads": { "shoulder": "avoid" }
     },
+    "towel_pull_up": {
+      "name": "Towel pull-ups",
+      "category": "strength",
+      "cues": ["Drape two towels over the bar, one in each hand", "Grip the towels tight; pull the chest up between the hands", "End the set when the grip starts to slip"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
+    "towel_negative_pull_up": {
+      "name": "Towel negative pull-ups",
+      "category": "strength",
+      "cues": ["Drape two towels over the bar, one in each hand", "Jump or step up so the chin starts over the bar", "Lower for 3 to 5 seconds, all the way to a dead hang", "End the set when the grip starts to slip"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "dip": {
       "name": "Dips",
       "category": "strength",
@@ -111,6 +138,14 @@
       "loads": { "shoulder": "caution" }
     },
 
+    "farmers_walk": {
+      "name": "Farmers walks",
+      "category": "strength",
+      "cues": ["A heavy dumbbell or kettlebell in each hand", "Stand tall: shoulders down and back, ribs down", "Short, quick steps", "Heavy enough that the last 10 m is hard while posture holds"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
+
     "back_extension": {
       "name": "Back extension with thoracic finish",
       "category": "core",
@@ -133,6 +168,30 @@
       "cues": ["Snap every punch", "Wear hand wraps and bag gloves"],
       "evidence": "coaching practice",
       "loads": { "shoulder": "avoid" }
+    },
+    "big_apple": {
+      "name": "The Big Apple",
+      "category": "finisher",
+      "cues": ["Dance it once through to its song", "If a section is rusty, mark it slowly once first", "Stay light on the feet and keep the energy up to the end"],
+      "evidence": "coaching practice"
+    },
+    "shim_sham": {
+      "name": "The Shim Sham",
+      "category": "finisher",
+      "cues": ["Dance it once through to its song", "If a section is rusty, mark it slowly once first", "Stay light on the feet and keep the energy up to the end"],
+      "evidence": "coaching practice"
+    },
+    "tranky_doo": {
+      "name": "The Tranky Doo",
+      "category": "finisher",
+      "cues": ["Dance it once through to its song", "If a section is rusty, mark it slowly once first", "Stay light on the feet and keep the energy up to the end"],
+      "evidence": "coaching practice"
+    },
+    "mamas_stew": {
+      "name": "Mama's Stew",
+      "category": "finisher",
+      "cues": ["Dance it once through to its song", "If a section is rusty, mark it slowly once first", "Stay light on the feet and keep the energy up to the end"],
+      "evidence": "coaching practice"
     },
     "wall_sit": {
       "name": "Wall sit",
@@ -309,6 +368,13 @@
       "cues": ["Weight in the uninjured hand only; a bag or water jug works", "Hips square"],
       "evidence": "coaching practice"
     },
+    "water_jug_carry": {
+      "name": "Water jug carry",
+      "category": "strength",
+      "cues": ["A full water jug or loaded bag in each hand", "Stand tall: shoulders down and back, ribs down", "Short, quick steps"],
+      "evidence": "coaching practice",
+      "loads": { "shoulder": "avoid" }
+    },
     "one_hand_single_leg_calf_raise": {
       "name": "Single-leg calf raise, one hand",
       "category": "strength",
@@ -339,18 +405,19 @@
     {
       "day": 1,
       "focus": "Upper: pull",
-      "targetMinutes": 55,
+      "targetMinutes": 57,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
-          { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } }
+          { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "med_ball_slam", "sets": 6, "reps": 6, "restSec": [30, 45], "noEquipment": { "exercise": "explosive_inverted_row", "load": "body weight under a sturdy table" } }
         ]},
         { "type": "mainStrength", "minutes": 9, "items": [
           { "exercise": "pull_up", "format": "emom", "minutes": 9, "repsPctOfMax": 0.40, "weeklyIncrease": "+1 rep per minute", "noEquipment": { "exercise": "inverted_row", "reps": "6-8" } },
-          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
+          { "exercise": "towel_negative_pull_up", "sets": 3, "reps": "3-5", "tempo": "3-5s lowering", "restSec": 60, "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "miniDose", "items": [
           { "exercise": "dip", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "chair_dip", "reps": "easy, ~50% effort" } }
@@ -368,11 +435,12 @@
     {
       "day": 2,
       "focus": "Lower: knee",
-      "targetMinutes": 30,
+      "targetMinutes": 32,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "cossack_squat", "reps": "12-15" },
-          { "exercise": "hip_abduction_adduction", "reps": "12-15", "noEquipment": { "exercise": "side_lying_hip_raise", "reps": "12–15 each way" } }
+          { "exercise": "hip_abduction_adduction", "reps": "12-15", "noEquipment": { "exercise": "side_lying_hip_raise", "reps": "12–15 each way" } },
+          { "exercise": "duck_walk", "reps": "30 steps" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "split_squat_jump", "sets": 5, "reps": 6, "perSide": true, "restSec": 45 }
@@ -388,12 +456,13 @@
     {
       "day": 3,
       "focus": "Upper: push",
-      "targetMinutes": 47,
+      "targetMinutes": 49,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "pallof_press", "reps": "12-15", "noEquipment": { "exercise": "plank_shoulder_tap", "reps": "12–15 per side" } },
           { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } },
-          { "exercise": "plate_halo", "reps": "8 each direction", "load": "5-10 kg plate", "noEquipment": { "exercise": "water_jug_halo" } }
+          { "exercise": "plate_halo", "reps": "8 each direction", "load": "5-10 kg plate", "noEquipment": { "exercise": "water_jug_halo" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "plyo_push_up", "weeks": [1, 3, 5, 7], "sets": 5, "reps": 5, "restSec": 45 },
@@ -417,7 +486,7 @@
     {
       "day": 4,
       "focus": "Lower: hinge",
-      "targetMinutes": 30,
+      "targetMinutes": 32,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "single_leg_hip_thrust", "reps": "12-15" },
@@ -430,18 +499,19 @@
           { "exercise": "single_leg_rdl", "sets": 3, "reps": "10-12", "perSide": true, "tempo": "3s lowering", "noEquipment": { "exercise": "backpack_single_leg_rdl", "reps": "12-15", "load": "backpack or full water jug", "tempo": "3s lowering, 3s hold at the bottom" }, "injury": { "shoulder": { "exercise": "one_hand_single_leg_rdl", "load": "uninjured hand only", "tempo": "3s lowering" } } }
         ]},
         { "type": "miniDose", "items": [
-          { "exercise": "single_leg_calf_raise", "sets": 2, "reps": "easy, ~50% effort", "perSide": true, "noEquipment": { "exercise": "stair_calf_raise" }, "injury": { "shoulder": { "exercise": "one_hand_single_leg_calf_raise", "load": "uninjured hand" } } }
+          { "exercise": "farmers_walk", "sets": 3, "reps": "30-40 m", "load": "heavy", "restSec": [60, 90], "note": "Heavy, unlike the other mini-doses: stop a set if posture slips", "noEquipment": { "exercise": "water_jug_carry", "reps": "40-60 m" } }
         ]}
       ]
     },
     {
       "day": 5,
       "focus": "Upper: overhead",
-      "targetMinutes": 55,
+      "targetMinutes": 67,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
-          { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } }
+          { "exercise": "lateral_raise", "reps": "12-15", "noEquipment": { "exercise": "bottle_lateral_raise" } },
+          { "exercise": "neck_isometric", "reps": "10s hold each way" }
         ]},
         { "type": "explosive", "items": [
           { "exercise": "db_push_press", "sets": 5, "reps": 5, "load": "moderate", "restSec": 45, "noEquipment": { "exercise": "backpack_push_press", "load": "backpack with books" } }
@@ -450,16 +520,19 @@
           { "exercise": "overhead_press", "sets": 3, "reps": "10-15", "restSec": 60, "tempo": "2s lowering", "noEquipment": { "exercise": "pike_push_up", "reps": "15-20", "tempo": "2s lowering" } }
         ]},
         { "type": "miniDose", "items": [
-          { "exercise": "pull_up", "sets": 2, "repsPctOfMax": 0.50, "noEquipment": { "exercise": "inverted_row", "reps": "easy, ~50% effort" } },
-          { "exercise": "negative_pull_up", "sets": 3, "reps": 5, "tempo": "3-5s lowering", "restSec": 60, "note": "Not an easy set: control every lowering", "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
+          { "exercise": "towel_pull_up", "sets": 2, "reps": "2-4", "noEquipment": { "exercise": "inverted_row", "reps": "easy, ~50% effort" } },
+          { "exercise": "towel_negative_pull_up", "sets": 3, "reps": "3-5", "tempo": "3-5s lowering", "restSec": 60, "note": "Not an easy set: control every lowering", "noEquipment": { "exercise": "slow_lowering_inverted_row", "reps": 5, "tempo": "3-5s lowering" } }
         ]},
         { "type": "core", "format": "superset", "restSecBetweenPairs": 45, "items": [
           { "exercise": "hanging_leg_raise", "sets": 4, "reps": "8-12", "note": "No swinging, 2-3s lowering", "noEquipment": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" }, "injury": { "shoulder": { "exercise": "lying_leg_raise", "reps": "15-20", "tempo": "2-3s lowering" } } },
           { "exercise": "back_extension", "sets": 3, "reps": 20, "load": "bodyweight", "note": "Slow; stays bodyweight because Day 4 loads the lower back", "noEquipment": { "exercise": "prone_back_extension", "reps": 25, "note": "The Day 5 lower-back rule still applies: cut to 2 sets if the lower back feels tight", "tempo": "2s hold at the top, slow" }, "injury": { "shoulder": { "exercise": "bodyweight_back_extension", "load": "bodyweight", "note": "Slow; stays bodyweight because Day 4 loads the lower back" } } },
           { "exercise": "hollow_hold", "sets": 2, "durationSec": 30, "optional": true, "injury": { "shoulder": { "exercise": "hollow_hold_arms_by_sides" } } }
         ]},
-        { "type": "finisher", "optional": { "label": "Boxing" }, "items": [
-          { "exercise": "heavy_bag", "format": "interval", "rounds": [4, 5], "workSec": [20, 30], "restSec": 30, "gearUpSec": 120, "note": "Mostly hooks and uppercuts", "noEquipment": { "exercise": "shadow_boxing" } }
+        { "type": "finisher", "optional": { "label": "Solo jazz", "minutes": 17 }, "items": [
+          { "exercise": "big_apple", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
+          { "exercise": "shim_sham", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
+          { "exercise": "tranky_doo", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
+          { "exercise": "mamas_stew", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true }
         ]}
       ]
     },

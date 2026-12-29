@@ -2084,7 +2084,7 @@ import (an older export without it imports as no combines).
 | 12 Nov (W2 D4) | Day 3 (11 Nov) had nothing logged | "Add missed Day 3 to today"; no "Add Day 5" ([4, 5] isn't a pair) |
 | 12 Nov (W2 D4) | Day 3 added | Explosive: rotational wall throws (Day 3's even-week item, PR 26), then the kettlebell swing EMOM as its own block; Day 3 crab core kept; ~70 min |
 | 23 Nov (W4 D1, deload) | Day 2 added | Both days' sets halved first, then merged |
-| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and bag, then the Day 6 wall sits; ~85 min |
+| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and solo jazz, then the Day 6 wall sits; ~102 min (was ~85 with the bag) |
 
 **Notes from implementing PR 25 steps 1 to 3.**
 - *The no-equipment ticks are not in the export*, so the combines store was
@@ -3911,7 +3911,7 @@ Rules (changes to PR 23's rules; everything not listed works as there):
 | 9 Nov W2 D1 | 10 Nov W2 D2 | nothing | none | "Add missed Day 1 to today" (as now) |
 | 9 Nov W2 D1 | 10 Nov W2 D2 | 2 slams | 1 set | no offer (today has started) |
 | 11 Nov W2 D3 | 12 Nov W2 D4 | 1 set | none | "Finish Day 3 today" ([3, 4] is a pair) |
-| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (calf raise left); D5 back extensions kept (no swings or RDL carried) |
+| 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings, single-leg RDL | none | "Finish Day 4 today" (farmers walks left); D5 back extensions kept (no swings or RDL carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up, swings | none | "Finish Day 4 today"; D5 back extensions left out (the RDL is carried) |
 | 12 Nov W2 D4 | 13 Nov W2 D5 | warm-up only | none | "Finish Day 4 today"; D5 back extensions left out |
 | 14 Nov W2 D6 | 15 Nov W2 rest | warm-up, skater bounds | none | "Finish Day 6 today", a short session on the rest day |
@@ -4169,6 +4169,241 @@ the pull-ups on Day 1 and Day 5. It is a content change to
        is now ~78 min and Day 5 + Day 6 ~90 min.
 - **Merge point:** both days show the negatives after the pull-ups.
 
+### Solo jazz on Day 5 and neck isometrics *(behavior change, content only)*
+
+Ed asked (27 Dec) for two changes after living with the program:
+
+1. **Day 5's boxing becomes solo jazz practice.** Two boxing sessions a
+   week hasn't worked; Ed gets one in. So Day 1 keeps its optional heavy
+   bag finisher, and Day 5's finisher becomes four solo jazz routines Ed
+   already knows: The Big Apple, The Shim Sham, The Tranky Doo and Mama's
+   Stew.
+2. **Light neck resistance training, mainly for posture.**
+
+Both are content changes to `public/program.json` and the program
+document, with no new app code.
+
+**Solo jazz (Day 5 finisher).**
+
+- **Exercises:** four new entries, `big_apple` ("The Big Apple"),
+  `shim_sham` ("The Shim Sham"), `tranky_doo` ("The Tranky Doo") and
+  `mamas_stew` ("Mama's Stew"), category `finisher`, evidence coaching
+  practice, no shoulder tag (no load on the arms, so a flagged shoulder
+  keeps them). Cues are generic practice cues, not choreography: dance it
+  once to its song, mark a rusty section slowly first, stay light on the
+  feet.
+- **Dose:** each routine is its own straight-sets item, in the order
+  above: `"sets": 1, "reps": "1 run-through to the music", "restSec": 60,
+  "sameEveryWeek": true`. One item per routine so Today names each one
+  and each logs on its own. `sameEveryWeek` because it is skill practice:
+  a deload doesn't halve it and no phase changes it.
+- **Not optional** (changed by step 6, below). The boxing block carried `"optional": { "label":
+  "Boxing" }`; the jazz block doesn't. *Why:* `estimatedBlockMinutes`
+  only measures interval items, so skipping a straight-sets block would
+  leave the header minutes unchanged, and Ed asked for a swap, not a
+  choice. Making it skippable is a small follow-up if Ed wants it.
+- **What goes:** the Day 5 heavy bag item (and with it its shadow boxing
+  swap, gear-up and the "5:6" optional block). `heavy_bag` and
+  `shadow_boxing` stay in the library for Day 1. *Changed by step 6:* the
+  jazz block is optional too, so a Day 5 boxing skip stored before this
+  change now reads "Solo jazz skipped" in History (a skip stores only the
+  day and block, not its label), and that past Day 5 counts as complete.
+- **Minutes:** the bag block was about 7 min (5 × 30s work, 4 × 30s rest,
+  2:00 gear-up). Four routines of about 3–3.5 min with 60s rest between
+  are about 17 min. Day 5 goes from ~55 to ~65 before the neck work below.
+
+**Neck isometrics (warm-up on Days 1, 3 and 5).**
+
+- **Exercise:** a new `neck_isometric` ("Neck isometrics, hand
+  resistance"), category `warmup`. Cues: sit or stand tall with the chin
+  slightly tucked; press the head into the palm forwards, backwards, then
+  to each side; light, about a third of full effort, the head doesn't
+  move; hold 10 seconds each way and breathe. Evidence: coaching
+  practice. (A first draft cited PMC12384431, but the review found that
+  trial used motor-learning and VR tasks, not strengthening, so it doesn't
+  back this exercise.) Shoulder tag
+  `caution` (an arm supplies the resistance), with the cue "With a sore
+  shoulder, use the other hand". On Day 3 a flagged shoulder swaps the
+  whole day for the shoulder-free session, which has no neck work; on
+  Days 1 and 5 the item stays, pain-free only.
+- **Dose:** `"reps": "10s hold each way"`, as one more item of the
+  warm-up superset, so it runs for the warm-up's 2 rounds. No
+  no-equipment swap is needed (it uses none).
+- **Placement:** the warm-ups of the three upper days, Day 1 (pull),
+  Day 3 (push) and Day 5 (overhead), which already hold the posture work
+  (YTWI, halos). Three light sessions a week; nothing heavy on the neck
+  comes after it, and the lower days stay as they are.
+- **Minutes:** about 2 min per day (4 holds of 10s a round, 2 rounds,
+  plus changeovers): Day 1 ~55 → ~57, Day 3 ~47 → ~49, Day 5 ~65 → ~67.
+  The week goes from about 259 to about 275 min.
+
+**Steps.**
+
+1. [x] Day 5's finisher becomes the four jazz routines: exercises, items,
+       Day 5 minutes, and the data and E2E tests that pin Day 5's
+       finisher, its optional boxing, its minutes and the weekly total.
+       Unit test: Day 5's finisher lists the four routines in order, 1 set
+       each, in a normal week and in a deload, and Day 5 has no optional
+       block; Day 1 still has one.
+2. [x] Neck isometrics in the Day 1, 3 and 5 warm-ups and their minutes,
+       with the tests that pin those warm-ups and minutes. Unit test: the
+       item is in those three warm-ups only, and a flagged shoulder keeps
+       it (caution).
+3. [x] Duck walks in the Day 2 warm-up (below), with the tests that pin
+       Day 2's warm-up and minutes. Unit test: Day 2's warm-up is Cossack
+       squats, hip abduction/adduction, then duck walks, 30 steps, for its
+       2 rounds.
+4. [x] README and the program document (kept in the project files) match.
+5. [x] **Fixes from the challenger review:** the neck evidence is coaching
+       practice (the cited trial didn't test strengthening); stale minute
+       figures in a combine test comment, a schedule test comment and two
+       worked-example rows.
+     - *Known limitation, follow-up:* the log screen treats a dance routine
+       like a lift (reps and kg steppers, and with one set "Log set" never
+       starts the 60s rest; the row's Rest button does). Tick-only logging
+       for text-rep finisher items would fit better.
+     - *For Ed:* Day 5 + Day 6 combined is ~102 min (~85 with the jazz
+       skipped); the injury and finish estimators weigh each routine as
+       one short set (~3 min for ~17 min of dancing). Ed then chose to
+       make the jazz skippable (step 6).
+
+**Solo jazz becomes skippable** *(behavior change, follow-up in the same
+PR)*. Ed chose (28 Dec) to make the jazz skippable like boxing, after the
+review showed a Day 5 without dancing stays unfinished. Rules:
+
+1. Day 5's finisher block gets `"optional": { "label": "Solo jazz",
+   "minutes": 17 }`. Today then asks "Solo jazz today?", and a skip shows
+   "Solo jazz skipped today · Add it back" and "Solo jazz skipped" in
+   History, through the existing optional-block code (PR 28 rule 2 to 5).
+2. A new optional field `minutes` on the block-level `optional` object:
+   the minutes a skip takes off the header. The skip uses it when present
+   and otherwise the interval estimate (`estimatedBlockMinutes`), so the
+   boxing block is unchanged. *Why a field:* the jazz has no timer to
+   measure, and the per-set estimators count each routine as a 45s set
+   (about 3 min for about 17 of dancing). Only the skip reads it: the
+   injury and finish estimators are unchanged. Wire type, parser (a whole
+   number from 1 to 120, else an error), model, README.
+3. Worked examples (start 2 Nov): 13 Nov (W2 D5), nothing chosen: "Solo
+   jazz today?", ~67 min · 6 blocks. Skip: ~50 min · 5 blocks, and
+   logging every other set completes the session. Day 5 + Day 6 on 14 Nov
+   with the jazz skipped: ~102 − 17 = ~85 min. Day 1's boxing skip is
+   still ~57 → ~50 (no `minutes`, interval estimate).
+
+6. [x] Make the jazz skippable (rules above). Unit tests: parser accepts
+       and rejects `minutes`; the skip takes 17 off Day 5 and 7 off Day 1;
+       combined Day 5 + 6. E2E: skip the jazz on 13 Nov, header ~50 min ·
+       5 blocks, add it back.
+
+**Towel pull-ups** *(behavior change, follow-up in the same PR)*. Ed
+chose (28 Dec) towels for the Day 5 pull-up mini-dose and for the
+negatives on both Day 1 and Day 5. The Day 1 pull-up EMOM and the weekly
+max pull-up test stay on the bar, so the max-based figures and the
+fatigue check still compare like with like.
+
+- **Exercises:** new `towel_pull_up` ("Towel pull-ups") and
+  `towel_negative_pull_up` ("Towel negative pull-ups"), category
+  `strength`, evidence coaching practice, not max-tested, shoulder
+  `avoid` like the bar versions. Cues: drape two towels over the bar, one
+  in each hand, and grip them tight; pull the chest up between the hands
+  (negatives: jump or step up, then lower for 3 to 5 seconds to a dead
+  hang); end the set when the grip starts to slip.
+- **Day 5 mini-dose:** the `pull_up` item (2 × 50% of max) becomes
+  `towel_pull_up`, `"sets": 2, "reps": "2-4"`. Grip gives out before the
+  back, so a share of the bar max would overshoot. Its no-equipment swap
+  (inverted rows, easy) stays.
+- **Negatives, Day 1 and Day 5:** the `negative_pull_up` items become
+  `towel_negative_pull_up` with `"reps": "3-5"`; sets, tempo, rest, the
+  Day 5 note and the no-equipment swap (slow-lowering inverted rows) stay.
+- `pull_up` and `negative_pull_up` stay in the library: Day 1 uses
+  `pull_up`, and History and "Last time" still need the names of sets
+  logged before the change.
+- **Minutes:** unchanged (same sets and rest).
+
+7. [x] Towels as above, with the tests and E2E checks that pin the Day 1
+       and Day 5 items. Unit tests: Day 5 mini-dose is 2 × 2–4 towel
+       pull-ups and not max-based; both days' negatives are 3 × 3–5 towel
+       negatives (2 sets in a deload); Day 1's EMOM is still pull-ups from
+       the max.
+
+**Farmers walks** *(behavior change, follow-up in the same PR)*. Ed
+chose (28 Dec) to have farmers walks replace the Day 4 calf raise
+mini-dose. Calves keep their heavy Day 6 main work, and carries load the
+calves too.
+
+- **Exercises:** new `farmers_walk` ("Farmers walks"), category
+  `strength`, evidence coaching practice, shoulder `avoid` (heavy load
+  hangs from the arms), no stand-in, so a flagged shoulder leaves Day 4's
+  mini-dose empty. Cues: a heavy dumbbell or kettlebell in each hand;
+  stand tall, shoulders down and back, ribs down; short quick steps;
+  heavy enough that the last 10 m is hard while posture holds. New
+  no-equipment swap `water_jug_carry` ("Water jug carry": a full water
+  jug or loaded bag in each hand), shoulder `avoid`, `"reps": "40-60 m"`.
+- **Dose:** the Day 4 mini-dose item `single_leg_calf_raise` becomes
+  `{ "exercise": "farmers_walk", "sets": 3, "reps": "30-40 m", "load":
+  "heavy", "restSec": [60, 90], "note": "Heavy, unlike the other
+  mini-doses: stop a set if posture slips" }`. A deload halves the sets
+  like every set-based item. No weekly increase.
+- **Minutes:** about 6 min against about 3 for the calf raises, so Day 4
+  goes from 30 to 32 and the week from about 277 to about 279. That
+  crosses the headline's rounding step, so the Overview and the program
+  picker now say "about 4 h 45 min a week" (was "about 4 h 30 min").
+- **Flagged shoulder:** only the mini-dose row is left out (with "Add it
+  back"); Day 4 keeps its broad jumps and one-hand RDL, so it does not
+  become the shoulder-free session.
+- `single_leg_calf_raise` stays (Day 6 main strength), and so do its
+  swap and stand-in exercises if Day 6 still uses them; a stand-in or
+  swap used only by the removed Day 4 item can go if nothing else needs
+  it, but keep library entries History needs for old logged sets.
+
+8. [x] Farmers walks as above, with the tests that pin Day 4's mini-dose,
+       minutes, swaps, shoulder lists and the weekly total. Unit tests:
+       Day 4's mini-dose is 3 × 30–40 m farmers walks (2 sets in a
+       deload); a flagged shoulder leaves it out; the no-equipment swap.
+
+**Duck walks (Day 2 warm-up).** Ed chose (27 Dec) the Day 2 warm-up,
+added to the two exercises already there rather than replacing one, at
+2 sets of 30 walking steps.
+
+- **Exercise:** a new `duck_walk` ("Duck walks"), category `warmup`,
+  evidence coaching practice, no shoulder tag. Cues: squat all the way
+  down, chest up; walk forward in small steps staying low; knees track
+  over the toes; stop if the knees complain.
+- **Dose:** `"reps": "30 steps"` as the third item of the warm-up
+  superset, whose `"rounds": 2` makes the 2 sets. No no-equipment swap is
+  needed.
+- **Minutes:** about 2 min, so Day 2 goes from 30 to 32 and the week
+  to about 277 min.
+
+9. [x] **Fixes from the second challenger review** (steps 6 to 8): stale
+       PLAN.md text and test comments. Recorded, not changed:
+     - *The day Ed updates:* if yesterday was Day 1, 4 or 5 under the old
+       file, its sets use the old exercise ids, so Today offers a false
+       "Finish Day N today" that one day. Update after a Day 6 or the rest
+       day, or ignore the offer.
+     - *History reads labels and left-out rows from the current file*, so
+       an old Day 5 boxing skip says "Solo jazz skipped", and a past
+       flagged-shoulder Day 4 says "Left out: Farmers walks".
+     - *Old series stay as closed entries* in Progress ("Pull-ups —
+       Mini-dose", "Negative pull-ups", "Single-leg calf raise —
+       Mini-dose"); "Last time" starts blank once for the towel rows and
+       the farmers walks. Nothing is deleted.
+     - *Follow-up:* the log screen has no distance or tick-only mode, so
+       farmers walks log metres as reps, and Progress draws no point when
+       only kg is logged. Same follow-up as the dance routines.
+     - *For Ed:* heavy carries load the lower back, but a finish that
+       carries Day 4's walks onto Day 5 keeps Day 5's back extensions
+       (`farmers_walk` is not in the finish's back-heavy list); and Day 4's
+       carries come the day before Day 5's grip-limited towel work.
+       `optional.minutes` is only used by a skip; the finish and injury
+       estimators still undercount the jazz.
+
+- **Merge point:** Day 5 ends with optional solo jazz, the upper days
+  warm up with neck isometrics, Day 2 warms up with duck walks, the Day 5
+  mini-dose and both days' negatives use towels, and farmers walks
+  replace the Day 4 calf raise mini-dose.
+
+
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
@@ -4188,11 +4423,11 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 28 Nov | W4 D6 | Deload | Wall sit 5 rounds × 90s / 60s, not halved; skater bounds still halved to 3 × 6 per side |
 | 5 Dec | W5 D6 | Power endurance | Wall sit 5 × 90s / 60s, unchanged (no "+5s work" line); W5 D1 heavy bag still 25–35s |
 | 26 Dec | W8 D6 | Deload + retest | Skater bounds 3 × 6 per side; wall sit 5 × 90s / 60s (the retest card shows on Today) |
-| 4 Nov | W1 D3 | Base | Core superset: crab knee-to-elbow 3 × 10, crab to base switch and sprawl 3 × 6, rest 45–60s between pairs; Day 3 about 40 min |
+| 4 Nov | W1 D3 | Base | Core superset: crab knee-to-elbow 3 × 10, crab to base switch and sprawl 3 × 6, rest 45–60s between pairs; Day 3 about 49 min |
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 259 min a week (55+30+47+30+55+42 from the shipped `program.json`, after the Day 3 crawl and the negative pull-ups); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 279 min a week (57+32+49+32+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |

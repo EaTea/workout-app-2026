@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withHeavyBagOnDayFive } from "../program/dayFiveBagFixture";
 import { parseProgram } from "../program/parse";
 import type { LoggedSession, LoggedSet } from "../log/model";
 import { exerciseDisplayName, formatSessionHeader, loggedSetLabel, skippedBlockLines, loggedSetNoun, loggedSetShowsRepsAndLoad, performedExerciseName } from "./historyText";
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
+
+/** The shipped program with the heavy bag (an optional block) on Day 5 too, for tests that need it on two days. */
+const twoBagProgram = withHeavyBagOnDayFive(program);
 
 /** A session with the given context and no sets (the helpers never read the sets). */
 function sessionWith(context: Partial<LoggedSession>): LoggedSession {
@@ -94,14 +98,14 @@ describe("helpers for a set on a different day than its session", () => {
   const session = sessionWith({ programWeek: 1, day: 1 });
 
   it("look the block up under the set's own day, defaulting to the session's day", () => {
-    // Day 1 and day 5 both end with the heavy bag in block 6; day 2 has no block 6.
-    expect(loggedSetNoun(program, session, 6, "heavy_bag")).toBe("round");
-    expect(loggedSetNoun(program, session, 6, "heavy_bag", 2)).toBe("set");
-    expect(loggedSetLabel(program, session, 6, "heavy_bag", 5)).toBe("Round");
+    // In the two-bag fixture, day 1 and day 5 both end with the heavy bag in block 6; day 2 has no block 6.
+    expect(loggedSetNoun(twoBagProgram, session, 6, "heavy_bag")).toBe("round");
+    expect(loggedSetNoun(twoBagProgram, session, 6, "heavy_bag", 2)).toBe("set");
+    expect(loggedSetLabel(twoBagProgram, session, 6, "heavy_bag", 5)).toBe("Round");
     // Day 2 block 2 is split-squat jumps, which day 1's block 2 (slams) does not contain.
-    expect(loggedSetNoun(program, session, 2, "split_squat_jump")).toBe("set");
+    expect(loggedSetNoun(twoBagProgram, session, 2, "split_squat_jump")).toBe("set");
     // A day-2 session holds a set of day 5's heavy bag: only the set's own day (5) gives "Round"; the session's day 2 would give "Set".
-    expect(loggedSetLabel(program, sessionWith({ programWeek: 1, day: 2 }), 6, "heavy_bag", 5)).toBe("Round");
+    expect(loggedSetLabel(twoBagProgram, sessionWith({ programWeek: 1, day: 2 }), 6, "heavy_bag", 5)).toBe("Round");
   });
 
   it("shows reps and kg by the set's own day", () => {
@@ -110,11 +114,11 @@ describe("helpers for a set on a different day than its session", () => {
 
     // Day 1 block 3 is pull-ups (reps). Under the session's day 2, block 3 holds no pull-up, so it would fall back to the stored values (none) and say false.
     const pullUpOnDay1: LoggedSet = { exerciseId: "pull_up", day: 1, blockPosition: 3, setNumber: 1, loggedAt };
-    expect(loggedSetShowsRepsAndLoad(program, day2Session, pullUpOnDay1)).toBe(true);
+    expect(loggedSetShowsRepsAndLoad(twoBagProgram, day2Session, pullUpOnDay1)).toBe(true);
 
     // Day 5 block 6 is the heavy bag (no reps). Under the session's day 2 there is no block 6, so the stored reps would say true.
     const heavyBagOnDay5: LoggedSet = { exerciseId: "heavy_bag", day: 5, blockPosition: 6, setNumber: 1, reps: 5, loggedAt };
-    expect(loggedSetShowsRepsAndLoad(program, day2Session, heavyBagOnDay5)).toBe(false);
+    expect(loggedSetShowsRepsAndLoad(twoBagProgram, day2Session, heavyBagOnDay5)).toBe(false);
   });
 
   it("names a warm-up by the set's own day for rotation", () => {
@@ -216,13 +220,21 @@ describe("skippedBlockLines", () => {
     const dayFiveSession = sessionWith({ programWeek: 3, day: 5, sets: [set(3)] });
     const dayOneAlone = sessionWith({ programWeek: 2, day: 1, sets: [set(3)] });
 
-    expect(skippedBlockLines(program, new Set(["1:6", "5:6"]), dayFiveSession)).toEqual(["Boxing skipped"]);
-    expect(skippedBlockLines(program, new Set(["5:6"]), dayOneAlone)).toEqual([]);
+    expect(skippedBlockLines(twoBagProgram, new Set(["1:6", "5:6"]), dayFiveSession)).toEqual(["Boxing skipped"]);
+    expect(skippedBlockLines(twoBagProgram, new Set(["5:6"]), dayOneAlone)).toEqual([]);
   });
 
   it("keeps the skip of the added day of a combined session", () => {
     const combined = sessionWith({ programWeek: 2, day: 1, sets: [set(3, 1), set(3, 5)] });
-    expect(skippedBlockLines(program, new Set(["1:6", "5:6"]), combined)).toEqual(["Boxing skipped", "Boxing skipped"]);
+    expect(skippedBlockLines(twoBagProgram, new Set(["1:6", "5:6"]), combined)).toEqual(["Boxing skipped", "Boxing skipped"]);
+  });
+
+  it("names the Day 5 skip in the shipped program \"Solo jazz skipped\", unless a routine was logged anyway", () => {
+    const dayFiveSession = sessionWith({ programWeek: 3, day: 5, sets: [set(3)] });
+    expect(skippedBlockLines(program, new Set(["5:6"]), dayFiveSession)).toEqual(["Solo jazz skipped"]);
+
+    const withRoutine = sessionWith({ programWeek: 3, day: 5, sets: [set(3), { ...set(6), exerciseId: "big_apple" }] });
+    expect(skippedBlockLines(program, new Set(["5:6"]), withRoutine)).toEqual([]);
   });
 
   it("leaves out a skip when a set of that block was logged anyway (logged sets win)", () => {

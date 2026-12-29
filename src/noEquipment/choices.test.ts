@@ -20,7 +20,7 @@ const settings: TrainingSettings = {
 /** W1 D4 (Thu 5 Nov): single-leg RDL is block 3 (main strength). */
 const THURSDAY = "2026-11-05";
 const RDL_KEY = "3:single_leg_rdl";
-const CALF_KEY = "4:single_leg_calf_raise";
+const CARRY_KEY = "4:farmers_walk";
 
 /** A logged set at a block position. */
 function makeSet(exerciseId: string, blockPosition: number, setNumber = 1): LoggedSet {
@@ -74,9 +74,9 @@ describe("noEquipmentChoices (the decision per item)", () => {
   it("decides each item on its own", () => {
     const log = logWith(THURSDAY, makeSet("backpack_single_leg_rdl", 3));
 
-    const choices = noEquipmentChoices(thursday, log, THURSDAY, new Set([CALF_KEY]));
+    const choices = noEquipmentChoices(thursday, log, THURSDAY, new Set([CARRY_KEY]));
 
-    expect([...choices.swapped].sort()).toEqual([RDL_KEY, CALF_KEY]);
+    expect([...choices.swapped].sort()).toEqual([RDL_KEY, CARRY_KEY]);
     expect([...choices.locked]).toEqual([RDL_KEY]);
   });
 

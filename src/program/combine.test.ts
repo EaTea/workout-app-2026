@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { TrainingSettings } from "../settings/model";
 import { ALTERNATING_EXPLOSIVE_MINUTES_SAVED, DROPPED_EXTRAS_MINUTES_SAVED, blockSlotsOf, combineSessions, type CombinedBlock, type CombinedSession } from "./combine";
+import { withHeavyBagOnDayFive } from "./dayFiveBagFixture";
 import { parseProgram } from "./parse";
 import { buildSession, type SessionView } from "./schedule";
 import { applyNoEquipmentChoices } from "./noEquipment";
@@ -11,8 +12,8 @@ import { applyNoEquipmentChoices } from "./noEquipment";
  * examples, using the shipped public/program.json and a 2 Nov 2026 start.
  *
  * Minutes: the plan's rule (sum, minus 3 when explosive alternates, minus 4
- * when optional items or a bag round are dropped) gives 73, 74, 77 and 85 for
- * Day 1+2, 2+3, 3+4 and 5+6, the figures the plan states.
+ * when optional items or a bag round are dropped) gives 82, 78, 79 and 102 for
+ * Day 1+2, 2+3, 3+4 and 5+6 with the shipped day lengths.
  */
 
 const program = parseProgram(JSON.parse(readFileSync("public/program.json", "utf-8"))).program;
@@ -50,10 +51,10 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
 
   it("orders blocks by type with the earlier day first, alternating the explosive blocks", () => {
     expect(outline(combined.blocks)).toEqual([
-      "warmup|single|D1#1:ytwi&pallof_press",
-      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
+      "warmup|single|D1#1:ytwi&pallof_press&neck_isometric",
+      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction&duck_walk",
       "explosive|alternate|D1#2:med_ball_slam+D2#2:split_squat_jump",
-      "mainStrength|single|D1#3:pull_up&negative_pull_up",
+      "mainStrength|single|D1#3:pull_up&towel_negative_pull_up",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
       "miniDose|single|D1#4:dip",
       "miniDose|single|D2#4:single_leg_rdl",
@@ -75,7 +76,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
     expect(ALTERNATING_EXPLOSIVE_MINUTES_SAVED).toBe(3);
     expect(DROPPED_EXTRAS_MINUTES_SAVED).toBe(4);
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 32 - 3 - 4);
   });
 
   it("names the days, focus, week and phase", () => {
@@ -84,7 +85,7 @@ describe("combineSessions, Day 1 + Day 2 on 9 Nov (week 2)", () => {
 
   it("keeps both warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([2, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 3]);
   });
 
   it("gives the same result whichever order the sessions are passed in", () => {
@@ -104,8 +105,8 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
 
   it("alternates the leg jumps with the wall throws (week 2 is even) and keeps the crab core", () => {
     expect(outline(combined.blocks)).toEqual([
-      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction",
-      "warmup|single|D3#1:pallof_press&lateral_raise&plate_halo",
+      "warmup|single|D2#1:cossack_squat&hip_abduction_adduction&duck_walk",
+      "warmup|single|D3#1:pallof_press&lateral_raise&plate_halo&neck_isometric",
       "explosive|alternate|D2#2:split_squat_jump+D3#2:rotational_wall_throw",
       "mainStrength|single|D2#3:zercher_bulgarian_split_squat",
       "mainStrength|single|D3#3:dip",
@@ -118,7 +119,7 @@ describe("combineSessions, Day 2 + Day 3 on 11 Nov", () => {
 
   it("saves only the alternating minutes: nothing optional or bag in either day", () => {
     expect(combined.droppedForTime).toEqual({ optionalItems: false, bagRounds: false });
-    expect(combined.targetMinutes).toBe(30 + 47 - 3);
+    expect(combined.targetMinutes).toBe(32 + 49 - 3);
   });
 });
 
@@ -135,30 +136,33 @@ describe("combineSessions, Day 3 + Day 4 on 12 Nov (Day 4 catching up Day 3)", (
 
   it("keeps Day 3's crab core and takes only the two days' minutes", () => {
     expect(outline(combined.blocks).filter((line) => line.startsWith("core"))).toEqual(["core|single|D3#5:crab_knee_to_elbow&crab_base_switch_sprawl"]);
-    expect(combined.targetMinutes).toBe(47 + 30);
+    expect(combined.targetMinutes).toBe(49 + 32);
   });
 });
 
 describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
   const combined = combineDates("2026-11-13", "2026-11-14");
 
-  it("keeps Day 5's core (hollow hold out) and bag, then Day 6's wall sit", () => {
+  it("keeps Day 5's core (hollow hold out) and jazz routines, then Day 6's wall sit", () => {
     const outlines = outline(combined.blocks);
     expect(outlines.filter((line) => /^(core|finisher)/.test(line))).toEqual([
       "core|single|D5#5:hanging_leg_raise&back_extension",
-      "finisher|single|D5#6:heavy_bag",
+      "finisher|single|D5#6:big_apple&shim_sham&tranky_doo&mamas_stew",
       "finisher|single|D6#5:wall_sit",
     ]);
   });
 
-  it("caps the bag at 4 rounds but leaves the wall sit's fixed 5 rounds alone", () => {
-    const finishers = combined.blocks.filter((block) => block.type === "finisher").map((block) => block.parts[0]!.block.items[0]!);
+  it("caps a bag at 4 rounds but leaves the wall sit's fixed 5 rounds alone", () => {
+    // The shipped Day 5 ends with solo jazz, so a fixture puts the bag back on it to meet Day 6's wall sit.
+    const bagProgram = withHeavyBagOnDayFive(program);
+    const bagAndWallSit = combineSessions(bagProgram, buildSession(bagProgram, settings, "2026-11-13"), buildSession(bagProgram, settings, "2026-11-14"));
+    const finishers = bagAndWallSit.blocks.filter((block) => block.type === "finisher").map((block) => block.parts[0]!.block.items[0]!);
     expect(finishers.map((item) => item.rounds)).toEqual([{ min: 4, max: 4 }, { min: 5, max: 5 }]);
   });
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(55 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(67 + 42 - 3 - 4);
   });
 });
 
@@ -178,14 +182,14 @@ describe("combineSessions in the deload week 4 (23 Nov, Day 1 + Day 2)", () => {
 
   it("keeps the warm-ups in full", () => {
     const warmups = combined.blocks.filter((block) => block.type === "warmup");
-    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([2, 2]);
+    expect(warmups.map((block) => block.parts[0]!.block.items.length)).toEqual([3, 3]);
   });
 
   it("has the bag at the deload's already-halved 2 rounds, which the cap leaves as they are", () => {
     const bag = combined.blocks.find((block) => block.type === "finisher")!.parts[0]!.block.items[0]!;
     expect(bag.rounds).toEqual({ min: 2, max: 2 });
     expect(combined.droppedForTime).toEqual({ optionalItems: true, bagRounds: false });
-    expect(combined.targetMinutes).toBe(55 + 30 - 3 - 4);
+    expect(combined.targetMinutes).toBe(57 + 32 - 3 - 4);
   });
 });
 
@@ -271,12 +275,12 @@ describe("combineSessions with finishOf (a finish ignores the allowed pairs)", (
   it("never goes below the host's own minutes: a 5-minute carried part's savings are clamped", () => {
     const carried = sessionOn("2026-11-09");
     if (carried.kind !== "training") throw new Error("expected training");
-    // Merging drops Day 1's side plank and bag round (-4), so a carried part worth 0 minutes would give 30 + 0 - 4 = 26.
+    // Merging drops Day 1's side plank and bag round (-4), so a carried part worth 0 minutes would give 32 + 0 - 4 = 28.
     const nothingCarried = { ...carried, targetMinutes: 0 };
 
     const combined = combineSessions(program, sessionOn("2026-11-10"), nothingCarried, { finishOf: 1 });
 
-    expect(combined.targetMinutes).toBe(30); // clamped to Day 2's own minutes
+    expect(combined.targetMinutes).toBe(32); // clamped to Day 2's own minutes
   });
 
   it("accepts the rest day as the host: Day 6's part becomes a short session on the rest day", () => {

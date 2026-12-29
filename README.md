@@ -130,7 +130,7 @@ object; a program without it (Explosive Endurance) has no safety notes.
 
 The picker, "Choose your program" (`#/programs`), has one large card per program
 in `programs.json` order, built only from the program's own data: its name,
-goal and the same "8 weeks · 6 training days a week · about 4 h a week"
+goal and the same "8 weeks · 6 training days a week · about 4 h 45 min a week"
 headline the Overview shows. The program you are running is marked "Current".
 A program whose file can't be loaded or parsed gets a disabled card saying
 "This program can't be loaded:" followed by the error (which names the file);
@@ -370,18 +370,24 @@ deload halving of its sets, minutes or rounds, so it is the same in all 8 weeks
 (and Today shows no "Power endurance" line for it; in deload and power
 endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
-rounds of 90s with 60s rest, Day 6 is ~42 min). Anything but true or false is
+rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher,
+four solo jazz routines (The Big Apple, The Shim Sham, The Tranky Doo and
+Mama's Stew, one run-through of each with 60s rest; Day 5 is ~67 min). Anything but true or false is
 an error, and so is combining it with `weeklyIncrease` or putting it in a block
 with its own `rounds` or `minutes` (both would still change from week to week).
 
 A whole block can be made optional with a block-level `"optional": { "label":
-"Boxing" }` (the shipped Day 1 and Day 5 heavy bag finishers have it). Today
+"Boxing" }` (the shipped Day 1 heavy bag finisher has it, and the Day 5 solo
+jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 17 }`). Today
 then asks "Boxing today?" under the header, with **Yes** (the default, the
 program as written) and **Skip**. Once skipped, the block shows as one line,
 "Boxing skipped today · Add it back", which keeps its block number; "Add it
 back" is the way to change your mind. A skipped block is no longer counted in
-the header's blocks and minutes (the minutes are the length of the block's
-default timer plan, rounded to the nearest minute) or in whether the session is
+the header's blocks and minutes (the minutes are the block's
+`optional.minutes` when given, a whole number from 1 to 120 and otherwise an
+error; without it, the length of the block's default interval timer plan,
+rounded to the nearest minute, so a block with no interval item needs
+`minutes` for the header to drop) or in whether the session is
 complete, and History notes "Boxing skipped". The question is only offered
 for today and earlier dates, and the choice is final once a set of that block
 is logged: logged sets always win over a skip. `label` must be non-empty text

@@ -193,6 +193,12 @@ export interface Block {
 /** The block-level optional marker in its internal form. */
 export interface OptionalBlock {
   label: string;
+
+  /**
+   * The minutes a skip takes off the header. Absent means the skip uses the
+   * block's interval timer estimate (`estimatedBlockMinutes`).
+   */
+  minutes?: number;
 }
 
 /** One training day. Blocks are in the order written in the file. */

@@ -17,7 +17,7 @@ async function openDetails(page: Page, name: string) {
 
 /** The row for an exercise name on the Today screen. */
 function row(page: Page, name: string) {
-  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  // Case-sensitive on purpose: "Towel negative pull-ups" and "Towel pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
   return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
@@ -27,7 +27,7 @@ test("week 2 day 1 shows header, six blocks in order and computed doses", async 
 
   await expect(page.getByText("9 Nov · Week 2 of 8 · Day 1")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Upper: pull" })).toBeVisible();
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
 
   await expect(page.locator(".block-title")).toHaveText([
     "1 · Warm-up · 2 rounds",
@@ -41,10 +41,13 @@ test("week 2 day 1 shows header, six blocks in order and computed doses", async 
   await expect(row(page, "Pull-ups").locator(".item-dose-main")).toHaveText("5 / min");
   await expect(row(page, "Pull-ups").locator(".item-dose-sub")).toHaveText("9 min");
   await expect(row(page, "Pull-ups").locator(".item-details")).toHaveText("40% of max 12 · +1 this week");
-  await expect(row(page, "Negative pull-ups").locator(".item-dose-main")).toHaveText("3 × 5");
+  await expect(row(page, "Towel negative pull-ups").locator(".item-dose-main")).toHaveText("3 × 3–5");
   // The negatives come straight after the pull-up EMOM, in the same block.
-  await expect(page.locator(".item-row").nth(3)).toContainText("Pull-ups");
-  await expect(page.locator(".item-row").nth(4)).toContainText("Negative pull-ups");
+  await expect(page.locator(".item-row").nth(4)).toContainText("Pull-ups");
+  await expect(page.locator(".item-row").nth(5)).toContainText("Towel negative pull-ups");
+  // The neck isometrics close the warm-up, after the two posture and trunk moves.
+  await expect(page.locator(".item-row").nth(2)).toContainText("Neck isometrics, hand resistance");
+  await expect(row(page, "Neck isometrics").locator(".item-dose-main")).toHaveText("10s hold each way");
   await expect(row(page, "Dips").locator(".item-dose-main")).toHaveText("2 × 7");
   await expect(row(page, "Med ball slams").locator(".item-dose-main")).toHaveText("6 × 6");
   await expect(page.locator(".deload-note")).toHaveCount(0);
@@ -53,6 +56,16 @@ test("week 2 day 1 shows header, six blocks in order and computed doses", async 
   await expect(page.locator(".phase-changes")).toBeHidden();
   await page.getByText("BASE").click();
   await expect(page.locator(".phase-changes")).toBeVisible();
+});
+
+test("week 2 day 5 shows the towel pull-up mini-dose, then the towel negatives", async ({ page }) => {
+  await seedSettings(page);
+  await page.goto("/?date=2026-11-13");
+
+  await expect(row(page, "Towel pull-ups").locator(".item-dose-main")).toHaveText("2 × 2–4");
+  await expect(row(page, "Towel negative pull-ups").locator(".item-dose-main")).toHaveText("3 × 3–5");
+  // Nothing on Day 5 is the plain bar pull-up, which is max-based.
+  await expect(row(page, "Pull-ups")).toHaveCount(0);
 });
 
 test("deload week shows the note and halved doses", async ({ page }) => {

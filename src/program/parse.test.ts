@@ -623,22 +623,37 @@ describe("item weeks combined with other fields", () => {
   });
 });
 
-describe("block-level optional marker (the boxing finisher)", () => {
+describe("block-level optional marker (the Day 1 boxing and Day 5 solo jazz finishers)", () => {
   /** Finds the heavy bag finisher block in a day of the raw JSON, for breaking it in tests. */
   function rawFinisherOf(json: any, dayNumber: number): any {
     return json.days.find((day: any) => day.day === dayNumber).blocks.find((block: any) => block.type === "finisher");
   }
 
-  it("marks the finisher blocks of Days 1 and 5 as optional Boxing, and no other block", () => {
+  it("marks the Day 1 finisher as optional Boxing and Day 5's as optional Solo jazz (17 minutes), and no other block", () => {
     expect(dayOf(1).blocks[5]!.optional).toEqual({ label: "Boxing" });
-    expect(dayOf(5).blocks[5]!.optional).toEqual({ label: "Boxing" });
+    expect(dayOf(1).blocks[5]!.optional).not.toHaveProperty("minutes");
+    expect(dayOf(5).blocks[5]!.optional).toEqual({ label: "Solo jazz", minutes: 17 });
 
     const optionalBlocks = Object.values(program.days).flatMap((day) => (day?.blocks ?? []).filter((block) => block.optional !== undefined));
     expect(optionalBlocks).toHaveLength(2);
-    for (const block of optionalBlocks) {
-      expect(block.type).toBe("finisher");
-      expect(block.items[0]!.exerciseId).toBe("heavy_bag");
+    expect(optionalBlocks.map((block) => block.type)).toEqual(["finisher", "finisher"]);
+  });
+
+  it("accepts skip minutes of 1 and 120", () => {
+    for (const minutes of [1, 120]) {
+      const json = readRealProgramJson();
+      rawFinisherOf(json, 1).optional = { label: "Boxing", minutes };
+      expect(parseProgram(json).program.days[1]!.blocks[5]!.optional).toEqual({ label: "Boxing", minutes });
     }
+  });
+
+  it("rejects skip minutes that are not a whole number from 1 to 120", () => {
+    for (const minutes of [0, -5, 121, 2.5]) {
+      expect(errorMessageAfter((json) => (rawFinisherOf(json, 5).optional = { label: "Solo jazz", minutes }))).toMatch(
+        /optional\.minutes: expected a whole number of minutes from 1 to 120/,
+      );
+    }
+    expect(errorMessageAfter((json) => (rawFinisherOf(json, 5).optional = { label: "Solo jazz", minutes: "17" }))).toMatch(/optional\.minutes: expected a number/);
   });
 
   it("leaves item-level optional flags alone", () => {

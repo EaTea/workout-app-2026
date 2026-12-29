@@ -75,7 +75,7 @@ async function seedSettingsAndClock(page: Page, clockDate: string): Promise<void
 
 /** Today's row for an exercise name. */
 function todayRow(page: Page, name: string) {
-  // Case-sensitive on purpose: "Negative pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
+  // Case-sensitive on purpose: "Towel negative pull-ups" and "Towel pull-ups" must not match a "Pull-ups" lookup (a plain string matches ignoring case).
   return page.locator(".item-row", { hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
 }
 
@@ -210,23 +210,23 @@ test("a swapped EMOM shows the swap's dose and its timer uses the swap", async (
 });
 
 test("both Day 5 pull-up rows can be swapped and logged apart (the negatives have their own swap)", async ({ page }) => {
-  // The pull-up mini-dose and the negatives sit in one block. Their swaps
+  // The towel pull-up mini-dose and the towel negatives sit in one block. Their swaps
   // must be different exercises, or a set logged on one would count for both
   // and lock the other row's tick.
   const week1Day5 = "2026-11-06";
   await seedSettingsAndClock(page, week1Day5);
   await page.goto(`/?date=${week1Day5}`);
 
-  await noEquipmentBox(page, "Pull-ups").check();
-  await expect(todayRow(page, "Inverted rows under a table")).toContainText("Instead of Pull-ups");
+  await noEquipmentBox(page, "Towel pull-ups").check();
+  await expect(todayRow(page, "Inverted rows under a table")).toContainText("Instead of Towel pull-ups");
   // Ticking the pull-ups leaves the negatives as written, with their box free.
-  await expect(todayRow(page, "Negative pull-ups")).toBeVisible();
-  await expect(noEquipmentBox(page, "Negative pull-ups")).not.toBeChecked();
-  await expect(noEquipmentBox(page, "Negative pull-ups")).toBeEnabled();
+  await expect(todayRow(page, "Towel negative pull-ups")).toBeVisible();
+  await expect(noEquipmentBox(page, "Towel negative pull-ups")).not.toBeChecked();
+  await expect(noEquipmentBox(page, "Towel negative pull-ups")).toBeEnabled();
 
-  await noEquipmentBox(page, "Negative pull-ups").check();
+  await noEquipmentBox(page, "Towel negative pull-ups").check();
   const slowRow = todayRow(page, "Slow-lowering inverted rows");
-  await expect(slowRow).toContainText("Instead of Negative pull-ups");
+  await expect(slowRow).toContainText("Instead of Towel negative pull-ups");
   await expect(slowRow.locator(".item-dose-main")).toHaveText("3 × 5");
 
   await slowRow.locator(".item-open").click();
@@ -239,7 +239,7 @@ test("both Day 5 pull-up rows can be swapped and logged apart (the negatives hav
   await expect(todayRow(page, "Slow-lowering inverted rows").locator(".item-progress")).toHaveText("1/3");
   // An untouched row shows no progress count at all.
   await expect(todayRow(page, "Inverted rows under a table").locator(".item-progress")).toHaveCount(0);
-  await expect(noEquipmentBox(page, "Pull-ups")).toBeEnabled();
+  await expect(noEquipmentBox(page, "Towel pull-ups")).toBeEnabled();
 });
 
 test("with nothing ticked the day looks exactly as it always did", async ({ page }) => {

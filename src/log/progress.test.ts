@@ -47,23 +47,23 @@ describe("chartableExercises", () => {
 });
 
 describe("progress for the same exercise in two block types", () => {
-  /** Day 1 has pull-ups in main strength (block 3); find the day and block where pull-ups are a mini-dose. */
-  const miniDoseDay = Object.values(program.days).find((day) => day?.blocks.some((block) => block.type === "miniDose" && block.items.some((item) => item.exerciseId === "pull_up")));
-  const miniDosePosition = (miniDoseDay?.blocks.findIndex((block) => block.type === "miniDose" && block.items.some((item) => item.exerciseId === "pull_up")) ?? -1) + 1;
+  /** Day 3 has dips in main strength (block 3); find the day and block where dips are a mini-dose. */
+  const miniDoseDay = Object.values(program.days).find((day) => day?.blocks.some((block) => block.type === "miniDose" && block.items.some((item) => item.exerciseId === "dip")));
+  const miniDosePosition = (miniDoseDay?.blocks.findIndex((block) => block.type === "miniDose" && block.items.some((item) => item.exerciseId === "dip")) ?? -1) + 1;
 
   const log = makeLog(
-    makeSession("2026-11-02", 1, 1, [makeSet("pull_up", 3, 1, 5, 8), makeSet("pull_up", 3, 2, 7, 10)]),
-    makeSession("2026-11-06", 1, miniDoseDay?.day, [makeSet("pull_up", miniDosePosition, 1, 3), makeSet("pull_up", miniDosePosition, 2, 4, 5)]),
+    makeSession("2026-11-04", 1, 3, [makeSet("dip", 3, 1, 5, 8), makeSet("dip", 3, 2, 7, 10)]),
+    makeSession("2026-11-06", 1, miniDoseDay?.day, [makeSet("dip", miniDosePosition, 1, 3), makeSet("dip", miniDosePosition, 2, 4, 5)]),
   );
 
   it("lists one picker entry per block type", () => {
-    expect(chartableExercises(log, program).map((entry) => entry.label)).toEqual(["Pull-ups — Main strength", "Pull-ups — Mini-dose"]);
+    expect(chartableExercises(log, program).map((entry) => entry.label)).toEqual(["Dips — Main strength", "Dips — Mini-dose"]);
   });
 
   it("builds two separate series with their own values", () => {
     expect(miniDoseDay).toBeDefined();
-    expect(progressSeries(log, program, "pull_up", "mainStrength")).toEqual([{ date: "2026-11-02", week: 1, day: 1, bestReps: 7, heaviestKg: 10 }]);
-    expect(progressSeries(log, program, "pull_up", "miniDose")).toEqual([{ date: "2026-11-06", week: 1, day: miniDoseDay?.day, bestReps: 4, heaviestKg: 5 }]);
+    expect(progressSeries(log, program, "dip", "mainStrength")).toEqual([{ date: "2026-11-04", week: 1, day: 3, bestReps: 7, heaviestKg: 10 }]);
+    expect(progressSeries(log, program, "dip", "miniDose")).toEqual([{ date: "2026-11-06", week: 1, day: miniDoseDay?.day, bestReps: 4, heaviestKg: 5 }]);
   });
 });
 
@@ -115,18 +115,18 @@ describe("chartableExercises: Steady Strength", () => {
 });
 
 describe("progress for sessions whose sets carry their own day", () => {
-  /** One date holding day 1 (pull-ups as main strength, block 3) and day 5 (pull-ups as a mini-dose, block 4). */
+  /** One date holding day 3 (dips as main strength, block 3) and day 1 (dips as a mini-dose, block 4). */
   const twoDayLog = makeLog(
-    makeSession("2026-11-09", 2, 1, [
-      { ...makeSet("pull_up", 3, 1, 8), day: 1 },
-      { ...makeSet("pull_up", 4, 1, 3), day: 5 },
+    makeSession("2026-11-09", 2, 3, [
+      { ...makeSet("dip", 3, 1, 8), day: 3 },
+      { ...makeSet("dip", 4, 1, 3), day: 1 },
     ]),
   );
 
   it("picks the block type of each set from the set's own day", () => {
-    expect(chartableExercises(twoDayLog, program).map((exercise) => exercise.key)).toEqual(["pull_up|mainStrength", "pull_up|miniDose"]);
-    expect(progressSeries(twoDayLog, program, "pull_up", "mainStrength").map((point) => point.bestReps)).toEqual([8]);
-    expect(progressSeries(twoDayLog, program, "pull_up", "miniDose").map((point) => point.bestReps)).toEqual([3]);
+    expect(chartableExercises(twoDayLog, program).map((exercise) => exercise.key)).toEqual(["dip|mainStrength", "dip|miniDose"]);
+    expect(progressSeries(twoDayLog, program, "dip", "mainStrength").map((point) => point.bestReps)).toEqual([8]);
+    expect(progressSeries(twoDayLog, program, "dip", "miniDose").map((point) => point.bestReps)).toEqual([3]);
   });
 
   it("reads an old-format log (no per-set day) from the session's day, exactly as before", () => {

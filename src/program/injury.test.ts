@@ -137,30 +137,30 @@ describe("23 Nov, W4 D1 (deload), shoulder flagged", () => {
     expect(session.areaFreeSession).toBeUndefined();
   });
 
-  it("scales the file's 55 by the share of estimated work left: 22, not the 9 a whole-day estimate would give", () => {
-    // Left out: slams, pull-up EMOM, negative pull-ups, dip mini-dose, heavy bag. At the built (deload)
-    // dose the estimator reads 1335s for the whole day and 525s for what is left, so the header scales
-    // the written 55 by that share: 55 x 525 / 1335 = 21.6, rounded to 22. Never below what remains (9).
-    expect(training(buildSession(program, settings, W4D1)).targetMinutes).toBe(55);
-    expect(session.targetMinutes).toBe(22);
+  it("scales the file's 57 by the share of estimated work left: 25, not the 10 a whole-day estimate would give", () => {
+    // Left out: slams, pull-up EMOM, towel negatives, dip mini-dose, heavy bag. At the built (deload)
+    // dose the estimator reads 1425s for the whole day and 615s for what is left, so the header scales
+    // the written 57 by that share: 57 x 615 / 1425 = 24.6, rounded to 25. Never below what remains (10).
+    expect(training(buildSession(program, settings, W4D1)).targetMinutes).toBe(57);
+    expect(session.targetMinutes).toBe(25);
     expect(session.targetMinutes).toBeGreaterThanOrEqual(estimatedSessionMinutes(session.blocks));
   });
 });
 
 describe("the header's minutes with anything left out or added back", () => {
-  it("adds an added-back row back at its halved dose: the pull-up EMOM (9 min halved to 5 in a normal week) takes a flagged Day 1 from 20 to 27 minutes", () => {
+  it("adds an added-back row back at its halved dose: the pull-up EMOM (9 min halved to 5 in a normal week) takes a flagged Day 1 from 22 to 29 minutes", () => {
     const leftOut = injuredOn(W1D1);
     const addedBack = injuredOn(W1D1, { addBack: ["3:pull_up"] });
 
-    // Written 55, scaled by the share of estimated work left once the five left-out rows (slams, pull-up EMOM,
-    // negative pull-ups, dips, bag) are gone; added back, the halved 5-minute pull-up EMOM raises that share (+7, as before the negatives).
-    expect(leftOut.targetMinutes).toBe(20);
-    expect(addedBack.targetMinutes).toBe(27);
+    // Written 57, scaled by the share of estimated work left once the five left-out rows (slams, pull-up EMOM,
+    // towel negatives, dips, bag) are gone; added back, the halved 5-minute pull-up EMOM raises that share (+7, as before the negatives).
+    expect(leftOut.targetMinutes).toBe(22);
+    expect(addedBack.targetMinutes).toBe(29);
     expect(addedBack.targetMinutes).toBeGreaterThanOrEqual(estimatedSessionMinutes(addedBack.blocks));
   });
 
-  it("adds the added-back pull-up EMOM back on the deload week too: 22 left out, 29 with the EMOM at 3 minutes", () => {
-    expect(injuredOn(W4D1, { addBack: ["3:pull_up"] }).targetMinutes).toBe(29);
+  it("adds the added-back pull-up EMOM back on the deload week too: 25 left out, 32 with the EMOM at 3 minutes", () => {
+    expect(injuredOn(W4D1, { addBack: ["3:pull_up"] }).targetMinutes).toBe(32);
   });
 
   it("never drops below one minute or below the estimator's reading of what remains", () => {
@@ -174,7 +174,7 @@ describe("the header's minutes with anything left out or added back", () => {
     const session = injuredOn(W4D2);
 
     expect(allItems(session).some(({ item }) => item.leftOut !== undefined)).toBe(false);
-    expect(session.targetMinutes).toBe(30);
+    expect(session.targetMinutes).toBe(32);
   });
 
   it("keeps the shoulder-free session's own estimate", () => {

@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Optional boxing on Today (PR 29): start date 2 Nov 2026, so 9 Nov is week 2
- * day 1 (heavy bag finisher marked optional) and 10 Nov is day 2 (no
- * optional block). The clock is fixed at noon on 9 Nov, so 9 Nov is "today"
+ * Optional blocks on Today (PR 29): start date 2 Nov 2026, so 9 Nov is week 2
+ * day 1 (heavy bag finisher marked optional), 13 Nov is day 5 (solo jazz
+ * finisher marked optional) and 10 Nov is day 2 (no optional block). The clock is fixed at noon on 9 Nov, so 9 Nov is "today"
  * and later dates are in the future.
  */
 
@@ -34,13 +34,13 @@ test("week 2 day 1: skip boxing, keep it across a reload, add it back, and the q
   await expect(page.getByText("Boxing today?")).toBeVisible();
   await expect(yesButton(page)).toHaveAttribute("aria-pressed", "true");
   await expect(skipButton(page)).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
 
   // Skip: one line replaces the finisher (which keeps its number), the header drops 5 min and a block,
   // the question is gone, and focus lands on "Add it back".
   await skipButton(page).click();
   await expect(page.getByText("Boxing skipped today")).toBeVisible();
-  await expect(page.getByText("~48 min · 5 blocks")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
   await expect(page.locator(".block-title").last()).toHaveText("6 · Finisher");
   await expect(page.locator(".item-row", { hasText: "Heavy bag" })).toHaveCount(0);
   await expect(page.getByText("Boxing today?")).toHaveCount(0);
@@ -49,11 +49,11 @@ test("week 2 day 1: skip boxing, keep it across a reload, add it back, and the q
   // The choice is stored and survives a reload.
   await page.reload();
   await expect(page.getByText("Boxing skipped today")).toBeVisible();
-  await expect(page.getByText("~48 min · 5 blocks")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
 
   // Add it back restores the program as written, with focus on the question's Skip button.
   await page.getByRole("button", { name: "Add it back" }).click();
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
   await expect(page.getByText("Boxing skipped today")).toHaveCount(0);
   await expect(page.locator(".item-row", { hasText: "Heavy bag" })).toBeVisible();
   await expect(skipButton(page)).toBeFocused();
@@ -70,7 +70,7 @@ test("a round logged after skipping wins: boxing is back on Today and History do
   await seedAt(page);
   await page.goto("/");
   await skipButton(page).click();
-  await expect(page.getByText("~48 min · 5 blocks")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
 
   // Log a round through a direct link to the skipped block's log screen.
   await page.goto("/#/log/2026-11-09/6/heavy_bag/day/1");
@@ -78,7 +78,7 @@ test("a round logged after skipping wins: boxing is back on Today and History do
 
   await page.goto("/#/today");
   await expect(page.getByText("Boxing skipped today")).toHaveCount(0);
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
   await expect(page.locator(".item-row", { hasText: "Heavy bag" })).toBeVisible();
 
   await page.goto("/#/history");
@@ -102,14 +102,14 @@ test("a combined day (Day 1 + Day 2) asks about boxing with a D1 tag, and skippi
   await seedAt(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Short on time? Add Day 2 to today" }).click();
-  await expect(page.getByText("~78 min · 9 blocks")).toBeVisible();
+  await expect(page.getByText("~82 min · 9 blocks")).toBeVisible();
 
   const question = page.locator(".optional-block-question");
   await expect(question.locator(".item-day-label")).toHaveText("D1");
   await expect(question).toContainText("Boxing today?");
 
   await skipButton(page).click();
-  await expect(page.getByText("~71 min · 8 blocks")).toBeVisible();
+  await expect(page.getByText("~75 min · 8 blocks")).toBeVisible();
   await expect(page.getByText("Boxing skipped today")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add it back" })).toBeFocused();
 });
@@ -121,7 +121,7 @@ test("a date after today shows no boxing question to answer", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Upper: pull" })).toBeVisible();
   await expect(page.getByText("Boxing today?")).toHaveCount(0);
   await expect(skipButton(page)).toHaveCount(0);
-  await expect(page.getByText("~55 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~57 min · 6 blocks")).toBeVisible();
 });
 
 test("a past date still asks about boxing", async ({ page }) => {
@@ -130,7 +130,7 @@ test("a past date still asks about boxing", async ({ page }) => {
 
   await expect(page.getByText("Boxing today?")).toBeVisible();
   await skipButton(page).click();
-  await expect(page.getByText("~48 min · 5 blocks")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
 });
 
 test("week 2 day 2 has no optional block, so no boxing question", async ({ page }) => {
@@ -140,4 +140,28 @@ test("week 2 day 2 has no optional block, so no boxing question", async ({ page 
   await expect(page.getByRole("heading", { name: "Lower: knee" })).toBeVisible();
   await expect(page.getByText(/today\?$/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+});
+
+test("week 2 day 5: skip the solo jazz (17 minutes off), keep it across a reload, and add it back", async ({ page }) => {
+  await seedAt(page, "2026-11-13");
+  await page.goto("/");
+
+  await expect(page.getByText("Solo jazz today?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Yes, Solo jazz today" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("~67 min · 6 blocks")).toBeVisible();
+
+  await page.getByRole("button", { name: "Skip Solo jazz today" }).click();
+  await expect(page.getByText("Solo jazz skipped today")).toBeVisible();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
+  await expect(page.locator(".block-title").last()).toHaveText("6 · Finisher");
+  await expect(page.locator(".item-row", { hasText: "The Shim Sham" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add it back" })).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add it back" }).click();
+  await expect(page.getByText("~67 min · 6 blocks")).toBeVisible();
+  await expect(page.locator(".item-row", { hasText: "The Shim Sham" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip Solo jazz today" })).toBeFocused();
 });

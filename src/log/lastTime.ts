@@ -13,8 +13,8 @@ import { setDay } from "./setDay";
  *   WorkoutLog + Program ──▶ findLastTime(query, beforeDate) ──▶ LastTime | undefined
  *
  * A "slot" is a day number plus a block type. The same exercise can be trained
- * as heavy main work on one day and as an easy mini-dose on another (the calf
- * raise, the pull-up), and those must never stand in for each other. The log
+ * as heavy main work on one day and as an easy mini-dose on another (the split
+ * squat, the dip), and those must never stand in for each other. The log
  * stores a block position, not a block type, so the type of an old set is
  * looked up in the program: `program.days[setDay(session, set)].blocks[position - 1]`,
  * where `setDay` is the set's own day or, for sets saved without one, the
