@@ -625,7 +625,7 @@ function warnAboutWeeksWithNoItems(block: Block, dayNumber: DayNumber, blockPath
 /**
  * Reads an item's optional `drawSteps` object into the model's `StepDraw`:
  * absent stays undefined. `from` must list at least two different, non-empty
- * step names and `count` must be a whole number, or `[min, max]`, that the
+ * step names with no spaces at either end and `count` must be a whole number, or `[min, max]`, that the
  * list can supply; anything else is an error, because the session would show
  * fewer or repeated steps. Called by `parseItem`; the pick itself is made per
  * session by `drawStepsForSession` (stepDraw.ts).
@@ -641,6 +641,8 @@ function readOptionalStepDraw(record: UnknownRecord, path: string, warnings: Pro
   const pool = readStringList(drawRecord, "from", drawPath);
   pool.forEach((name, index) => {
     if (name.trim() === "") fail(`${fromPath}[${index}]`, "expected a step name but found an empty string");
+    // Spaces at either end would show on Today and let "A" and "A " pass as two different steps.
+    if (name.trim() !== name) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} has spaces at the start or end`);
     if (pool.indexOf(name) !== index) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} is listed more than once`);
   });
   if (pool.length < 2) fail(fromPath, `expected at least 2 step names but found ${pool.length}`);

@@ -430,7 +430,7 @@ An item can have the app pick steps for each session with `"drawSteps"`:
   "drawSteps": { "from": ["Charleston", "Suzie Q", "Boogie Back"], "count": [1, 3] } }
 ```
 
-`from` is a list of at least two different, non-empty names, and `count` is how
+`from` is a list of at least two different, non-empty names (no spaces at either end), and `count` is how
 many to pick: a whole number, or `[min, max]`, with 1 <= min <= max <= the
 number of names. Anything else is an error naming the path. Under the item's
 name, Today (also on a combined day) and the day plans by week show "Today's

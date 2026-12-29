@@ -66,6 +66,8 @@ describe("the drawSteps item field: rejected shapes", () => {
     ["a name that isn't text", { from: ["A", 2], count: 1 }, `${path}.from[1]: expected text`],
     ["an empty name", { from: ["A", " "], count: 1 }, `${path}.from[1]: expected a step name`],
     ["a repeated name", { from: ["A", "B", "A"], count: 1 }, `${path}.from[2]: step "A" is listed more than once`],
+    ["a name with a trailing space", { from: ["A", "A "], count: 1 }, `${path}.from[1]: step "A " has spaces at the start or end`],
+    ["a name with a leading space", { from: [" A", "B"], count: 1 }, `${path}.from[0]: step " A" has spaces at the start or end`],
     ["only one name", { from: ["A"], count: 1 }, `${path}.from: expected at least 2 step names`],
     ["no count", { from: ["A", "B"] }, `${path}.count: field is missing`],
     ["a text count", { from: ["A", "B"], count: "2" }, `${path}.count: expected a number or a [min, max] pair`],
