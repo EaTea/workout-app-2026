@@ -4473,7 +4473,9 @@ The four routines keep their items, cues and doses unchanged.
    names. Anything else is a parse error. Wire type `DrawStepsWire`, model
    `StepDraw { pool, countMin, countMax }` on `BlockItem`, with
    `parse`/model mapping as for every other field (CLAUDE.md section 6).
-   Not allowed on a `noEquipment` or injury swap.
+   Not allowed on a `noEquipment` or injury swap, and a swap or stand-in
+   view of such an item doesn't inherit it (the steps belong to the drill
+   being replaced).
 2. **The pick.** A pure function `drawStepsForSession(draw, seedKey)` in a
    new `src/program/stepDraw.ts` hashes `seedKey` (the session's date, day
    and block/item position) into a small seeded random generator, picks a
@@ -4525,7 +4527,7 @@ Skipping the jazz on any of these takes 29 min and 1 block off the header
        program document match.
    - **Merge point:** Day 5 has the warm-up and three of the four closing
      drills.
-2. [ ] **PR B2, drawn steps** *(behavior change)*: parser and model for
+2. [x] **PR B2, drawn steps** *(behavior change)*: parser and model for
        `drawSteps` with unit tests (accepts, rejects each bad shape);
        `drawStepsForSession` with tests (deterministic per seed, count
        within range, distinct names from the pool, pool order); the
@@ -4576,7 +4578,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 287 min a week (57+32+49+32+75+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz practice, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 291 min a week (57+32+49+32+79+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz practice, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |

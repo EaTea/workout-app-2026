@@ -142,13 +142,13 @@ test("week 2 day 2 has no optional block, so no boxing question", async ({ page 
   await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
 });
 
-test("week 2 day 5: skip the solo jazz (25 minutes off), keep it across a reload, and add it back", async ({ page }) => {
+test("week 2 day 5: skip the solo jazz (29 minutes off), keep it across a reload, and add it back", async ({ page }) => {
   await seedAt(page, "2026-11-13");
   await page.goto("/");
 
   await expect(page.getByText("Solo jazz today?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Yes, Solo jazz today" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("~75 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~79 min · 6 blocks")).toBeVisible();
 
   await page.getByRole("button", { name: "Skip Solo jazz today" }).click();
   await expect(page.getByText("Solo jazz skipped today")).toBeVisible();
@@ -161,7 +161,7 @@ test("week 2 day 5: skip the solo jazz (25 minutes off), keep it across a reload
   await expect(page.getByText("~50 min · 5 blocks")).toBeVisible();
 
   await page.getByRole("button", { name: "Add it back" }).click();
-  await expect(page.getByText("~75 min · 6 blocks")).toBeVisible();
+  await expect(page.getByText("~79 min · 6 blocks")).toBeVisible();
   await expect(page.locator(".item-row", { hasText: "The Shim Sham" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Skip Solo jazz today" })).toBeFocused();
 });

@@ -723,15 +723,15 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
    */
   const opening = ["jazz_step_ladder", "big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
 
-  /** Day 5 of weeks 1 to 8 (start 2 Nov) with the closing drill each week ends on; weeks 3 and 7 have none yet. */
+  /** Day 5 of weeks 1 to 8 (start 2 Nov) with the closing drill each week ends on. */
   const dayFives = [
     ["2026-11-06", "jazz_musicality_rules"],
     ["2026-11-13", "charleston_intervals"],
-    ["2026-11-20", undefined],
+    ["2026-11-20", "jazz_drawn_steps"],
     ["2026-11-27", "jazz_five_move_freestyle"],
     ["2026-12-04", "jazz_musicality_rules"],
     ["2026-12-11", "charleston_intervals"],
-    ["2026-12-18", undefined],
+    ["2026-12-18", "jazz_drawn_steps"],
     ["2026-12-25", "jazz_five_move_freestyle"],
   ] as const;
 
@@ -742,8 +742,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
 
   it("lists the ladder, the four routines, then that week's closing drill, for all 8 weeks", () => {
     for (const [date, closing] of dayFives) {
-      const expected = closing === undefined ? opening : [...opening, closing];
-      expect(jazzOn(date).items.map((entry) => entry.exercise.id), date).toEqual(expected);
+      expect(jazzOn(date).items.map((entry) => entry.exercise.id), date).toEqual([...opening, closing]);
     }
   });
 
@@ -783,10 +782,28 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
     expect(freestyle.sets[0]?.target).toEqual({ kind: "text", text: "1 song" });
   });
 
-  it("makes the Day 5 finisher skippable as Solo jazz, 25 minutes, while Day 1 still has Boxing", () => {
-    expect(jazzOn("2026-11-13").optional).toEqual({ label: "Solo jazz", minutes: 25 });
+  it("20 Nov (W3) and 18 Dec (W7): drawn steps, 2 songs with 60s rest, 1 to 3 of the 40 steps drawn", () => {
+    for (const date of ["2026-11-20", "2026-12-18"]) {
+      const drill = item([jazzOn(date)], "jazz_drawn_steps");
+
+      expect(drill.sets, date).toHaveLength(2);
+      expect(drill.sets[0]?.target, date).toEqual({ kind: "text", text: "1 song each" });
+      expect(drill.restSec, date).toEqual({ min: 60, max: 60 });
+      expect(drill.drawnSteps!.length, date).toBeGreaterThanOrEqual(1);
+      expect(drill.drawnSteps!.length, date).toBeLessThanOrEqual(3);
+    }
+
+    const draw = program.days[5]!.blocks[5]!.items.find((entry) => entry.exerciseId === "jazz_drawn_steps")!.drawSteps!;
+    expect(draw.pool).toHaveLength(40);
+    expect(draw.pool.slice(0, 2)).toEqual(["Charleston", "Suzie Q"]);
+    expect(draw.pool[39]).toBe("Hitch Hike");
+    expect({ min: draw.countMin, max: draw.countMax }).toEqual({ min: 1, max: 3 });
+  });
+
+  it("makes the Day 5 finisher skippable as Solo jazz, 29 minutes, while Day 1 still has Boxing", () => {
+    expect(jazzOn("2026-11-13").optional).toEqual({ label: "Solo jazz", minutes: 29 });
     expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
-    expect(trainingOn("2026-11-13").targetMinutes).toBe(75);
+    expect(trainingOn("2026-11-13").targetMinutes).toBe(79);
   });
 });
 

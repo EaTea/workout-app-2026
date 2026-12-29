@@ -629,10 +629,10 @@ describe("block-level optional marker (the Day 1 boxing and Day 5 solo jazz fini
     return json.days.find((day: any) => day.day === dayNumber).blocks.find((block: any) => block.type === "finisher");
   }
 
-  it("marks the Day 1 finisher as optional Boxing and Day 5's as optional Solo jazz (25 minutes), and no other block", () => {
+  it("marks the Day 1 finisher as optional Boxing and Day 5's as optional Solo jazz (29 minutes), and no other block", () => {
     expect(dayOf(1).blocks[5]!.optional).toEqual({ label: "Boxing" });
     expect(dayOf(1).blocks[5]!.optional).not.toHaveProperty("minutes");
-    expect(dayOf(5).blocks[5]!.optional).toEqual({ label: "Solo jazz", minutes: 25 });
+    expect(dayOf(5).blocks[5]!.optional).toEqual({ label: "Solo jazz", minutes: 29 });
 
     const optionalBlocks = Object.values(program.days).flatMap((day) => (day?.blocks ?? []).filter((block) => block.optional !== undefined));
     expect(optionalBlocks).toHaveLength(2);

@@ -371,7 +371,7 @@ deload halving of its sets, minutes or rounds, so it is the same in all 8 weeks
 endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
 rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher, a
-solo jazz practice session (Day 5 is ~75 min): a vernacular step ladder (30s on
+solo jazz practice session (Day 5 is ~79 min): a vernacular step ladder (30s on
 each of 12 steps, one song), four routines (The Big Apple, The Shim Sham, The
 Tranky Doo and Mama's Stew, one run-through of each with 60s rest), then a
 closing drill that depends on the week:
@@ -380,7 +380,7 @@ closing drill that depends on the week:
 | --- | --- |
 | 1, 5 | Musicality rules: 2 songs of freestyle, one rule each, 60s rest |
 | 2, 6 | Charleston intervals: 6 rounds of 30s work / 30s rest, on the interval timer |
-| 3, 7 | none yet: the session ends with the routines |
+| 3, 7 | Drawn steps in AABA: 2 songs, 60s rest; the app draws 1 to 3 steps to work into each phrase (two A bars, one B bar, an A bar) |
 | 4, 8 | Five-move freestyle: 1 song of step, stomp off, slide, kick or hold |
 
 Anything but true or false is
@@ -389,7 +389,7 @@ with its own `rounds` or `minutes` (both would still change from week to week).
 
 A whole block can be made optional with a block-level `"optional": { "label":
 "Boxing" }` (the shipped Day 1 heavy bag finisher has it, and the Day 5 solo
-jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 25 }`). Today
+jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 29 }`). Today
 then asks "Boxing today?" under the header, with **Yes** (the default, the
 program as written) and **Skip**. Once skipped, the block shows as one line,
 "Boxing skipped today · Add it back", which keeps its block number; "Add it
@@ -422,6 +422,25 @@ Last time and Progress match a logged set to the first item with that exercise.
 week of the program. Deload halving and the power-endurance changes apply to
 whichever item runs that week. `weeks` can't be set inside a `noEquipment`
 swap, because the swap keeps the original's weeks.
+
+An item can have the app pick steps for each session with `"drawSteps"`:
+
+```json
+{ "exercise": "jazz_drawn_steps", "sets": 2, "reps": "1 song each",
+  "drawSteps": { "from": ["Charleston", "Suzie Q", "Boogie Back"], "count": [1, 3] } }
+```
+
+`from` is a list of at least two different, non-empty names, and `count` is how
+many to pick: a whole number, or `[min, max]`, with 1 <= min <= max <= the
+number of names. Anything else is an error naming the path. Under the item's
+name, Today (also on a combined day) and the day plans by week show "Today's
+steps: Suzie Q · Boogie Back", in the order the names are listed. The pick is
+seeded from the session's date, day and the row's place in the program, so the
+same date always shows the same steps (a reload, the day plan and a combined
+day agree) and another date's plan shows that date's own. Nothing is stored,
+so logging and History are unchanged, and editing the list changes what a date
+shows. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
+stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 40 steps.
 
 An interval item (the heavy bag) can carry `"gearUpSec"`, a number of seconds
 (0 or more) of break before round 1: its timer opens with a "GEAR UP" countdown

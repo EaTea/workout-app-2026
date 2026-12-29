@@ -162,7 +162,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(75 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(79 + 42 - 3 - 4);
   });
 });
 
