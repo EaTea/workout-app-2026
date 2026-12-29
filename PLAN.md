@@ -4484,9 +4484,10 @@ The four routines keep their items, cues and doses unchanged.
    order so they read like the ladder. The same date always gives the
    same steps, so a reload, the day plan and a combined day all agree,
    and nothing needs storing.
-3. **Where it shows.** Under the item's name on Today, on the day plans
-   by week and on a combined day: "Today's steps: Suzie Q · Shorty
-   George". A day plan for another date shows that date's steps.
+3. **Where it shows.** Under the item's name on Today and on a combined
+   day: "Today's steps: Suzie Q · Shorty George"; on the day plans by
+   week, which may be for another date, "Steps: Suzie Q · Shorty George"
+   with that date's own steps (changed after the challenger review).
 4. **Logging and History** are unchanged: the item logs like the
    routines (1 tick a song). The steps aren't stored; editing the pool in
    the file changes what a past date would show, which nothing displays.

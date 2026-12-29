@@ -22,7 +22,7 @@ async function seedOnWeekThreeDayFive(page: Page): Promise<void> {
   await page.clock.install({ time: new Date("2026-11-20T12:00:00") });
 }
 
-/** The "Today's steps: ..." line of the drill's row. */
+/** The drawn-steps line of the drill's row ("Today's steps: ..." on Today, "Steps: ..." on a day plan). */
 function stepsLine(page: Page) {
   return page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-drawn-steps");
 }
@@ -47,5 +47,6 @@ test("week 3 day 5 shows 1 to 3 drawn steps, the same after a reload, on the day
 
   await page.goto("/#/plan/5/3");
   await expect(page.getByText("Day 5 · Week 3 of 8")).toBeVisible();
-  await expect(stepsLine(page)).toHaveText(shown);
+  // The day plan may be for another date, so it says "Steps:", not "Today's steps:".
+  await expect(stepsLine(page)).toHaveText(shown.replace("Today's steps: ", "Steps: "));
 });

@@ -433,13 +433,16 @@ An item can have the app pick steps for each session with `"drawSteps"`:
 `from` is a list of at least two different, non-empty names (no spaces at either end), and `count` is how
 many to pick: a whole number, or `[min, max]`, with 1 <= min <= max <= the
 number of names. Anything else is an error naming the path. Under the item's
-name, Today (also on a combined day) and the day plans by week show "Today's
-steps: Suzie Q · Boogie Back", in the order the names are listed. The pick is
+name, Today (also on a combined day) shows "Today's steps: Suzie Q · Boogie
+Back" and the day plans by week show "Steps: Suzie Q · Boogie Back", in the
+order the names are listed. The pick is
 seeded from the session's date, day and the row's place in the program, so the
 same date always shows the same steps (a reload, the day plan and a combined
 day agree) and another date's plan shows that date's own. Nothing is stored,
 so logging and History are unchanged, and editing the list changes what a date
-shows. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
+shows. Before a start date is saved, the day plans count from today, so their
+steps change from one day to the next; adding a break moves later dates and
+so redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
 stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 40 steps.
 
 An interval item (the heavy bag) can carry `"gearUpSec"`, a number of seconds

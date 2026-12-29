@@ -349,12 +349,16 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
- * "Today's steps: Suzie Q · Shorty George", the line under the name of an item
- * with drawn steps (`ItemView.drawnSteps`), or undefined for every other item.
- * Used by the rows of Today (normal and combined days) and of the day plan.
+ * The line under the name of an item with drawn steps (`ItemView.drawnSteps`),
+ * or undefined for every other item. `screen` picks the wording: Today (normal
+ * and combined days) says "Today's steps: Suzie Q · Shorty George"; a day plan,
+ * which may be for another date, says just "Steps: Suzie Q · Shorty George".
  */
-export function formatDrawnSteps(item: ItemView): string | undefined {
-  return item.drawnSteps === undefined ? undefined : `Today's steps: ${item.drawnSteps.join(" · ")}`;
+export function formatDrawnSteps(item: ItemView, screen: "today" | "plan"): string | undefined {
+  if (item.drawnSteps === undefined) return undefined;
+
+  const label = screen === "today" ? "Today's steps" : "Steps";
+  return `${label}: ${item.drawnSteps.join(" · ")}`;
 }
 
 /**

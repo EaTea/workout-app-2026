@@ -84,10 +84,13 @@ describe("drawn steps in the session", () => {
     expect(applyStandIn(item, { exercise: PROGRAM.exercises.routine! }).drawSteps).toBeUndefined();
   });
 
-  it("is worded as Today's steps, and only for items that have them", () => {
+  it("is worded as Today's steps on Today and as Steps on a day plan, and only for items that have them", () => {
     const row = drawRow(buildSession(PROGRAM, SETTINGS, "2026-11-03"));
+    const drawn = { ...row, drawnSteps: ["Suzie Q", "Shorty George"] };
 
-    expect(formatDrawnSteps({ ...row, drawnSteps: ["Suzie Q", "Shorty George"] })).toBe("Today's steps: Suzie Q · Shorty George");
-    expect(formatDrawnSteps({ ...row, drawnSteps: undefined })).toBeUndefined();
+    expect(formatDrawnSteps(drawn, "today")).toBe("Today's steps: Suzie Q · Shorty George");
+    expect(formatDrawnSteps(drawn, "plan")).toBe("Steps: Suzie Q · Shorty George");
+    expect(formatDrawnSteps({ ...row, drawnSteps: undefined }, "today")).toBeUndefined();
+    expect(formatDrawnSteps({ ...row, drawnSteps: undefined }, "plan")).toBeUndefined();
   });
 });

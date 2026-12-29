@@ -259,7 +259,7 @@ function renderPlanItemRow(programId: string, item: ItemView, phase: string, cha
   const text = element("span", "item-text");
   text.append(element("span", "item-name", itemDisplayName(item)));
   // The steps drawn for the planned date (another week's plan shows that date's own).
-  const drawnStepsLine = formatDrawnSteps(item);
+  const drawnStepsLine = formatDrawnSteps(item, "plan");
   if (drawnStepsLine !== undefined) {
     text.append(element("span", "item-drawn-steps", drawnStepsLine));
   }

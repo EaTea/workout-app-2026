@@ -747,7 +747,7 @@ function renderItemRow(
     text.append(element("span", "item-name", itemDisplayName(item)));
   }
   // The drawn-steps drill: which steps to work into the dancing this session.
-  const drawnStepsLine = formatDrawnSteps(item);
+  const drawnStepsLine = formatDrawnSteps(item, "today");
   if (drawnStepsLine !== undefined) {
     text.append(element("span", "item-drawn-steps", drawnStepsLine));
   }
