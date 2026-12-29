@@ -1,6 +1,7 @@
 import type { Block, BlockItem, Exercise, Format, InjuryArea, InjuryLoadLevel, NoEquipmentSwap, OptionalBlock, Program, ProgressionPhase, Range, Reps, TimerAdjustments } from "./model";
 import { DAYS_PER_WEEK, INJURY_AREAS, MAX_INTERVAL_WORK_SECONDS, MAX_REST_SECONDS, MIN_TIMER_SECONDS } from "./model";
 import { applyRotationToBlocks } from "./rotation";
+import { drawStepsForSession } from "./stepDraw";
 import { dateOfProgramDay, programStatus } from "./calendar";
 import type { TrainingBreak } from "../break/model";
 import type { TrainingSettings } from "../settings/model";
@@ -144,6 +145,13 @@ export interface ItemView {
   load?: string;
   note?: string;
   tempo?: string;
+  /**
+   * The steps drawn for this session from the item's `drawSteps`, in pool
+   * order; absent on every other item. Fixed by the session's date, day and
+   * the row's place in the program, and never stored. Absent on swap and
+   * stand-in views.
+   */
+  drawnSteps?: string[];
   /**
    * The program's descriptive progression rule (e.g. "+1 rep per minute"),
    * for display as a rule only (the exercise sheet). It is free text and is
@@ -319,7 +327,7 @@ export function buildSession(program: Program, settings: TrainingSettings, date:
     isDeload: weekContext.isDeload,
     focus: day.focus,
     targetMinutes: day.targetMinutes,
-    blocks: applyRotationToBlocks(buildBlocksForWeek(day.blocks, settings, weekContext, week), week, program.warmupRotation),
+    blocks: applyRotationToBlocks(buildBlocksForWeek(day.blocks, settings, weekContext, week, drawSeedOf(date, dayNumber)), week, program.warmupRotation),
   };
 }
 
@@ -336,7 +344,7 @@ export function buildBlocksForDate(program: Program, settings: TrainingSettings,
   if (status.kind !== "active") return undefined;
 
   const weekContext = buildWeekContext(program, settings, status.week, phaseForWeek(program, status.week));
-  return buildBlocksForWeek(blocks, settings, weekContext, status.week);
+  return buildBlocksForWeek(blocks, settings, weekContext, status.week, drawSeedOf(date, status.dayNumber));
 }
 
 /** The week's deload/retest/increase facts every item of that week is built with. `settings.startDate` must be set (the caller saw an active status). */
@@ -448,18 +456,37 @@ function isDeloadPhase(phase: ProgressionPhase): boolean {
  *
  *   day.blocks [warmup, explosive, main]  -- week 2 drops an emptied "explosive" -->
  *   session    [warmup (position 1), main (position 3)]
+ *
+ * `sessionSeed` (see `drawSeedOf`) feeds the step draw of items with `drawSteps`.
  */
-function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekContext: WeekContext, weekNumber: number): BlockView[] {
+function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekContext: WeekContext, weekNumber: number, sessionSeed: string): BlockView[] {
   const views: BlockView[] = [];
 
   blocks.forEach((block, blockIndex) => {
     const itemsThisWeek = block.items.filter((item) => item.runsInWeeks === "everyWeek" || item.runsInWeeks.has(weekNumber));
     if (itemsThisWeek.length === 0) return;
 
-    views.push(buildBlock({ ...block, items: itemsThisWeek }, blockIndex + 1, settings, weekContext));
+    const view = buildBlock({ ...block, items: itemsThisWeek }, blockIndex + 1, settings, weekContext);
+
+    // `view.items` matches `itemsThisWeek` one for one. The item is seeded by its
+    // place in the program's block, not in this week's (or a trimmed combined
+    // day's) list, so every screen draws the same steps for it.
+    view.items = view.items.map((itemView, index) => {
+      const item = itemsThisWeek[index]!;
+      if (item.drawSteps === undefined) return itemView;
+
+      const seedKey = `${sessionSeed}|block ${blockIndex + 1}|item ${block.items.indexOf(item) + 1}`;
+      return { ...itemView, drawnSteps: drawStepsForSession(item.drawSteps, seedKey) };
+    });
+    views.push(view);
   });
 
   return views;
+}
+
+/** The part of a step draw's seed that names the session: its calendar date and program day. */
+function drawSeedOf(date: string, dayNumber: number): string {
+  return `${date}|day ${dayNumber}`;
 }
 
 /** Builds one block (at `position` in the program day); warm-ups are never halved in a deload. */
@@ -587,7 +614,8 @@ function buildItemView(item: BlockItem, settings: TrainingSettings, blockHalve: 
  *                   │            sameEveryWeek
  *                   ├─ swap's:   exercise (and exerciseId), load, note, tempo
  *                   │            (never the original's: those describe its kit)
- *                   ├─ dropped:  gearUpSec (it is about the original's kit)
+ *                   ├─ dropped:  gearUpSec (it is about the original's kit) and
+ *                   │            drawSteps (they are the original drill's)
  *                   └─ swap's if given, else the original's: reps, durationSec
  *                      (for items with sets, each set takes the swap's reps and
  *                       loses its own load such as "heavy")
@@ -627,6 +655,8 @@ export function applyStandIn(item: BlockItem, swap: NoEquipmentSwap & { perSide?
     durationSec: swap.durationSec ?? item.durationSec,
     // The gear-up break is about boxing kit (wraps, gloves); the swap needs none.
     gearUpSec: undefined,
+    // Drawn steps belong to the original drill, not to what replaces it.
+    drawSteps: undefined,
     load: swap.load,
     note: swap.note,
     tempo: swap.tempo,

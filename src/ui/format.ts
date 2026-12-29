@@ -349,6 +349,15 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
+ * "Today's steps: Suzie Q · Shorty George", the line under the name of an item
+ * with drawn steps (`ItemView.drawnSteps`), or undefined for every other item.
+ * Used by the rows of Today (normal and combined days) and of the day plan.
+ */
+export function formatDrawnSteps(item: ItemView): string | undefined {
+  return item.drawnSteps === undefined ? undefined : `Today's steps: ${item.drawnSteps.join(" · ")}`;
+}
+
+/**
  * The secondary line facts for an item, in reading order. Only data present
  * in the view is shown (nothing is invented).
  */
