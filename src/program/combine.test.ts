@@ -147,7 +147,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
     const outlines = outline(combined.blocks);
     expect(outlines.filter((line) => /^(core|finisher)/.test(line))).toEqual([
       "core|single|D5#5:hanging_leg_raise&back_extension",
-      "finisher|single|D5#6:big_apple&shim_sham&tranky_doo&mamas_stew",
+      "finisher|single|D5#6:jazz_step_ladder&big_apple&shim_sham&tranky_doo&mamas_stew&charleston_intervals",
       "finisher|single|D6#5:wall_sit",
     ]);
   });
@@ -162,7 +162,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(67 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(75 + 42 - 3 - 4);
   });
 });
 

@@ -4494,7 +4494,8 @@ skip's `optional.minutes` from 17 to 29 (6 ladder + 17 routines + about 6
 for the closing drill). The week goes from about 279 to about 291 min,
 which still rounds to "about 4 h 45 min a week", so the Overview and
 picker headline don't change. Day 5 + Day 6 combined becomes ~114 min
-(~85 with the jazz skipped, as now).
+(~85 with the jazz skipped, as now). After PR B1
+alone it is ~110 min, and the week is ~287 min.
 
 **Worked examples** (start date 2 Nov 2026, so Week N Day 5 is 6 Nov
 plus 7 × (N − 1) days):
@@ -4514,7 +4515,7 @@ Skipping the jazz on any of these takes 29 min and 1 block off the header
 **Steps and merge points.**
 
 - **PR A (this one):** the plan. *(design)*
-1. [ ] **PR B1, content only** *(behavior change)*: the ladder, the
+1. [x] **PR B1, content only** *(behavior change)*: the ladder, the
        musicality, interval and freestyle drills with their `weeks`, Day 5
        minutes 67 → 75 and skip minutes 17 → 25 for weeks without the
        drawn-steps drill (weeks 3 and 7 end with the routines until B2),
@@ -4575,7 +4576,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 279 min a week (57+32+49+32+67+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 287 min a week (57+32+49+32+75+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz practice, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |

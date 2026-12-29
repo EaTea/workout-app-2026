@@ -713,25 +713,80 @@ describe("towel pull-ups on Day 5 and towel negatives on Day 1 and Day 5 (Ed's r
 
 describe("solo jazz on Day 5 (Ed's request, in place of the second boxing session)", () => {
   /**
-   * Guards the content change that makes Day 5's finisher the four solo jazz
-   * routines Ed knows, each its own one-set item so Today names and logs each.
-   * They are skill practice, so a deload must not halve them, and the block is
-   * skippable like Day 1's optional heavy bag. Reads the shipped
+   * Guards the content change that makes Day 5's finisher a solo jazz practice
+   * session: a step ladder, the four routines Ed knows, then a closing drill
+   * that rotates by week (PLAN.md, "solo jazz practice around the Day 5
+   * routines"). Each is its own item so Today names and logs each. It is skill
+   * practice, so neither a deload nor power endurance changes it, and the
+   * block is skippable like Day 1's optional heavy bag. Reads the shipped
    * program through `buildSession`, like the block above.
    */
-  const routines = ["big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
+  const opening = ["jazz_step_ladder", "big_apple", "shim_sham", "tranky_doo", "mamas_stew"];
 
-  it("lists the four routines in order, 1 set each, in a normal week (13 Nov) and the deload (27 Nov)", () => {
-    for (const date of ["2026-11-13", "2026-11-27"]) {
-      const finisher = block(trainingOn(date).blocks, "finisher");
-      expect(finisher.items.map((entry) => entry.exercise.id), date).toEqual(routines);
-      expect(finisher.items.map((entry) => entry.sets.length), date).toEqual([1, 1, 1, 1]);
+  /** Day 5 of weeks 1 to 8 (start 2 Nov) with the closing drill each week ends on; weeks 3 and 7 have none yet. */
+  const dayFives = [
+    ["2026-11-06", "jazz_musicality_rules"],
+    ["2026-11-13", "charleston_intervals"],
+    ["2026-11-20", undefined],
+    ["2026-11-27", "jazz_five_move_freestyle"],
+    ["2026-12-04", "jazz_musicality_rules"],
+    ["2026-12-11", "charleston_intervals"],
+    ["2026-12-18", undefined],
+    ["2026-12-25", "jazz_five_move_freestyle"],
+  ] as const;
+
+  /** The Day 5 finisher block on `date`. */
+  function jazzOn(date: string): BlockView {
+    return block(trainingOn(date).blocks, "finisher");
+  }
+
+  it("lists the ladder, the four routines, then that week's closing drill, for all 8 weeks", () => {
+    for (const [date, closing] of dayFives) {
+      const expected = closing === undefined ? opening : [...opening, closing];
+      expect(jazzOn(date).items.map((entry) => entry.exercise.id), date).toEqual(expected);
     }
   });
 
-  it("makes the Day 5 finisher skippable as Solo jazz, 17 minutes, while Day 1 still has Boxing", () => {
-    expect(block(trainingOn("2026-11-13").blocks, "finisher").optional).toEqual({ label: "Solo jazz", minutes: 17 });
+  it("doses the ladder and the routines as one set each, the same in the deload", () => {
+    for (const date of ["2026-11-06", "2026-11-27"]) {
+      const items = jazzOn(date).items.slice(0, opening.length);
+      expect(items.map((entry) => entry.sets.length), date).toEqual([1, 1, 1, 1, 1]);
+    }
+    expect(item([jazzOn("2026-11-06")], "jazz_step_ladder").sets[0]?.target).toEqual({ kind: "text", text: "30s each step, one song (~160 bpm)" });
+  });
+
+  it("6 Nov (W1): musicality rules, 2 songs with 60s rest", () => {
+    const rules = item([jazzOn("2026-11-06")], "jazz_musicality_rules");
+
+    expect(rules.sets).toHaveLength(2);
+    expect(rules.sets[0]?.target).toEqual({ kind: "text", text: "1 song of freestyle, one rule" });
+    expect(rules.restSec).toEqual({ min: 60, max: 60 });
+  });
+
+  it("13 Nov (W2) and 11 Dec (W6, power endurance): Charleston intervals stay 6 x 30s work / 30s rest, no +5s", () => {
+    for (const date of ["2026-11-13", "2026-12-11"]) {
+      const intervals = item([jazzOn(date)], "charleston_intervals");
+
+      expect(intervals.format, date).toBe("interval");
+      expect(intervals.rounds, date).toEqual({ min: 6, max: 6 });
+      expect(intervals.workSec, date).toEqual({ min: 30, max: 30 });
+      expect(intervals.restSec, date).toEqual({ min: 30, max: 30 });
+      expect(intervals.workSecAdjustment, date).toBeUndefined();
+    }
+  });
+
+  it("27 Nov (W4, deload): the five-move freestyle is 1 song, not halved", () => {
+    const freestyle = item([jazzOn("2026-11-27")], "jazz_five_move_freestyle");
+
+    expect(trainingOn("2026-11-27").isDeload).toBe(true);
+    expect(freestyle.sets).toHaveLength(1);
+    expect(freestyle.sets[0]?.target).toEqual({ kind: "text", text: "1 song" });
+  });
+
+  it("makes the Day 5 finisher skippable as Solo jazz, 25 minutes, while Day 1 still has Boxing", () => {
+    expect(jazzOn("2026-11-13").optional).toEqual({ label: "Solo jazz", minutes: 25 });
     expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
+    expect(trainingOn("2026-11-13").targetMinutes).toBe(75);
   });
 });
 
