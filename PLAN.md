@@ -4539,6 +4539,26 @@ Skipping the jazz on any of these takes 29 min and 1 block off the header
        the same after a reload.
    - **Merge point:** the full session as above.
 
+**Merge points changed:** B1 and B2 land as one implementation PR after
+this plan merges. This session can push only one branch, and B1 alone
+would ship minutes (75 and 25) that fit no week once its drills exist
+(the challenger found 23 to 30 min of real content by week).
+
+3. [x] **Fixes from the challenger reviews:** stale doc comments on the
+       skip estimate and the optional block; the PR 23 combine row
+       (~114 min); the README table that split the `sameEveryWeek`
+       paragraph; the ladder dose ("about 6 min of music", since 12 × 30s
+       runs past one song); "Tacky Annie"; step names with spaces at
+       either end are rejected; day plans say "Steps:". Recorded, not
+       changed:
+     - *Estimators:* the injury header and a finish of a part-done Day 5
+       weigh the Charleston intervals at their timer length and every
+       text-rep dance at 45s, so those headers move by a few minutes from
+       week to week. Existing estimator limits, as for the routines.
+     - *Follow-up:* the log screen doesn't show the drawn steps.
+     - *For Ed:* one draw covers both songs, so a cycle uses at most 6 of
+       the 40 steps; a separate draw per song would use more.
+
 Each implementation PR is built step by step by a lower-cost implementer
 and challenged by a higher-reasoning reviewer before it opens (CLAUDE.md
 section 10).
