@@ -374,7 +374,11 @@ rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher, a
 solo jazz practice session (Day 5 is ~79 min): a vernacular step ladder (30s on
 each of 12 steps, one song), four routines (The Big Apple, The Shim Sham, The
 Tranky Doo and Mama's Stew, one run-through of each with 60s rest), then a
-closing drill that depends on the week:
+closing drill that depends on the week (table below). A `sameEveryWeek` that is anything but true or false is
+an error, and so is combining it with `weeklyIncrease` or putting it in a block
+with its own `rounds` or `minutes` (both would still change from week to week).
+
+The Day 5 closing drills by week:
 
 | Weeks | Closing drill |
 | --- | --- |
@@ -382,10 +386,6 @@ closing drill that depends on the week:
 | 2, 6 | Charleston intervals: 6 rounds of 30s work / 30s rest, on the interval timer |
 | 3, 7 | Drawn steps in AABA: 2 songs, 60s rest; the app draws 1 to 3 steps to work into each phrase (two A bars, one B bar, an A bar) |
 | 4, 8 | Five-move freestyle: 1 song of step, stomp off, slide, kick or hold |
-
-Anything but true or false is
-an error, and so is combining it with `weeklyIncrease` or putting it in a block
-with its own `rounds` or `minutes` (both would still change from week to week).
 
 A whole block can be made optional with a block-level `"optional": { "label":
 "Boxing" }` (the shipped Day 1 heavy bag finisher has it, and the Day 5 solo

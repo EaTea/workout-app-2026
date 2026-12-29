@@ -2084,7 +2084,7 @@ import (an older export without it imports as no combines).
 | 12 Nov (W2 D4) | Day 3 (11 Nov) had nothing logged | "Add missed Day 3 to today"; no "Add Day 5" ([4, 5] isn't a pair) |
 | 12 Nov (W2 D4) | Day 3 added | Explosive: rotational wall throws (Day 3's even-week item, PR 26), then the kettlebell swing EMOM as its own block; Day 3 crab core kept; ~70 min |
 | 23 Nov (W4 D1, deload) | Day 2 added | Both days' sets halved first, then merged |
-| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and solo jazz, then the Day 6 wall sits; ~102 min (was ~85 with the bag) |
+| 14 Nov (W2 D6) | Day 5 (13 Nov) had nothing logged | "Add missed Day 5 to today"; Day 5 core and solo jazz, then the Day 6 wall sits; ~114 min (was ~85 with the bag, ~102 with the routines-only jazz) |
 
 **Notes from implementing PR 25 steps 1 to 3.**
 - *The no-equipment ticks are not in the export*, so the combines store was

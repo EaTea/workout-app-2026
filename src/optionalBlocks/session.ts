@@ -27,9 +27,11 @@ import { optionalBlockKey, type OptionalBlockKey } from "./model";
  * seconds of the timer plan its first interval item would run with the
  * default settings (work, rest, ... as `buildIntervalPlan` builds it, which
  * will include any gear-up segment that plan gains), rounded to the nearest
- * minute with half rounding up. A block with no interval item (the Day 5
- * solo jazz) has no timer to measure, so its estimate is 0; such a block says
- * what a skip saves with `optional.minutes` instead (see `applySkippedBlocks`,
+ * minute with half rounding up. A block with no interval item has no timer to
+ * measure, so its estimate is 0, and a block whose interval item is only part
+ * of it (the Day 5 solo jazz: Charleston intervals in weeks 2 and 6, among
+ * straight-set dances) is underestimated; such a block says what a skip saves
+ * with `optional.minutes` instead (see `applySkippedBlocks`,
  * which prefers it). The injury estimator (`program/injury.ts`) also calls
  * this, and deliberately does not see that override.
  */
