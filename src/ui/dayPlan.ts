@@ -10,7 +10,7 @@ import { itemDisplayName } from "../program/rotation";
 import type { BlockView, ItemView, SessionView } from "../program/schedule";
 import type { TrainingSettings } from "../settings/model";
 import { element } from "./dom";
-import { formatBlockChange, formatBlockTitle, formatItemChange, formatItemDetails, formatItemDose, formatPlanKicker, formatRange, formatTimerAdjustment } from "./format";
+import { formatBlockChange, formatBlockTitle, formatDrawnSteps, formatItemChange, formatItemDetails, formatItemDose, formatPlanKicker, formatRange, formatTimerAdjustment } from "./format";
 import { planRouteHash } from "./router";
 import "./dayPlan.css";
 
@@ -258,6 +258,10 @@ function renderPlanItemRow(programId: string, item: ItemView, phase: string, cha
 
   const text = element("span", "item-text");
   text.append(element("span", "item-name", itemDisplayName(item)));
+  // The steps drawn for each song on the planned date (another week's plan shows that date's own).
+  for (const songLine of formatDrawnSteps(item)) {
+    text.append(element("span", "item-drawn-steps", songLine));
+  }
   if (item.rotatedIn !== undefined) {
     text.append(element("span", "item-rotated-in", `Rotated in for ${item.rotatedIn.originalName}`));
   }

@@ -349,6 +349,17 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
+ * The lines under the name of an item with drawn steps (`SetView.drawnSteps`),
+ * one per set the row still has: "Song 1: Suzie Q · Shorty George". The number
+ * is the set's own song number, so a finish with song 1 done shows only
+ * "Song 2: ...". Empty for every other item, so callers can just loop. Used by
+ * Today (normal and combined days) and the day plans by week.
+ */
+export function formatDrawnSteps(item: ItemView): string[] {
+  return item.sets.flatMap(({ drawnSteps }) => (drawnSteps === undefined ? [] : [`Song ${drawnSteps.songNumber}: ${drawnSteps.steps.join(" · ")}`]));
+}
+
+/**
  * The secondary line facts for an item, in reading order. Only data present
  * in the view is shown (nothing is invented).
  */

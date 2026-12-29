@@ -76,6 +76,18 @@ export interface InjurySwapWire extends NoEquipmentSwapWire {
   perSide?: boolean;
 }
 
+/**
+ * An item's optional steps to draw for each session (`drawSteps`, the solo
+ * jazz "Drawn steps in AABA" drill): the app picks `count` names from `from`.
+ * The model holds it as `BlockItem.drawSteps`.
+ */
+export interface DrawStepsWire {
+  /** At least two different, non-empty step names. */
+  from: string[];
+  /** How many to pick: a whole number or `[min, max]`, with 1 <= min <= max <= the number of names. */
+  count: number | [number, number];
+}
+
 /** One exercise inside a block. `exercise` is a key of `exercises`. */
 export interface ItemWire {
   exercise: string;
@@ -109,14 +121,17 @@ export interface ItemWire {
    * The model holds it as `BlockItem.runsInWeeks`.
    */
   weeks?: number[];
+  /** Optional: step names the app draws from for each session; see `DrawStepsWire`. */
+  drawSteps?: DrawStepsWire;
 }
 
 /**
  * A block-level `optional` marker: the athlete may skip the whole block for a
  * session. `label` names it in the "<label> today?" question. Not to be
  * confused with the item-level `optional: true` flag. `minutes` (a whole number
- * from 1 to 120) is what a skip takes off the header, for a block whose items
- * have no interval timer to measure (the solo jazz finisher).
+ * from 1 to 120) is what a skip takes off the header, for a block whose length
+ * its interval timer can't measure, or not all of it (the solo jazz finisher,
+ * whose only timed item is the Charleston intervals in weeks 2 and 6).
  */
 export interface OptionalBlockWire {
   label: string;
