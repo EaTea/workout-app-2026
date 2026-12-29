@@ -4453,8 +4453,8 @@ deload halving and no power-endurance timer change):
    the legs allow; slow down rather than get sloppy.
 4. `jazz_drawn_steps` ("Drawn steps in AABA"), weeks 3 and 7: `"sets": 2,
    "reps": "1 song each"`, rest 60s, plus the new `drawSteps` field (rules
-   below). The app picks one, two or three steps from the step ladder's
-   list, and Ed works out how to fit them into each phrase's AABA: two A
+   below). The app picks one, two or three steps from a 40-step pool
+   (Ed's answers, below), and Ed works out how to fit them into each phrase's AABA: two A
    bars, one B bar, then an A bar. Cues explain the AABA phrase and leave
    how to place the steps to Ed.
 5. `jazz_five_move_freestyle` ("Five-move freestyle"), weeks 4 and 8:
@@ -4538,11 +4538,18 @@ Each implementation PR is built step by step by a lower-cost implementer
 and challenged by a higher-reasoning reviewer before it opens (CLAUDE.md
 section 10).
 
-**Open questions for Ed.**
-
-- Two songs each for the musicality rules and drawn steps, or one?
-- The step pool: the 12 ladder steps, or add others (Fishtail, Crazy
-  Legs, Cross-Over Kicks)?
+**Ed's answers (29 Dec).** Two songs each for the musicality rules and the
+drawn steps. The draw pool is as many steps as can be found, to keep it a
+challenge: the 12 ladder steps plus Kick-Back Charleston, Boogie Drop,
+Fishtail, Crazy Legs, Cross-Over Kicks, Half Break, Full Break, Shimmy,
+Itch, Knee Slaps, Pecking, Eagle Slide, Stomp Off, Stomp Slide, Heel-Toe,
+Scissors, Skate, Pimp Walk, Cakewalk, Jazz Box, Jig Walk, Spank the Baby,
+Hallelujah, Shuffle Off to Buffalo, Camel Walk, Black Bottom, Tic Toc and
+Hitch Hike (40 names; sources: the lurklurk.org jazz steps list and the
+Wikibooks swing dancing jazz moves page, plus the steps the four routines
+use). The ladder stays at its 12 steps, so the draw often hands Ed a step
+the warm-up didn't rehearse. The list lives inline in the item's
+`drawSteps.from`, so Ed can edit it in the file.
 
 
 ## 6. Worked examples (used as unit-test fixtures)
