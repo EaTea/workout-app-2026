@@ -124,7 +124,8 @@ export interface InjuryStandIn extends NoEquipmentSwap {
  * The steps a drill draws from (`BlockItem.drawSteps`). Each set of each session
  * (one song) shows between `countMin` and `countMax` names from `pool`, chosen by
  * `drawStepsForSession` (stepDraw.ts). The parser guarantees the pool holds at
- * least two different names and 1 <= countMin <= countMax <= pool.length.
+ * least two different names and 1 <= countMin <= countMax <= pool.length. An item with one
+ * always has sets, so every draw has a set to live on (`SetView.drawnSteps`).
  */
 export interface StepDraw {
   /** The step names, in the order written in program.json (picks keep this order). */

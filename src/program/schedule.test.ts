@@ -789,8 +789,8 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
       expect(drill.sets, date).toHaveLength(2);
       expect(drill.sets[0]?.target, date).toEqual({ kind: "text", text: "1 song each" });
       expect(drill.restSec, date).toEqual({ min: 60, max: 60 });
-      expect(drill.drawnSteps, date).toHaveLength(2);
-      for (const songSteps of drill.drawnSteps!) {
+      expect(drill.sets.map((set) => set.drawnSteps?.songNumber), date).toEqual([1, 2]);
+      for (const songSteps of drill.sets.map((set) => set.drawnSteps!.steps)) {
         expect(songSteps.length, date).toBeGreaterThanOrEqual(1);
         expect(songSteps.length, date).toBeLessThanOrEqual(3);
       }

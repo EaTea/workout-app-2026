@@ -214,7 +214,7 @@
     "jazz_drawn_steps": {
       "name": "Drawn steps in AABA",
       "category": "finisher",
-      "cues": ["Each phrase is AABA: two A bars, one B bar, then an A bar", "Fit today's drawn steps (one, two or three) into it however you like", "Keep it going for the whole song"],
+      "cues": ["Each phrase is AABA: two A bars, one B bar, then an A bar", "Fit this song's drawn steps (one, two or three) into it however you like", "Keep it going for the whole song"],
       "evidence": "coaching practice"
     },
     "jazz_five_move_freestyle": {

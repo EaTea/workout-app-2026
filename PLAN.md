@@ -4482,10 +4482,13 @@ The four routines keep their items, cues and doses unchanged.
    block/item position and set number) into a small seeded random
    generator, picks a count in range, then that many distinct names, kept
    in the pool's order so they read like the ladder. Each set (song) gets
-   its own draw, with `|set N` (N from 1) on its seed, so
-   `ItemView.drawnSteps` holds one list per set. The same date always gives
-   the same steps, so a reload, the day plan and a combined day all agree,
-   and nothing needs storing.
+   its own draw, with `|set N` (N from 1) on its seed, held on the set
+   itself (`SetView.drawnSteps { songNumber, steps }`), so a finish of a
+   part-done day or "Half sets today", which cut sets, keeps each remaining
+   song's own steps and number. `drawSteps` therefore needs `sets`; without
+   them it is a parse error. The same date always gives the same steps, so a
+   reload, the day plan and a combined day all agree, and nothing needs
+   storing.
 3. **Where it shows.** One line per song under the item's name, on Today,
    a combined day and the day plans by week alike: "Song 1: Suzie Q ·
    Shorty George", "Song 2: Charleston". A day plan, which may be for
@@ -4535,9 +4538,10 @@ Skipping the jazz on any of these takes 29 min and 1 block off the header
        `drawSteps` with unit tests (accepts, rejects each bad shape);
        `drawStepsForSession` with tests (deterministic per seed, count
        within range, distinct names from the pool, pool order); the
-       "Today's steps" line on Today, day plans and a combined day; the
+       drawn-steps line on Today, day plans and a combined day (now one
+       "Song N:" line per song, step 4); the
        `jazz_drawn_steps` item in weeks 3 and 7; minutes 75 → 79 and skip
-       25 → 29. E2E: Day 5 week 3 shows "Today's steps" with 1–3 names,
+       25 → 29. E2E: Day 5 week 3 shows the drawn steps with 1–3 names,
        the same after a reload.
    - **Merge point:** the full session as above.
 
@@ -4551,8 +4555,8 @@ would ship minutes (75 and 25) that fit no week once its drills exist
        (~114 min); the README table that split the `sameEveryWeek`
        paragraph; the ladder dose ("about 6 min of music", since 12 × 30s
        runs past one song); "Tacky Annie"; step names with spaces at
-       either end are rejected; day plans say "Steps:". Recorded, not
-       changed:
+       either end are rejected; day plans say "Steps:" (since superseded by
+       the per-song "Song N:" lines of step 4). Recorded, not changed:
      - *Estimators:* the injury header and a finish of a part-done Day 5
        weigh the Charleston intervals at their timer length and every
        text-rep dance at 45s, so those headers move by a few minutes from
@@ -4561,6 +4565,12 @@ would ship minutes (75 and 25) that fit no week once its drills exist
 4. [x] **A draw per song** *(behavior change)*: Ed chose (29 Dec) that
        each song gets its own draw rather than one draw covering both, so a
        session works more of the 40 steps. Rules 2 and 3 above.
+5. [x] **Draw kept with its set** *(behavior change)*: a review found that
+       finishing a part-done day and "Half sets today" cut the sets but not
+       the item's draws, so the song lines no longer matched. The draw moved
+       onto the set (rule 2), `drawSteps` now needs `sets`, and the drill's
+       cue says "this song's drawn steps". Unit tests for both paths, E2E for
+       the finish.
 
 Each implementation PR is built step by step by a lower-cost implementer
 and challenged by a higher-reasoning reviewer before it opens (CLAUDE.md

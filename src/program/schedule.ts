@@ -103,10 +103,30 @@ interface IncreaseChoice {
   heldMax?: number;
 }
 
+/**
+ * The steps drawn for one set of an item with `drawSteps` (a set is one song).
+ *  - songNumber: the set's 1-based number in the week's full program dose. It
+ *    stays with the set when sets are later cut, so a carried row whose first
+ *    song is done still calls the other one "Song 2".
+ *  - steps: the names drawn, in pool order
+ */
+export interface DrawnSongSteps {
+  songNumber: number;
+  steps: string[];
+}
+
 /** One set of an item, with its computed rep target. */
 export interface SetView {
   target?: RepTarget;
   load?: string;
+  /**
+   * This set's drawn steps; present only on sets of an item with `drawSteps`.
+   * Fixed by the session's date, day, the row's place in the program and the
+   * set number, and never stored. It lives on the set, not the item, so that
+   * whatever filters or slices `ItemView.sets` (a finish of a part-done day,
+   * "Half sets today") keeps each remaining song's own steps.
+   */
+  drawnSteps?: DrawnSongSteps;
 }
 
 /** Why a row is marked "back" and whether "Half sets today" is still offered on it; see `ItemView.firstTimeBack`. */
@@ -145,14 +165,6 @@ export interface ItemView {
   load?: string;
   note?: string;
   tempo?: string;
-  /**
-   * The steps drawn for this session from the item's `drawSteps`: one list
-   * per set (a set is one song), `drawnSteps[0]` for set 1, each in pool
-   * order. Absent on every other item. Fixed by the session's date, day, the
-   * row's place in the program and the set number, and never stored. Absent
-   * on swap and stand-in views.
-   */
-  drawnSteps?: string[][];
   /**
    * The program's descriptive progression rule (e.g. "+1 rep per minute"),
    * for display as a rule only (the exercise sheet). It is free text and is
@@ -458,7 +470,8 @@ function isDeloadPhase(phase: ProgressionPhase): boolean {
  *   day.blocks [warmup, explosive, main]  -- week 2 drops an emptied "explosive" -->
  *   session    [warmup (position 1), main (position 3)]
  *
- * `sessionSeed` (see `drawSeedOf`) feeds the step draw of items with `drawSteps`.
+ * `sessionSeed` (see `drawSeedOf`) feeds the step draw of items with `drawSteps`:
+ * each of their sets gets its own steps (`SetView.drawnSteps`).
  */
 function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekContext: WeekContext, weekNumber: number, sessionSeed: string): BlockView[] {
   const views: BlockView[] = [];
@@ -477,11 +490,13 @@ function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekCon
       if (item.drawSteps === undefined) return itemView;
 
       const seedKey = `${sessionSeed}|block ${blockIndex + 1}|item ${block.items.indexOf(item) + 1}`;
-      // One draw per set, so each song gets its own steps. An item written
-      // without "sets" is still done once, so it gets one draw.
-      const setCount = Math.max(1, itemView.sets.length);
-      const drawnSteps = Array.from({ length: setCount }, (_unused, setIndex) => drawStepsForSession(item.drawSteps!, `${seedKey}|set ${setIndex + 1}`));
-      return { ...itemView, drawnSteps };
+      // One draw per set, so each song gets its own steps (the parser makes sure
+      // such an item has sets). Swap and stand-in views get none.
+      const sets = itemView.sets.map((set, setIndex) => {
+        const songNumber = setIndex + 1;
+        return { ...set, drawnSteps: { songNumber, steps: drawStepsForSession(item.drawSteps!, `${seedKey}|set ${songNumber}`) } };
+      });
+      return { ...itemView, sets };
     });
     views.push(view);
   });

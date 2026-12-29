@@ -433,7 +433,8 @@ An item can have the app pick steps for each set (song) of each session with
 
 `from` is a list of at least two different, non-empty names (no spaces at either end), and `count` is how
 many to pick for each set: a whole number, or `[min, max]`, with 1 <= min <= max <= the
-number of names. Anything else is an error naming the path. Each set gets its
+number of names. The item must have `"sets"`, since each set is one song with its
+own draw. Anything else is an error naming the path. Each set gets its
 own draw, shown as one line per song under the item's name, on Today (also on
 a combined day) and on the day plans by week: "Song 1: Suzie Q · Boogie Back",
 then "Song 2: Charleston", each in the order the names are listed. The pick is
@@ -441,9 +442,12 @@ seeded from the session's date, day, the row's place in the program and the set
 number, so the same date always shows the same steps (a reload, the day plan and
 a combined day agree) and another date's plan shows that date's own. Nothing is
 stored, so logging and History are unchanged, and editing the list changes what
-a date shows. Before a start date is saved, the day plans count from today, so
-their steps change from one day to the next; adding a break moves later dates
-and so redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
+a date shows. The draw belongs to its set, so when sets are cut the remaining
+songs keep their own steps and numbers: finishing a part-done day with song 1
+done shows only "Song 2: ...", and "Half sets today" keeps "Song 1: ...".
+Before a start date is saved, the day plans count from today, so their steps
+change from one day to the next; adding a break moves later dates and so
+redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
 stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 40 steps
 for each of its 2 songs.
 

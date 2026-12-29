@@ -82,6 +82,16 @@ describe("the drawSteps item field: rejected shapes", () => {
     expect(() => parseProgram(drawProgramJson(drawSteps))).toThrow(message);
   });
 
+  it.each([
+    ["a valid draw", { from: ["A", "B"], count: 1 }],
+    ["a broken draw", ["A", "B"]],
+  ])("rejects %s on an item without sets", (_label, drawSteps) => {
+    const json = drawProgramJson(drawSteps);
+    delete drawItem(json).sets;
+
+    expect(() => parseProgram(json)).toThrow(`${path}: "drawSteps" needs "sets": each set is one song with its own draw`);
+  });
+
   it("can't be set on a no-equipment swap or an injury stand-in", () => {
     const drawSteps = { from: ["A", "B"], count: 1 };
 

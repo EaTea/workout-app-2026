@@ -627,13 +627,15 @@ function warnAboutWeeksWithNoItems(block: Block, dayNumber: DayNumber, blockPath
  * absent stays undefined. `from` must list at least two different, non-empty
  * step names with no spaces at either end and `count` must be a whole number, or `[min, max]`, that the
  * list can supply; anything else is an error, because the session would show
- * fewer or repeated steps. Called by `parseItem`; the pick itself is made per
+ * fewer or repeated steps. The item must also have "sets" (`hasSets`), since
+ * each set is one song with its own draw. Called by `parseItem`; the pick itself is made per
  * session by `drawStepsForSession` (stepDraw.ts).
  */
-function readOptionalStepDraw(record: UnknownRecord, path: string, warnings: ProgramWarning[]): StepDraw | undefined {
+function readOptionalStepDraw(record: UnknownRecord, hasSets: boolean, path: string, warnings: ProgramWarning[]): StepDraw | undefined {
   if (record.drawSteps === undefined) return undefined;
 
   const drawPath = child(path, "drawSteps");
+  if (!hasSets) fail(drawPath, `"drawSteps" needs "sets": each set is one song with its own draw`);
   const drawRecord = expectRecord(record.drawSteps, drawPath);
   collectUnknownFields(drawRecord, DRAW_STEPS_KEYS, drawPath, warnings);
 
@@ -726,7 +728,7 @@ function parseItem(raw: unknown, exercises: Record<string, Exercise>, lengthWeek
     noEquipment,
     injury,
     runsInWeeks: readRunsInWeeks(record, path, lengthWeeks),
-    drawSteps: readOptionalStepDraw(record, path, warnings),
+    drawSteps: readOptionalStepDraw(record, sets.length > 0, path, warnings),
   };
 }
 

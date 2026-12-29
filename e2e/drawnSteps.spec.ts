@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The drawn-steps drill on Day 5 of weeks 3 and 7: start date 2 Nov 2026, so
- * 20 Nov is week 3 day 5. The clock is fixed at noon that day.
+ * 20 Nov is week 3 day 5. The clock starts at noon that day.
  */
 
 /** The names the drill draws from, read from the shipped program so editing the list needs no test change. */
@@ -12,7 +12,7 @@ const POOL: string[] = JSON.parse(readFileSync("public/program.json", "utf-8"))
   .blocks.flatMap((block: { items: { drawSteps?: { from: string[] } }[] }) => block.items)
   .find((item: { drawSteps?: unknown }) => item.drawSteps !== undefined).drawSteps.from;
 
-/** Saves settings before the app first loads and fixes the clock at noon on 20 Nov. */
+/** Saves settings before the app first loads and starts the clock at noon on 20 Nov. */
 async function seedOnWeekThreeDayFive(page: Page): Promise<void> {
   await page.addInitScript((settings) => {
     if (window.localStorage.getItem("explosive-endurance.settings") === null) {
@@ -50,4 +50,25 @@ test("week 3 day 5 shows 1 to 3 drawn steps per song, the same after a reload, o
   await page.goto("/#/plan/5/3");
   await expect(page.getByText("Day 5 · Week 3 of 8")).toBeVisible();
   await expect(stepsLines(page)).toHaveText(shown);
+});
+
+test("finishing week 3 day 5 the next day carries only song 2, with the steps it showed", async ({ page }) => {
+  await seedOnWeekThreeDayFive(page);
+  await page.goto("/");
+  await expect(stepsLines(page)).toHaveText([/^Song 1: /, /^Song 2: /]);
+  const songTwo = (await stepsLines(page).allTextContents())[1]!;
+
+  // Log song 1 only, then come back the next day.
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  await page.getByRole("button", { name: /^✓ Log set/ }).click();
+  await expect(page.locator(".log-set-row").first()).toBeVisible();
+  const restTimer = page.getByRole("dialog", { name: "Rest timer" });
+  if (await restTimer.isVisible()) await restTimer.getByRole("button", { name: "✕ Close" }).click();
+  await page.clock.setSystemTime(new Date("2026-11-21T12:00:00"));
+  await page.goto("/");
+  await page.reload();
+
+  await page.getByRole("button", { name: /^Finish Day 5 today/ }).click();
+
+  await expect(stepsLines(page)).toHaveText([songTwo]);
 });
