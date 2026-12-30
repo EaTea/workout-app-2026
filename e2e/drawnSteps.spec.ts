@@ -75,6 +75,8 @@ test("finishing week 3 day 5 the next day carries only song 2, with the steps it
 
 /** Closes the rest timer that logging a set may open, so the screen under it can be used. */
 async function closeRestTimer(page: Page): Promise<void> {
+  // Wait for the log screen to settle after "Log set" before asking whether the timer opened.
+  await expect(page.locator(".log-set-row").first()).toBeVisible();
   const restTimer = page.getByRole("dialog", { name: "Rest timer" });
   if (await restTimer.isVisible()) await restTimer.getByRole("button", { name: "✕ Close" }).click();
 }
@@ -92,6 +94,8 @@ test("the drill's log screen shows each set's song steps, and on a finish only s
   await expect(logSteps).toHaveText(shown);
   await expect(page.locator(".log-set-current .log-set-steps")).toHaveText(shown[0]!);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // The collapsed row's accessible name replaces its text, so it repeats the steps.
+  await expect(page.getByRole("button", { name: `Set 2, not done, tap to log. ${shown[1]!}`, exact: true })).toBeVisible();
 
   // Logging song 1 collapses its row and opens song 2; the lines stay with their rows.
   await page.getByRole("button", { name: /^✓ Log set/ }).click();
@@ -106,4 +110,39 @@ test("the drill's log screen shows each set's song steps, and on a finish only s
   await page.getByRole("button", { name: /^Finish Day 5 today/ }).click();
   await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
   await expect(logSteps).toHaveText([shown[1]!]);
+});
+
+test("a skipped song keeps its steps on its log screen row", async ({ page }) => {
+  await seedOnWeekThreeDayFive(page);
+  await page.goto("/");
+  await expect(stepsLines(page)).toHaveText([/^Song 1: /, /^Song 2: /]);
+  const shown = await stepsLines(page).allTextContents();
+
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(page.locator(".log-set-skipped .log-set-steps")).toHaveText(shown[0]!);
+  await expect(page.locator(".log-set-current .log-set-steps")).toHaveText(shown[1]!);
+});
+
+test("with song 2 done first, the finish's only log row is Set 1 and says Song 1", async ({ page }) => {
+  await seedOnWeekThreeDayFive(page);
+  await page.goto("/");
+  await expect(stepsLines(page)).toHaveText([/^Song 1: /, /^Song 2: /]);
+  const shown = await stepsLines(page).allTextContents();
+
+  // Open song 2's row and log it, leaving song 1 undone.
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  await page.getByRole("button", { name: /^Set 2, not done, tap to log/ }).click();
+  await expect(page.locator(".log-set-current .log-set-steps")).toHaveText(shown[1]!);
+  await page.getByRole("button", { name: /^✓ Log set/ }).click();
+  await closeRestTimer(page);
+
+  // The next day, the finish carries song 1 only, on Today and on the log screen.
+  await page.clock.setSystemTime(new Date("2026-11-21T12:00:00"));
+  await page.goto("/");
+  await page.reload();
+  await page.getByRole("button", { name: /^Finish Day 5 today/ }).click();
+  await expect(stepsLines(page)).toHaveText([shown[0]!]);
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  await expect(page.locator(".log-set-steps")).toHaveText([shown[0]!]);
 });
