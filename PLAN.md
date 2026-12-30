@@ -4592,6 +4592,45 @@ Squat Charleston, Jump Charleston, Round the World Charleston, Log
 Running, Kick Steps and Gaze Afar, as fundamentals the list missed, for 46 names.
 
 
+### Plan: drawn steps on the log screen *(design)*
+
+Ed asked (30 Dec) for the follow-up left by the solo jazz PR (#76): the
+log screen, where Ed sits between songs, doesn't show the drawn steps;
+only the Today row and the day plans do. *(behavior change)*
+
+**What changes.** On the log screen of an item with drawn steps
+(`jazz_drawn_steps`, Day 5 of weeks 3 and 7), each set row shows its own
+song's steps under the row's values, on the open set and the collapsed
+ones alike:
+
+```
+ Set 1  ✓  1 song                     Set 1  ( )  1 song
+           Song 1: Suzie Q · Skate    (finish     Song 2: Jig Walk
+ Set 2  ( ) 1 song                     day, song 1 done yesterday)
+           Song 2: Jig Walk
+```
+
+- The line reads from the row's set in the item the log screen already
+  builds (`SetView.drawnSteps`), so a finish of a part-done day, whose
+  carried row has only song 2 left, labels it "Song 2" just as Today does,
+  and "Half sets today" leaves only song 1.
+- The words come from the same formatter as Today (`formatDrawnSteps`),
+  split so one set's line can be asked for.
+- Every other item's log screen is unchanged.
+
+**Alternatives considered:** one block of all songs under the title (simpler,
+but on a finish it can't tie a song to the set row being logged).
+
+**Steps and merge point.**
+
+1. [ ] Per-set wording in `format.ts` with a unit test; the log screen's set
+       rows render it; E2E on 20 Nov 2026 (week 3 Day 5): the drill's log
+       screen shows one "Song N:" line per set matching the Today row, and
+       on 21 Nov after "Finish Day 5 today" with song 1 logged, only the
+       Song 2 line. README's `drawSteps` paragraph says where the steps
+       show.
+   - **Merge point:** the log screen shows each song's steps.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
