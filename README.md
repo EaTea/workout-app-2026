@@ -436,7 +436,8 @@ many to pick for each set: a whole number, or `[min, max]`, with 1 <= min <= max
 number of names. The item must have `"sets"`, since each set is one song with its
 own draw. Anything else is an error naming the path. Each set gets its
 own draw, shown as one line per song under the item's name, on Today (also on
-a combined day) and on the day plans by week: "Song 1: Suzie Q · Boogie Back",
+a combined day), on the day plans by week and on the item's log screen (each
+set row, open or not, shows its own song's line): "Song 1: Suzie Q · Boogie Back",
 then "Song 2: Charleston", each in the order the names are listed. The pick is
 seeded from the session's date, day, the row's place in the program and the set
 number, so the same date always shows the same steps (a reload, the day plan and

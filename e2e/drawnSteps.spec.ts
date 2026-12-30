@@ -72,3 +72,38 @@ test("finishing week 3 day 5 the next day carries only song 2, with the steps it
 
   await expect(stepsLines(page)).toHaveText([songTwo]);
 });
+
+/** Closes the rest timer that logging a set may open, so the screen under it can be used. */
+async function closeRestTimer(page: Page): Promise<void> {
+  const restTimer = page.getByRole("dialog", { name: "Rest timer" });
+  if (await restTimer.isVisible()) await restTimer.getByRole("button", { name: "✕ Close" }).click();
+}
+
+test("the drill's log screen shows each set's song steps, and on a finish only song 2's", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await seedOnWeekThreeDayFive(page);
+  await page.goto("/");
+  await expect(stepsLines(page)).toHaveText([/^Song 1: /, /^Song 2: /]);
+  const shown = await stepsLines(page).allTextContents();
+
+  // Set 1 is open and set 2 collapsed: both carry their line.
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  const logSteps = page.locator(".log-set-steps");
+  await expect(logSteps).toHaveText(shown);
+  await expect(page.locator(".log-set-current .log-set-steps")).toHaveText(shown[0]!);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  // Logging song 1 collapses its row and opens song 2; the lines stay with their rows.
+  await page.getByRole("button", { name: /^✓ Log set/ }).click();
+  await closeRestTimer(page);
+  await expect(page.locator(".log-set-logged .log-set-steps")).toHaveText(shown[0]!);
+  await expect(page.locator(".log-set-current .log-set-steps")).toHaveText(shown[1]!);
+
+  // The next day, the finished part's only row is song 2.
+  await page.clock.setSystemTime(new Date("2026-11-21T12:00:00"));
+  await page.goto("/");
+  await page.reload();
+  await page.getByRole("button", { name: /^Finish Day 5 today/ }).click();
+  await page.locator(".item-row", { hasText: "Drawn steps in AABA" }).locator(".item-open").click();
+  await expect(logSteps).toHaveText([shown[1]!]);
+});

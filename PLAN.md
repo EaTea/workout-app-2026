@@ -4623,7 +4623,7 @@ but on a finish it can't tie a song to the set row being logged).
 
 **Steps and merge point.**
 
-1. [ ] Per-set wording in `format.ts` with a unit test; the log screen's set
+1. [x] Per-set wording in `format.ts` with a unit test; the log screen's set
        rows render it; E2E on 20 Nov 2026 (week 3 Day 5): the drill's log
        screen shows one "Song N:" line per set matching the Today row, and
        on 21 Nov after "Finish Day 5 today" with song 1 logged, only the
