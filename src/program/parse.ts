@@ -18,6 +18,7 @@
  *   unknown ──parseProgram──▶ { program: Program, warnings: ProgramWarning[] }
  *               ├─ parseExercise  (per library entry)
  *               ├─ parseDay ─ parseBlock ─ parseItem (resolves exercise ids)
+ *               │                              ├─ readOptionalStepDraw (the item's optional drawn steps)
  *               │                              ├─ parseItemSwap (the item's optional noEquipment swap)
  *               │                              └─ parseInjuryStandIns (the item's optional per-area stand-ins, via parseItemSwap)
  *               ├─ parseInjurySessions (area-free sessions; their blocks go through parseBlock)
@@ -47,6 +48,7 @@ import type {
   Range,
   Reps,
   SetPrescription,
+  StepDraw,
   WarmupRotation,
 } from "./model";
 import { DAYS_PER_WEEK, INJURY_AREAS, INJURY_LOAD_LEVELS, MAX_GEAR_UP_SECONDS } from "./model";
@@ -55,6 +57,7 @@ import type {
   OptionalBlockWire,
   CombiningWire,
   DayWire,
+  DrawStepsWire,
   EvidenceWire,
   ExerciseWire,
   FatigueCheckWire,
@@ -106,8 +109,9 @@ const BLOCK_KEYS = allowedKeysOf<BlockWire>()(["type", "format", "rounds", "minu
 const MAX_SKIP_MINUTES = 120;
 const OPTIONAL_BLOCK_KEYS = allowedKeysOf<OptionalBlockWire>()(["label", "minutes"]);
 const ITEM_KEYS = allowedKeysOf<ItemWire>()([
-  "exercise", "format", "sets", "reps", "repsPctOfMax", "restSec", "minutes", "rounds", "workSec", "gearUpSec", "durationSec", "perSide", "optional", "sameEveryWeek", "load", "note", "tempo", "weeklyIncrease", "noEquipment", "injury", "weeks",
+  "exercise", "format", "sets", "reps", "repsPctOfMax", "restSec", "minutes", "rounds", "workSec", "gearUpSec", "durationSec", "perSide", "optional", "sameEveryWeek", "load", "note", "tempo", "weeklyIncrease", "noEquipment", "injury", "weeks", "drawSteps",
 ]);
+const DRAW_STEPS_KEYS = allowedKeysOf<DrawStepsWire>()(["from", "count"]);
 const NO_EQUIPMENT_SWAP_KEYS = allowedKeysOf<NoEquipmentSwapWire>()(["exercise", "reps", "durationSec", "load", "note", "tempo"]);
 /** Keys an injury stand-in may set: a swap's own, plus `perSide`. */
 const INJURY_STAND_IN_KEYS = [...NO_EQUIPMENT_SWAP_KEYS, "perSide"];
@@ -497,6 +501,10 @@ function parseItemSwap(
       // The schedule drops the original's gear-up for a swap (applyNoEquipmentSwap), so it is never "kept".
       fail(child(path, key), `${swapLabel} has no gear-up break, so it can't be set here`);
     }
+    if (key === "drawSteps") {
+      // Likewise: the drawn steps belong to the original drill, so a swap drops them (applyStandIn).
+      fail(child(path, key), `${swapLabel} has no drawn steps, so "drawSteps" can't be set here`);
+    }
     if (keptKeys.includes(key)) {
       fail(child(path, key), `a swap keeps "${key}" from the original item, so it can't be set here`);
     }
@@ -614,6 +622,43 @@ function warnAboutWeeksWithNoItems(block: Block, dayNumber: DayNumber, blockPath
   });
 }
 
+/**
+ * Reads an item's optional `drawSteps` object into the model's `StepDraw`:
+ * absent stays undefined. `from` must list at least two different, non-empty
+ * step names with no spaces at either end and `count` must be a whole number, or `[min, max]`, that the
+ * list can supply; anything else is an error, because the session would show
+ * fewer or repeated steps. The item must also have "sets" (`hasSets`), since
+ * each set is one song with its own draw. Called by `parseItem`; the pick itself is made per
+ * session by `drawStepsForSession` (stepDraw.ts).
+ */
+function readOptionalStepDraw(record: UnknownRecord, hasSets: boolean, path: string, warnings: ProgramWarning[]): StepDraw | undefined {
+  if (record.drawSteps === undefined) return undefined;
+
+  const drawPath = child(path, "drawSteps");
+  if (!hasSets) fail(drawPath, `"drawSteps" needs "sets": each set is one song with its own draw`);
+  const drawRecord = expectRecord(record.drawSteps, drawPath);
+  collectUnknownFields(drawRecord, DRAW_STEPS_KEYS, drawPath, warnings);
+
+  const fromPath = child(drawPath, "from");
+  const pool = readStringList(drawRecord, "from", drawPath);
+  pool.forEach((name, index) => {
+    if (name.trim() === "") fail(`${fromPath}[${index}]`, "expected a step name but found an empty string");
+    // Spaces at either end would show on Today and let "A" and "A " pass as two different steps.
+    if (name.trim() !== name) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} has spaces at the start or end`);
+    if (pool.indexOf(name) !== index) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} is listed more than once`);
+  });
+  if (pool.length < 2) fail(fromPath, `expected at least 2 step names but found ${pool.length}`);
+
+  const countPath = child(drawPath, "count");
+  const count = drawRecord.count ?? fail(countPath, "field is missing");
+  const { min, max } = parseRange(count, countPath);
+  if (!Number.isInteger(min) || !Number.isInteger(max)) fail(countPath, `expected whole numbers of steps but found ${JSON.stringify(count)}`);
+  if (min < 1) fail(countPath, `expected at least 1 step but found ${min}`);
+  if (max > pool.length) fail(countPath, `can't draw ${max} steps from a list of ${pool.length}`);
+
+  return { pool, countMin: min, countMax: max };
+}
+
 /** Converts one block item, looking its exercise id up in the library. */
 function parseItem(raw: unknown, exercises: Record<string, Exercise>, lengthWeeks: number, path: string, warnings: ProgramWarning[]): BlockItem {
   const record = expectRecord(raw, path);
@@ -683,6 +728,7 @@ function parseItem(raw: unknown, exercises: Record<string, Exercise>, lengthWeek
     noEquipment,
     injury,
     runsInWeeks: readRunsInWeeks(record, path, lengthWeeks),
+    drawSteps: readOptionalStepDraw(record, sets.length > 0, path, warnings),
   };
 }
 

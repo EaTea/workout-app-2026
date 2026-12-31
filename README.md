@@ -370,15 +370,26 @@ deload halving of its sets, minutes or rounds, so it is the same in all 8 weeks
 (and Today shows no "Power endurance" line for it; in deload and power
 endurance weeks its row says "Same every week" instead). The shipped program
 uses it for the Day 6 wall sit (a finisher after the Zercher split squat: 5
-rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher,
-four solo jazz routines (The Big Apple, The Shim Sham, The Tranky Doo and
-Mama's Stew, one run-through of each with 60s rest; Day 5 is ~67 min). Anything but true or false is
+rounds of 90s with 60s rest, Day 6 is ~42 min) and for the Day 5 finisher, a
+solo jazz practice session (Day 5 is ~79 min): a vernacular step ladder (30s on
+each of 12 steps, about 6 min of music), four routines (The Big Apple, The Shim Sham, The
+Tranky Doo and Mama's Stew, one run-through of each with 60s rest), then a
+closing drill that depends on the week (table below). A `sameEveryWeek` that is anything but true or false is
 an error, and so is combining it with `weeklyIncrease` or putting it in a block
 with its own `rounds` or `minutes` (both would still change from week to week).
 
+The Day 5 closing drills by week:
+
+| Weeks | Closing drill |
+| --- | --- |
+| 1, 5 | Musicality rules: 2 songs of freestyle, one rule each, 60s rest |
+| 2, 6 | Charleston intervals: 6 rounds of 30s work / 30s rest, on the interval timer |
+| 3, 7 | Drawn steps in AABA: 2 songs, 60s rest; the app draws 1 to 3 steps for each song, to work into each phrase (two A bars, one B bar, an A bar) |
+| 4, 8 | Five-move freestyle: 1 song of step, stomp off, slide, kick or hold |
+
 A whole block can be made optional with a block-level `"optional": { "label":
 "Boxing" }` (the shipped Day 1 heavy bag finisher has it, and the Day 5 solo
-jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 17 }`). Today
+jazz finisher is `"optional": { "label": "Solo jazz", "minutes": 29 }`). Today
 then asks "Boxing today?" under the header, with **Yes** (the default, the
 program as written) and **Skip**. Once skipped, the block shows as one line,
 "Boxing skipped today · Add it back", which keeps its block number; "Add it
@@ -411,6 +422,34 @@ Last time and Progress match a logged set to the first item with that exercise.
 week of the program. Deload halving and the power-endurance changes apply to
 whichever item runs that week. `weeks` can't be set inside a `noEquipment`
 swap, because the swap keeps the original's weeks.
+
+An item can have the app pick steps for each set (song) of each session with
+`"drawSteps"`:
+
+```json
+{ "exercise": "jazz_drawn_steps", "sets": 2, "reps": "1 song each",
+  "drawSteps": { "from": ["Charleston", "Suzie Q", "Boogie Back"], "count": [1, 3] } }
+```
+
+`from` is a list of at least two different, non-empty names (no spaces at either end), and `count` is how
+many to pick for each set: a whole number, or `[min, max]`, with 1 <= min <= max <= the
+number of names. The item must have `"sets"`, since each set is one song with its
+own draw. Anything else is an error naming the path. Each set gets its
+own draw, shown as one line per song under the item's name, on Today (also on
+a combined day) and on the day plans by week: "Song 1: Suzie Q · Boogie Back",
+then "Song 2: Charleston", each in the order the names are listed. The pick is
+seeded from the session's date, day, the row's place in the program and the set
+number, so the same date always shows the same steps (a reload, the day plan and
+a combined day agree) and another date's plan shows that date's own. Nothing is
+stored, so logging and History are unchanged, and editing the list changes what
+a date shows. The draw belongs to its set, so when sets are cut the remaining
+songs keep their own steps and numbers: finishing a part-done day with song 1
+done shows only "Song 2: ...", and "Half sets today" keeps "Song 1: ...".
+Before a start date is saved, the day plans count from today, so their steps
+change from one day to the next; adding a break moves later dates and so
+redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury`
+stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 46 steps
+for each of its 2 songs.
 
 An interval item (the heavy bag) can carry `"gearUpSec"`, a number of seconds
 (0 or more) of break before round 1: its timer opens with a "GEAR UP" countdown

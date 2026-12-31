@@ -193,6 +193,36 @@
       "cues": ["Dance it once through to its song", "If a section is rusty, mark it slowly once first", "Stay light on the feet and keep the energy up to the end"],
       "evidence": "coaching practice"
     },
+    "jazz_step_ladder": {
+      "name": "Vernacular step ladder",
+      "category": "finisher",
+      "cues": ["30s on each step, moving straight into the next without stopping", "Keep the bounce all the way through", "In order: Charleston, Suzie Q, Fall Off the Log, Boogie Back, Boogie Forward, Apple Jacks, Shorty George, Tacky Annie, Truckin', Scarecrow, Mess Around, Kick-Ball-Change"],
+      "evidence": "coaching practice"
+    },
+    "jazz_musicality_rules": {
+      "name": "Musicality rules",
+      "category": "finisher",
+      "cues": ["Freestyle each song under one rule; pick one:", "Charleston variations only", "Hit every break and stop", "Alternate 8 counts of a set step with 8 counts improvised", "Dance only on the off-beats for a chorus"],
+      "evidence": "coaching practice"
+    },
+    "charleston_intervals": {
+      "name": "Charleston intervals",
+      "category": "finisher",
+      "cues": ["Fast Charleston, as big and clean as the legs allow", "Slow down rather than get sloppy"],
+      "evidence": "coaching practice"
+    },
+    "jazz_drawn_steps": {
+      "name": "Drawn steps in AABA",
+      "category": "finisher",
+      "cues": ["Each phrase is AABA: two A bars, one B bar, then an A bar", "Fit this song's drawn steps (one, two or three) into it however you like", "Keep it going for the whole song"],
+      "evidence": "coaching practice"
+    },
+    "jazz_five_move_freestyle": {
+      "name": "Five-move freestyle",
+      "category": "finisher",
+      "cues": ["For the whole song, every move is one of: step, stomp off, slide, kick or hold", "Let the music decide which"],
+      "evidence": "coaching practice"
+    },
     "wall_sit": {
       "name": "Wall sit",
       "category": "finisher",
@@ -506,7 +536,7 @@
     {
       "day": 5,
       "focus": "Upper: overhead",
-      "targetMinutes": 67,
+      "targetMinutes": 79,
       "blocks": [
         { "type": "warmup", "format": "superset", "rounds": 2, "items": [
           { "exercise": "ytwi", "reps": "12-15", "injury": { "shoulder": { "exercise": "dead_bug_legs_only", "reps": "8 per side" } } },
@@ -528,11 +558,16 @@
           { "exercise": "back_extension", "sets": 3, "reps": 20, "load": "bodyweight", "note": "Slow; stays bodyweight because Day 4 loads the lower back", "noEquipment": { "exercise": "prone_back_extension", "reps": 25, "note": "The Day 5 lower-back rule still applies: cut to 2 sets if the lower back feels tight", "tempo": "2s hold at the top, slow" }, "injury": { "shoulder": { "exercise": "bodyweight_back_extension", "load": "bodyweight", "note": "Slow; stays bodyweight because Day 4 loads the lower back" } } },
           { "exercise": "hollow_hold", "sets": 2, "durationSec": 30, "optional": true, "injury": { "shoulder": { "exercise": "hollow_hold_arms_by_sides" } } }
         ]},
-        { "type": "finisher", "optional": { "label": "Solo jazz", "minutes": 17 }, "items": [
+        { "type": "finisher", "optional": { "label": "Solo jazz", "minutes": 29 }, "items": [
+          { "exercise": "jazz_step_ladder", "sets": 1, "reps": "30s each step, about 6 min of music (~160 bpm)", "sameEveryWeek": true },
           { "exercise": "big_apple", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
           { "exercise": "shim_sham", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
           { "exercise": "tranky_doo", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
-          { "exercise": "mamas_stew", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true }
+          { "exercise": "mamas_stew", "sets": 1, "reps": "1 run-through to the music", "restSec": 60, "sameEveryWeek": true },
+          { "exercise": "jazz_musicality_rules", "weeks": [1, 5], "sets": 2, "reps": "1 song of freestyle, one rule", "restSec": 60, "sameEveryWeek": true },
+          { "exercise": "charleston_intervals", "weeks": [2, 6], "format": "interval", "rounds": 6, "workSec": 30, "restSec": 30, "sameEveryWeek": true },
+          { "exercise": "jazz_drawn_steps", "weeks": [3, 7], "sets": 2, "reps": "1 song each", "restSec": 60, "sameEveryWeek": true, "drawSteps": { "from": ["Charleston", "Suzie Q", "Fall Off the Log", "Boogie Back", "Boogie Forward", "Apple Jacks", "Shorty George", "Tacky Annie", "Truckin'", "Scarecrow", "Mess Around", "Kick-Ball-Change", "Kick-Back Charleston", "Boogie Drop", "Fishtail", "Crazy Legs", "Cross-Over Kicks", "Half Break", "Full Break", "Shimmy", "Itch", "Knee Slaps", "Pecking", "Eagle Slide", "Stomp Off", "Stomp Slide", "Heel-Toe", "Scissors", "Skate", "Pimp Walk", "Cakewalk", "Jazz Box", "Jig Walk", "Spank the Baby", "Hallelujah", "Shuffle Off to Buffalo", "Camel Walk", "Black Bottom", "Tic Toc", "Hitch Hike", "Squat Charleston", "Jump Charleston", "Round the World Charleston", "Log Running", "Kick Steps", "Gaze Afar"], "count": [1, 3] } },
+          { "exercise": "jazz_five_move_freestyle", "weeks": [4, 8], "sets": 1, "reps": "1 song", "sameEveryWeek": true }
         ]}
       ]
     },

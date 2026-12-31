@@ -272,7 +272,7 @@ test("heavy-bag rounds are just ticked, and a ?date= preview logs to that date",
   await expect(row(page, "Heavy bag").locator(".item-progress")).toHaveCount(0);
 });
 
-test("Day 5 ends with the four solo jazz routines, not boxing, and each logs on its own", async ({ page }) => {
+test("Day 5 has the four solo jazz routines, not boxing, and each logs on its own", async ({ page }) => {
   await seedStoredSettings(page);
   // 13 Nov is week 2, day 5. The clock is set to it: a date after the app's today can't be logged.
   await page.clock.install({ time: new Date("2026-11-13T12:00:00") });

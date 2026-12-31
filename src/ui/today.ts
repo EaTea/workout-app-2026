@@ -48,7 +48,7 @@ import { currentRestSeconds, openRestTimer } from "./restTimer";
 import { openTimer, type TimerRoundAction } from "./timerView";
 import { todayRowKey } from "./returnScroll";
 import { buildRepsAction, buildRoundAction, type RowTimerLogging, type TimerRepsAction, type TimerSetLoggingSource } from "./timerSetLogging";
-import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatItemDetails, formatItemDose, formatSessionKicker, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
+import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatDrawnSteps, formatItemDetails, formatItemDose, formatSessionKicker, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
 
 /**
  * The Today screen. Rendered by app.ts for `#/today`.
@@ -745,6 +745,10 @@ function renderItemRow(
     text.append(nameLine);
   } else {
     text.append(element("span", "item-name", itemDisplayName(item)));
+  }
+  // The drawn-steps drill: which steps to work into the dancing, song by song.
+  for (const songLine of formatDrawnSteps(item)) {
+    text.append(element("span", "item-drawn-steps", songLine));
   }
   // A finish's half-done exercise: the row counts only the sets left, so say what was done yesterday.
   if (item.carriedFromYesterday !== undefined) {

@@ -1,6 +1,7 @@
 import type { Block, BlockItem, Exercise, Format, InjuryArea, InjuryLoadLevel, NoEquipmentSwap, OptionalBlock, Program, ProgressionPhase, Range, Reps, TimerAdjustments } from "./model";
 import { DAYS_PER_WEEK, INJURY_AREAS, MAX_INTERVAL_WORK_SECONDS, MAX_REST_SECONDS, MIN_TIMER_SECONDS } from "./model";
 import { applyRotationToBlocks } from "./rotation";
+import { drawStepsForSession } from "./stepDraw";
 import { dateOfProgramDay, programStatus } from "./calendar";
 import type { TrainingBreak } from "../break/model";
 import type { TrainingSettings } from "../settings/model";
@@ -102,10 +103,30 @@ interface IncreaseChoice {
   heldMax?: number;
 }
 
+/**
+ * The steps drawn for one set of an item with `drawSteps` (a set is one song).
+ *  - songNumber: the set's 1-based number in the week's full program dose. It
+ *    stays with the set when sets are later cut, so a carried row whose first
+ *    song is done still calls the other one "Song 2".
+ *  - steps: the names drawn, in pool order
+ */
+export interface DrawnSongSteps {
+  songNumber: number;
+  steps: string[];
+}
+
 /** One set of an item, with its computed rep target. */
 export interface SetView {
   target?: RepTarget;
   load?: string;
+  /**
+   * This set's drawn steps; present only on sets of an item with `drawSteps`.
+   * Fixed by the session's date, day, the row's place in the program and the
+   * set number, and never stored. It lives on the set, not the item, so that
+   * whatever filters or slices `ItemView.sets` (a finish of a part-done day,
+   * "Half sets today") keeps each remaining song's own steps.
+   */
+  drawnSteps?: DrawnSongSteps;
 }
 
 /** Why a row is marked "back" and whether "Half sets today" is still offered on it; see `ItemView.firstTimeBack`. */
@@ -319,7 +340,7 @@ export function buildSession(program: Program, settings: TrainingSettings, date:
     isDeload: weekContext.isDeload,
     focus: day.focus,
     targetMinutes: day.targetMinutes,
-    blocks: applyRotationToBlocks(buildBlocksForWeek(day.blocks, settings, weekContext, week), week, program.warmupRotation),
+    blocks: applyRotationToBlocks(buildBlocksForWeek(day.blocks, settings, weekContext, week, drawSeedOf(date, dayNumber)), week, program.warmupRotation),
   };
 }
 
@@ -336,7 +357,7 @@ export function buildBlocksForDate(program: Program, settings: TrainingSettings,
   if (status.kind !== "active") return undefined;
 
   const weekContext = buildWeekContext(program, settings, status.week, phaseForWeek(program, status.week));
-  return buildBlocksForWeek(blocks, settings, weekContext, status.week);
+  return buildBlocksForWeek(blocks, settings, weekContext, status.week, drawSeedOf(date, status.dayNumber));
 }
 
 /** The week's deload/retest/increase facts every item of that week is built with. `settings.startDate` must be set (the caller saw an active status). */
@@ -448,18 +469,44 @@ function isDeloadPhase(phase: ProgressionPhase): boolean {
  *
  *   day.blocks [warmup, explosive, main]  -- week 2 drops an emptied "explosive" -->
  *   session    [warmup (position 1), main (position 3)]
+ *
+ * `sessionSeed` (see `drawSeedOf`) feeds the step draw of items with `drawSteps`:
+ * each of their sets gets its own steps (`SetView.drawnSteps`).
  */
-function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekContext: WeekContext, weekNumber: number): BlockView[] {
+function buildBlocksForWeek(blocks: Block[], settings: TrainingSettings, weekContext: WeekContext, weekNumber: number, sessionSeed: string): BlockView[] {
   const views: BlockView[] = [];
 
   blocks.forEach((block, blockIndex) => {
     const itemsThisWeek = block.items.filter((item) => item.runsInWeeks === "everyWeek" || item.runsInWeeks.has(weekNumber));
     if (itemsThisWeek.length === 0) return;
 
-    views.push(buildBlock({ ...block, items: itemsThisWeek }, blockIndex + 1, settings, weekContext));
+    const view = buildBlock({ ...block, items: itemsThisWeek }, blockIndex + 1, settings, weekContext);
+
+    // `view.items` matches `itemsThisWeek` one for one. The item is seeded by its
+    // place in the program's block, not in this week's (or a trimmed combined
+    // day's) list, so every screen draws the same steps for it.
+    view.items = view.items.map((itemView, index) => {
+      const item = itemsThisWeek[index]!;
+      if (item.drawSteps === undefined) return itemView;
+
+      const seedKey = `${sessionSeed}|block ${blockIndex + 1}|item ${block.items.indexOf(item) + 1}`;
+      // One draw per set, so each song gets its own steps (the parser makes sure
+      // such an item has sets). Swap and stand-in views get none.
+      const sets = itemView.sets.map((set, setIndex) => {
+        const songNumber = setIndex + 1;
+        return { ...set, drawnSteps: { songNumber, steps: drawStepsForSession(item.drawSteps!, `${seedKey}|set ${songNumber}`) } };
+      });
+      return { ...itemView, sets };
+    });
+    views.push(view);
   });
 
   return views;
+}
+
+/** The part of a step draw's seed that names the session: its calendar date and program day. */
+function drawSeedOf(date: string, dayNumber: number): string {
+  return `${date}|day ${dayNumber}`;
 }
 
 /** Builds one block (at `position` in the program day); warm-ups are never halved in a deload. */
@@ -587,7 +634,8 @@ function buildItemView(item: BlockItem, settings: TrainingSettings, blockHalve: 
  *                   │            sameEveryWeek
  *                   ├─ swap's:   exercise (and exerciseId), load, note, tempo
  *                   │            (never the original's: those describe its kit)
- *                   ├─ dropped:  gearUpSec (it is about the original's kit)
+ *                   ├─ dropped:  gearUpSec (it is about the original's kit) and
+ *                   │            drawSteps (they are the original drill's)
  *                   └─ swap's if given, else the original's: reps, durationSec
  *                      (for items with sets, each set takes the swap's reps and
  *                       loses its own load such as "heavy")
@@ -627,6 +675,8 @@ export function applyStandIn(item: BlockItem, swap: NoEquipmentSwap & { perSide?
     durationSec: swap.durationSec ?? item.durationSec,
     // The gear-up break is about boxing kit (wraps, gloves); the swap needs none.
     gearUpSec: undefined,
+    // Drawn steps belong to the original drill, not to what replaces it.
+    drawSteps: undefined,
     load: swap.load,
     note: swap.note,
     tempo: swap.tempo,
