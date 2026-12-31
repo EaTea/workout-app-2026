@@ -4685,11 +4685,12 @@ Ed hasn't asked for, so the fix stays in the pre-fill.
 
 **Steps and merge point.**
 
-1. [ ] `plannedRepsForSet` reads the leading number of worded targets as
+1. [x] `plannedRepsForSet` reads the leading number of worded targets as
        above, with unit tests for every target in the table and for the
        ones that stay empty; E2E: on 3 Nov 2026 (week 1 Day 2) the duck
        walk's log screen starts at 30, and on 4 Nov (Day 3) the plate halo
        starts at 8, both editable. README's logging paragraph mentions it.
+   - Done: `leadingRepCount` in `log/itemSets.ts`, with unit and E2E tests.
    - **Merge point:** worded rep targets pre-fill the reps box.
 
 ### Plan: lighter Day 5 back extensions *(design)*

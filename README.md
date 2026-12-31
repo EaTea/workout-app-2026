@@ -33,8 +33,10 @@ too, with Undo until the first set. Last night's sets stay under their own
 date in History.
 
 Tapping an exercise on Today opens its log screen: tick sets off one at a time
-with reps and kg steppers (pre-filled from the previous set or the plan; kg
-moves in 2.5 kg steps and the number can be tapped to type, e.g. 22.5), an
+with reps and kg steppers (pre-filled from the previous set or the plan, where
+worded targets such as "8 per side" or "30 steps" pre-fill their number, while
+times, distances and songs don't; kg moves in 2.5 kg steps and the number can
+be tapped to type, e.g. 22.5), an
 optional note, Skip, and "Log all as planned" (handy after an EMOM; it keeps
 the edits made to the current set). Logging a set that has a prescribed rest
 opens the rest timer already running. Logged sets can be

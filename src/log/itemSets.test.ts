@@ -91,6 +91,57 @@ describe("plannedRepsForSet and setNeedsMax", () => {
   });
 });
 
+describe("plannedRepsForSet with worded targets", () => {
+  /** An item whose sets all have the given free-text target, as `parseReps` produces for worded reps. */
+  function worded(text: string): ItemView {
+    return makeItem({ sets: setsOf(2, { kind: "text", text }) });
+  }
+
+  it.each([
+    ["8 per side", 8],
+    ["12–15 per side", 12],
+    ["12–15 each way", 12],
+    ["8 each direction", 8],
+    ["30 steps", 30],
+    ["5 each side", 5],
+    ["10 each foot", 10],
+    ["10 each", 10],
+    ["10 each way", 10],
+    ["10 steps", 10],
+    ["10 steps each way", 10],
+  ])("reads the rep count of %j", (text, reps) => {
+    expect(plannedRepsForSet(worded(text), 1)).toBe(reps);
+  });
+
+  it("accepts a hyphen range with spaces, any letter case and surrounding space", () => {
+    expect(plannedRepsForSet(worded("  12 - 15 Per Side "), 1)).toBe(12);
+  });
+
+  it.each([
+    "10s hold each way",
+    "3-5 min",
+    "10-20 min",
+    "30-40 m",
+    "40-60 m",
+    "30s each step, about 6 min of music (~160 bpm)",
+    "1 song",
+    "1 song each",
+    "1 song of freestyle, one rule",
+    "1 run-through to the music",
+    "easy, ~50% effort",
+  ])("finds no rep count in %j", (text) => {
+    expect(plannedRepsForSet(worded(text), 1)).toBeUndefined();
+  });
+
+  it("pre-fills on a first session, but the previous set this session still wins", () => {
+    const item = worded("8 per side");
+    const firstSet: LoggedSet = { exerciseId: "x", blockPosition: 1, setNumber: 1, reps: 10, loggedAt: new Date() };
+
+    expect(prefillForSet(item, 1, [], undefined)).toEqual({ reps: 8, loadKg: 0 });
+    expect(prefillForSet(item, 2, [firstSet], undefined)).toEqual({ reps: 10, loadKg: 0 });
+  });
+});
+
 describe("choosePrefill", () => {
   it("prefers the previous set this session, including its load", () => {
     expect(choosePrefill({ previousSetThisSession: { reps: 7, loadKg: 6 }, lastTimeSet: { reps: 5, loadKg: 4 }, plannedReps: 6, planTargetChanged: false }))
