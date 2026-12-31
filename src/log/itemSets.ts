@@ -98,8 +98,10 @@ const LEADING_REPS_PATTERN = /^(\d+)(?:\s*[-–]\s*\d+)?\s+(.+)$/;
  */
 function leadingRepCount(text: string): number | undefined {
   const match = LEADING_REPS_PATTERN.exec(text.trim());
-  // Both groups are required by the pattern; the fallback only satisfies the type checker.
-  const [, count, words = ""] = match ?? [];
+  if (match === null) return undefined;
+
+  // Both groups always match when the pattern does; the defaults only satisfy the type checker.
+  const [, count = "", words = ""] = match;
   return REP_COUNTING_WORDS.has(words.toLowerCase()) ? Number(count) : undefined;
 }
 
