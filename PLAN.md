@@ -1381,7 +1381,7 @@ Core and finisher:
 | Day | Original | Swap | Dose (week 1) | Cues |
 | --- | --- | --- | --- | --- |
 | 1 | Back extension 4 × 12–15 holding a plate, 2s hold at the top | Prone back extension | 4 × 15–20, 2s hold at the top | Face down on the floor, hands by the ears; lift the chest so the extra range comes from the upper back, not the lower back |
-| 5 | Back extension 3 × 20 bodyweight | Prone back extension | 3 × 25, 2s hold at the top, slow | As above. The Day 5 lower-back rule still applies |
+| 5 | Back extension 3 × 10 bodyweight (3 × 20 until 1 Jan) | Prone back extension | 3 × 15, 2s hold at the top, slow (3 × 25 until 1 Jan) | As above. The Day 5 lower-back rule still applies |
 | 1 | Hanging leg raise 3 × 6–10 | Lying leg raise | 3 × 10–15, 2–3s lowering | Hands under the hips, lower back stays down; bent knees to make it easier |
 | 5 | Hanging leg raise 4 × 8–12, 2–3s lowering | Lying leg raise | 4 × 15–20, 2–3s lowering | As above |
 | 1, 5 | Heavy bag 4–5 rounds × 20–30s / 30s rest | Shadow boxing | 4–5 rounds × 20–30s / 30s rest (power endurance +5s still applies) | Snap every punch back as fast as it went out; hands up; move the feet |
@@ -4651,10 +4651,13 @@ asked for a target of at least 10. *(behavior change, content only)*
   sets if tight) stay. A deload still halves it to 2 × 10.
 - Its no-equipment swap (prone back extension): `"reps": 25` becomes
   `"reps": 15`. Lying on the floor has a shorter range than the bench, so
-  it keeps a little more than the bench's 10, in the same ratio as Day 1
-  (12–15 on the bench, 15–20 prone).
-- Day 1's back extensions (4 × 12–15 holding a plate) and the core
-  progression text are unchanged.
+  it keeps a little more than the bench's 10 (Day 1 likewise pairs 12–15
+  on the bench with 15–20 prone; 15 is a rounder, slightly easier step
+  than the strict ratio's 12–13).
+- Day 1's back extensions (4 × 12–15 holding a plate) are unchanged. The
+  core progression text becomes "Day 1: build to 20 reps, then add load.
+  Day 5 stays at 10, bodyweight", so it no longer reads as "build Day 5
+  back to 20" (changed after the challenger review).
 - **Minutes:** about 30 fewer slow reps is about a minute, so Day 5 reads
   ~78 instead of ~79; the weekly headline stays "about 4 h 45 min". The
   estimators count sets, so they don't move.
@@ -4665,10 +4668,14 @@ endurance work spread out.
 
 **Steps and merge point.**
 
-1. [ ] The two rep figures and Day 5's minutes in `public/program.json`, the
+1. [x] The two rep figures and Day 5's minutes in `public/program.json`, the
        tests that pin Day 5's back extensions, its swap and the minutes
        (unit: 3 × 10, 2 × 10 in a deload, prone swap 15), README and the
        program document (project files) where they say 3 × 20.
+2. [x] **Fixes from the challenger review:** the progression text (above);
+       a test pins the Day 5 shoulder stand-in at 10; the PR 17 swap table
+       and an E2E comment carry the new figures. The program document in
+       the project files is updated when this merges.
    - **Merge point:** Day 5 asks for 3 × 10 back extensions.
 
 ## 6. Worked examples (used as unit-test fixtures)
@@ -4694,7 +4701,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 25 Nov | W4 D3 | Deload | Core: 2 × 10 and 2 × 6, rest 45–60s |
 | 2 Dec | W5 D3 | Power endurance | Core: 3 × 10 and 3 × 6, rest 30–45s (Rest button 30s) |
 | 23 Dec | W8 D3 | Deload + retest | Core: 2 × 10 and 2 × 6, rest 45–60s |
-| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 291 min a week (57+32+49+32+79+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz practice, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
+| (no start date) | — | — | Overview: 8 weeks, 6 training days, about 290 min a week (57+32+49+32+78+42 from the shipped `program.json`, after the Day 3 crawl, the negative pull-ups, Day 5's solo jazz practice, the neck isometrics, the duck walks and the farmers walks); phases Base W1–3, Deload W4, Power endurance W5–7, Deload + retest W8; CTA "Start Day 1: Upper: pull" |
 | 9 Nov (start 2 Nov) | W2 D1 | Base | Overview CTA "Go to today: Week 2 · Day 1"; week 2 highlighted |
 | 8 Nov (start 2 Nov) | W1 D7 | Base | Overview CTA "Go to today: Rest day" |
 | Day plan, start 2 Nov, max 12 / 15 | Day 1, W1 → W2 | Base | Pull-up EMOM 4 → 5 / min ("Changed: 4 / min in week 1"); med ball slams 6 × 6 unchanged, so no line |
@@ -4730,7 +4737,7 @@ Start date 2 Nov 2026, max pull-ups 12, max dips 15.
 | 4 Nov | W1 D3 | Base | Chair dips 9-min EMOM × 8–10; water jug halo 8 each direction; plank shoulder taps 12–15 per side |
 | 5 Nov | W1 D4 | Base | Backpack swings 8-min EMOM × 12–15; backpack single-leg RDL 3 × 12–15 per leg, 3s lowering, 3s hold at the bottom |
 | 26 Nov | W4 D4 | Deload | Backpack swings 4 min × 12–15; backpack single-leg RDL 2 × 12–15 per leg |
-| 6 Nov | W1 D5 | Base | Backpack push press 5 × 5, 45s rest; pike push-ups 3 × 15–20, 60s rest, 2s lowering; lying leg raise 4 × 15–20; prone back extension 3 × 25 |
+| 6 Nov | W1 D5 | Base | Backpack push press 5 × 5, 45s rest; pike push-ups 3 × 15–20, 60s rest, 2s lowering; lying leg raise 4 × 15–20; prone back extension 3 × 15 |
 | 7 Nov | W1 D6 | Base | Stair calf raise with a backpack 3 × 20–30 per leg, 2s pause at the bottom |
 | 28 Nov | W4 D6 | Deload | Stair calf raise 2 × 20–30 per leg |
 | Logging | W1 D4 → W2 D4 | Base | Backpack RDL ticked and one set logged on 5 Nov: the set is stored as `backpack_single_leg_rdl` and the tick is locked. On 12 Nov the ticked row's "Last time (5 Nov)" shows it; the unticked RDL's "Last time" ignores it |

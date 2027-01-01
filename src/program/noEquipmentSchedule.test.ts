@@ -181,7 +181,7 @@ describe("swap views: worked examples (PR 17)", () => {
     expect(rdl.sets[0]!.target).toMatchObject({ kind: "range", min: 12, max: 15 });
   });
 
-  it("6 Nov W1 D5: push press 5 x 5 / 45s, pike push-ups 3 x 15-20 / 60s / 2s lowering, lying leg raise 4 x 15-20, prone back extension 3 x 25", () => {
+  it("6 Nov W1 D5: push press 5 x 5 / 45s, pike push-ups 3 x 15-20 / 60s / 2s lowering, lying leg raise 4 x 15-20, prone back extension 3 x 15", () => {
     const pressItem = swapOn("2026-11-06", "explosive", "db_push_press");
     expect(pressItem.exercise.id).toBe("backpack_push_press");
     expect(pressItem.sets).toHaveLength(5);
@@ -205,7 +205,7 @@ describe("swap views: worked examples (PR 17)", () => {
     const backExtension = swapOn("2026-11-06", "core", "back_extension");
     expect(backExtension.exercise.id).toBe("prone_back_extension");
     expect(backExtension.sets).toHaveLength(3);
-    expect(backExtension.sets.every((set) => set.target?.kind === "fixed" && set.target.count === 25)).toBe(true);
+    expect(backExtension.sets.every((set) => set.target?.kind === "fixed" && set.target.count === 15)).toBe(true);
     expect(backExtension.load).toBeUndefined();
     expect(backExtension.tempo).toBe("2s hold at the top, slow");
   });

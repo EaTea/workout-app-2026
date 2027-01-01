@@ -87,17 +87,17 @@ describe("applySkippedBlocks", () => {
     expect(trainingOn(WEEK_5_DAY_1).targetMinutes - trainingOn(WEEK_5_DAY_1, [BOXING_KEY]).targetMinutes).toBe(7);
   });
 
-  it("W2 D5 (13 Nov): a skip of the solo jazz takes its 29 written minutes off (79 to 50, 6 to 5 blocks)", () => {
+  it("W2 D5 (13 Nov): a skip of the solo jazz takes its 29 written minutes off (78 to 49, 6 to 5 blocks)", () => {
     const plain = trainingOn(WEEK_2_DAY_5);
     const skipped = trainingOn(WEEK_2_DAY_5, [JAZZ_KEY]);
 
     expect(plain.dayNumber).toBe(5);
-    expect(plain.targetMinutes).toBe(79);
+    expect(plain.targetMinutes).toBe(78);
     expect(blockCountOf(plain)).toBe(6);
     // Only the Charleston intervals have a timer (6 x 30s + 5 x 30s = 6 min), so `optional.minutes` must say what the skip saves.
     expect(estimatedBlockMinutes(finisherOf(plain))).toBe(6);
     expect(finisherOf(skipped).skipped).toBe(true);
-    expect(skipped.targetMinutes).toBe(50);
+    expect(skipped.targetMinutes).toBe(49);
     expect(blockCountOf(skipped)).toBe(5);
   });
 
@@ -105,8 +105,8 @@ describe("applySkippedBlocks", () => {
     for (const date of ["2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27", "2026-12-11", "2026-12-18"]) {
       const skipped = trainingOn(date, [JAZZ_KEY]);
 
-      expect(trainingOn(date).targetMinutes, date).toBe(79);
-      expect(skipped.targetMinutes, date).toBe(50);
+      expect(trainingOn(date).targetMinutes, date).toBe(78);
+      expect(skipped.targetMinutes, date).toBe(49);
       expect(blockCountOf(skipped), date).toBe(blockCountOf(trainingOn(date)) - 1);
     }
   });
@@ -128,7 +128,7 @@ describe("applySkippedBlocks", () => {
     const session = applySkippedBlocks(buildSession(program, settings, WEEK_2_DAY_5), new Set([JAZZ_KEY]), log, WEEK_2_DAY_5);
 
     expect(session.kind === "training" && finisherOf(session).skipped).toBeUndefined();
-    expect(session.kind === "training" && session.targetMinutes).toBe(79);
+    expect(session.kind === "training" && session.targetMinutes).toBe(78);
   });
 
   it("ignores a key for a block that is not optional, a block of another day, or a nonsense key", () => {
@@ -271,14 +271,14 @@ describe("through the builders", () => {
     expect(skippedSlots.map((slot) => `D${slot.source.day}#${slot.source.blockPosition}`)).toEqual(["D1#6"]);
   });
 
-  it("Day 5 + Day 6 on 14 Nov with the jazz skipped drops its 29 minutes (114 to 85)", () => {
+  it("Day 5 + Day 6 on 14 Nov with the jazz skipped drops its 29 minutes (113 to 84)", () => {
     const dayFiveAdded = { hostDay: 6, addedDay: 5, addedDate: WEEK_2_DAY_5 };
 
     const plain = buildSwappedCombinedSession(program, settings, noSets, new Map(), "2026-11-14", dayFiveAdded).session;
     const skipped = buildSwappedCombinedSession(program, settings, noSets, new Map(), "2026-11-14", dayFiveAdded, new Set([JAZZ_KEY])).session;
 
-    expect(plain.targetMinutes).toBe(114);
-    expect(skipped.targetMinutes).toBe(85);
+    expect(plain.targetMinutes).toBe(113);
+    expect(skipped.targetMinutes).toBe(84);
     expect(blockCountOf(skipped)).toBe(blockCountOf(plain) - 1);
   });
 

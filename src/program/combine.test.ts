@@ -12,7 +12,7 @@ import { applyNoEquipmentChoices } from "./noEquipment";
  * examples, using the shipped public/program.json and a 2 Nov 2026 start.
  *
  * Minutes: the plan's rule (sum, minus 3 when explosive alternates, minus 4
- * when optional items or a bag round are dropped) gives 82, 78, 79 and 102 for
+ * when optional items or a bag round are dropped) gives 82, 78, 79 and 113 for
  * Day 1+2, 2+3, 3+4 and 5+6 with the shipped day lengths.
  */
 
@@ -162,7 +162,7 @@ describe("combineSessions, Day 5 + Day 6 on 14 Nov", () => {
 
   it("alternates the explosive blocks and drops extras", () => {
     expect(combined.explosiveAlternates).toBe(true);
-    expect(combined.targetMinutes).toBe(79 + 42 - 3 - 4);
+    expect(combined.targetMinutes).toBe(78 + 42 - 3 - 4);
   });
 });
 
