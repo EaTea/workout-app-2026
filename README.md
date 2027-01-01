@@ -32,7 +32,7 @@ brings just its sets left, noted "2 of 6 done yesterday"), on the rest day
 too, with Undo until the first set. Last night's sets stay under their own
 date in History.
 
-Tapping an exercise on Today opens its log screen: tick sets off one at a time
+Tapping an exercise on Today opens its log screen, scrolled to the top: tick sets off one at a time
 with reps and kg steppers (pre-filled from the previous set or the plan; kg
 moves in 2.5 kg steps and the number can be tapped to type, e.g. 22.5), an
 optional note, Skip, and "Log all as planned" (handy after an EMOM; it keeps
@@ -461,8 +461,9 @@ An item whose steps are done one after the other can list them with `"steps"`:
 
 `steps` follows the name rules of `drawSteps.from` (at least two different,
 non-empty names, no spaces at either end), and the order written is the order
-shown: one numbered line under the item's name on Today and on the day plans by
-week ("1 Charleston · 2 Suzie Q · 3 Boogie Back"), and a numbered list on the
+shown: a numbered line across the full width of the row, under the item's name
+and dose, on Today and on the day plans by week ("1 Charleston · 2 Suzie Q ·
+3 Boogie Back", wrapping only between steps), and a numbered list on the
 item's log screen. An item can't have both `steps` and `drawSteps`. `steps`
 can't be set inside a `noEquipment` swap or an `injury` stand-in, and neither
 inherits it; nor does a rotated-in warm-up. The shipped step ladder lists its

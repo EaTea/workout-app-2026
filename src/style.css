@@ -400,6 +400,16 @@ body {
   cursor: pointer;
 }
 
+/* A row with listed steps wraps, giving the steps their own full-width line (stepSequenceLine.ts). */
+.item-open-with-steps {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.item-open-with-steps .item-step-sequence {
+  flex: 0 0 100%;
+}
+
 .item-text {
   display: flex;
   flex: 1;

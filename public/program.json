@@ -196,7 +196,7 @@
     "jazz_step_ladder": {
       "name": "Vernacular step ladder",
       "category": "finisher",
-      "cues": ["30s on each step, moving straight into the next without stopping", "Keep the bounce all the way through", "The steps are listed on the row"],
+      "cues": ["30s on each step, moving straight into the next without stopping", "Keep the bounce all the way through", "The steps are listed on Today and on this exercise's log screen"],
       "evidence": "coaching practice"
     },
     "jazz_musicality_rules": {

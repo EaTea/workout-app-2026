@@ -351,13 +351,14 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 /**
  * The line under the name of an item with listed steps (`ItemView.stepSequence`):
  * "1 Charleston · 2 Suzie Q". No-break spaces keep each number, name and the dot
- * after it together, so the line only wraps between steps (the row is narrow
- * beside the dose at 375px). Undefined for every other item.
+ * after it together, and hyphens inside a name become no-break hyphens (U+2011,
+ * else "Kick-Ball-Change" splits), so the line only wraps between steps.
+ * Undefined for every other item.
  * Used by Today and the day plans; the log screen draws its own numbered list.
  */
 export function formatStepSequence({ stepSequence }: Pick<ItemView, "stepSequence">): string | undefined {
   return stepSequence
-    ?.map((step, index) => `${index + 1}\u00a0${step.replaceAll(" ", "\u00a0")}`)
+    ?.map((step, index) => `${index + 1}\u00a0${step.replaceAll(" ", "\u00a0").replaceAll("-", "\u2011")}`)
     .join("\u00a0· ");
 }
 

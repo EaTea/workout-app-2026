@@ -110,6 +110,10 @@ describe("formatStepSequence", () => {
     expect(formatStepSequence({ stepSequence: NAMES })).toBe("1\u00a0Charleston\u00a0· 2\u00a0Suzie\u00a0Q\u00a0· 3\u00a0Boogie\u00a0Back");
   });
 
+  it("keeps a hyphenated name in one piece with no-break hyphens", () => {
+    expect(formatStepSequence({ stepSequence: ["Kick-Ball-Change", "Suzie Q"] })).toBe("1\u00a0Kick\u2011Ball\u2011Change\u00a0· 2\u00a0Suzie\u00a0Q");
+  });
+
   it("is undefined without steps", () => {
     expect(formatStepSequence({})).toBeUndefined();
   });
