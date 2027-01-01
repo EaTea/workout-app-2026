@@ -19,7 +19,7 @@ import { deleteSet, editSet, logSet, setsForItem, skipSet, skippedSetNumbersForI
 import { formatClock } from "../timer/engine";
 import { element } from "./dom";
 import { openExerciseSheet } from "./exerciseSheet";
-import { blockLabel, formatLastTime, formatPrescriptionSummary, formatRepTarget } from "./format";
+import { blockLabel, formatDrawnStepsLine, formatLastTime, formatPrescriptionSummary, formatRepTarget } from "./format";
 import type { ChangeLog } from "./logChange";
 import { lastTimeForItem } from "./lastTimeHint";
 import { KILOGRAM_STEP } from "./kilograms";
@@ -47,6 +47,7 @@ import { currentRestSeconds, openRestTimer } from "./restTimer";
  *          ─▶ set list:  logged rows ✓ (tap = edit)
  *                        current set expanded: reps/kg steppers, + Add note
  *                        later sets (tap = jump to it)
+ *                        (a drawn-steps drill: each row also says its song's steps)
  *          ─▶ sticky actions: [Skip] [✓ Log set · rest 0:30]   (or Save/Delete when editing)
  *
  *   ✓ Log set ─▶ changeLog(fresh => logSet(fresh, ...)) re-reads and saves ─▶ next set becomes current
@@ -538,16 +539,22 @@ export function renderLogScreen(
     const details = element("span", "log-set-details");
     const valuesText = loggedSet ? formatLoggedSet(loggedSet) : isSkipped ? "Skipped" : plannedText(setNumber);
     details.append(element("span", "log-set-values", valuesText));
+    const stepsText = drawnStepsText(setNumber);
+    if (stepsText !== undefined) {
+      details.append(element("span", "log-set-steps", stepsText));
+    }
     if (loggedSet?.note) {
       details.append(element("span", "log-set-note", loggedSet.note));
     }
 
     row.append(element("span", "log-set-label", `${word} ${setNumber}`), circle, details);
-    row.setAttribute("aria-label", loggedSet
+    const stateLabel = loggedSet
       ? `${word} ${setNumber}, ${formatLoggedSet(loggedSet)}, tap to edit`
       : isSkipped
         ? `${word} ${setNumber}, skipped, tap to log it`
-        : `${word} ${setNumber}, not done, tap to log`);
+        : `${word} ${setNumber}, not done, tap to log`;
+    // The label replaces the button's content for screen readers, so the steps are repeated in it.
+    row.setAttribute("aria-label", stepsText === undefined ? stateLabel : `${stateLabel}. ${stepsText}`);
 
     row.addEventListener("click", () => {
       message = undefined;
@@ -555,6 +562,17 @@ export function renderLogScreen(
       drawAndFocus();
     });
     return row;
+  }
+
+  /**
+   * The "Song N: ..." line of the set shown as row `setNumber`, or undefined for
+   * items without drawn steps. Read from the row's own set, so when earlier songs
+   * were cut (finishing a part-done day) row 1 still says "Song 2". Shown by both
+   * the collapsed rows and the expanded set.
+   */
+  function drawnStepsText(setNumber: number): string | undefined {
+    const set = trackedItem.sets[setNumber - 1];
+    return set === undefined ? undefined : formatDrawnStepsLine(set);
   }
 
   /** What the plan asks for in an unlogged set, e.g. "6 reps" or "12–15 reps"; blank for ticked-only items. */
@@ -568,10 +586,14 @@ export function renderLogScreen(
     return `${formatRepTarget(target)} reps`;
   }
 
-  /** The expanded set: reps and kg steppers (rep items only) and the optional note. */
+  /** The expanded set: its drawn steps (if any), reps and kg steppers (rep items only) and the optional note. */
   function renderCurrentSet(setNumber: number, isLogged: boolean): HTMLElement {
     const panel = element("div", "log-set-current");
     panel.append(element("div", "log-set-label log-set-label-current", `${word} ${setNumber}`));
+    const stepsText = drawnStepsText(setNumber);
+    if (stepsText !== undefined) {
+      panel.append(element("p", "log-set-steps", stepsText));
+    }
 
     if (tracksReps) {
       panel.append(

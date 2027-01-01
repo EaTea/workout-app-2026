@@ -349,14 +349,23 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
+ * One set's drawn steps as words: "Song 1: Suzie Q · Shorty George". The number
+ * is the set's own song number, not its row on screen, so the second song stays
+ * "Song 2" when it is the only one left. Undefined for a set with no drawn
+ * steps. Used by the log screen's set rows, and by `formatDrawnSteps`.
+ */
+export function formatDrawnStepsLine({ drawnSteps }: SetView): string | undefined {
+  return drawnSteps === undefined ? undefined : `Song ${drawnSteps.songNumber}: ${drawnSteps.steps.join(DOT)}`;
+}
+
+/**
  * The lines under the name of an item with drawn steps (`SetView.drawnSteps`),
- * one per set the row still has: "Song 1: Suzie Q · Shorty George". The number
- * is the set's own song number, so a finish with song 1 done shows only
+ * one per set the row still has, so a finish with song 1 done shows only
  * "Song 2: ...". Empty for every other item, so callers can just loop. Used by
  * Today (normal and combined days) and the day plans by week.
  */
 export function formatDrawnSteps(item: ItemView): string[] {
-  return item.sets.flatMap(({ drawnSteps }) => (drawnSteps === undefined ? [] : [`Song ${drawnSteps.songNumber}: ${drawnSteps.steps.join(" · ")}`]));
+  return item.sets.flatMap((set) => formatDrawnStepsLine(set) ?? []);
 }
 
 /**

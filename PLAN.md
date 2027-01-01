@@ -4604,9 +4604,9 @@ song's steps under the row's values, on the open set and the collapsed
 ones alike:
 
 ```
- Set 1  ✓  1 song                     Set 1  ( )  1 song
+ Set 1  ✓  Done                       Set 1  ( )  1 song each
            Song 1: Suzie Q · Skate    (finish     Song 2: Jig Walk
- Set 2  ( ) 1 song                     day, song 1 done yesterday)
+ Set 2  ( ) 1 song each                day, song 1 done yesterday)
            Song 2: Jig Walk
 ```
 
@@ -4623,12 +4623,18 @@ but on a finish it can't tie a song to the set row being logged).
 
 **Steps and merge point.**
 
-1. [ ] Per-set wording in `format.ts` with a unit test; the log screen's set
+1. [x] Per-set wording in `format.ts` with a unit test; the log screen's set
        rows render it; E2E on 20 Nov 2026 (week 3 Day 5): the drill's log
        screen shows one "Song N:" line per set matching the Today row, and
        on 21 Nov after "Finish Day 5 today" with song 1 logged, only the
        Song 2 line. README's `drawSteps` paragraph says where the steps
        show.
+2. [x] **Fixes from the challenger review:** E2E for the screen-reader
+       label, a skipped song's row, and a finish with song 2 done first
+       (only Set 1, saying Song 1); the rest-timer check waits for the
+       screen; the sketch above matches the real row text. *For Ed, not
+       changed:* the drill's open set still offers reps and kg steppers,
+       as every text-dose item does.
    - **Merge point:** the log screen shows each song's steps.
 
 ## 6. Worked examples (used as unit-test fixtures)

@@ -1,8 +1,25 @@
 import { describe, expect, it } from "vitest";
 import type { BlockView, ItemView, RepTarget, SetView } from "../program/schedule";
 import {
-  blockLabel, formatBlockChange, formatBlockTitle, formatItemChange, formatPlanKicker, formatItemDetails, formatItemDose, formatPrescriptionSummary,
-  formatLastTime, formatOverviewHeadline, formatSetsSummary, formatWeekRange, formatWeeklyDuration, formatTimerAdjustment, formatSessionKicker, formatSetBreakdown, formatShortDate, isAwaitingRetest,
+  blockLabel,
+  formatBlockChange,
+  formatBlockTitle,
+  formatItemChange,
+  formatPlanKicker,
+  formatItemDetails,
+  formatItemDose,
+  formatPrescriptionSummary,
+  formatLastTime,
+  formatOverviewHeadline,
+  formatSetsSummary,
+  formatWeekRange,
+  formatWeeklyDuration,
+  formatTimerAdjustment,
+  formatSessionKicker,
+  formatSetBreakdown,
+  formatShortDate,
+  isAwaitingRetest,
+  formatDrawnStepsLine,
 } from "./format";
 import type { LoggedSet } from "../log/model";
 
@@ -262,5 +279,15 @@ describe("Day plan wording", () => {
     expect(formatBlockChange(5, block({ rounds: { min: 3, max: 3 } }), 3)).toBe("Changed: 3 rounds in week 3");
     expect(formatBlockChange(5, block({ restSecBetweenPairs: { min: 30, max: 45 } }), 4)).toBe("Changed: rest 30–45s after each superset in week 4");
     expect(formatBlockChange(3, block({ type: "mainStrength", minutes: 9 }), 3)).toBe("Changed: 9 min in week 3");
+  });
+});
+
+describe("formatDrawnStepsLine", () => {
+  it("words one set's steps under its own song number", () => {
+    expect(formatDrawnStepsLine({ drawnSteps: { songNumber: 2, steps: ["Suzie Q", "Shorty George"] } })).toBe("Song 2: Suzie Q · Shorty George");
+  });
+
+  it("gives nothing for a set without drawn steps", () => {
+    expect(formatDrawnStepsLine({})).toBeUndefined();
   });
 });
