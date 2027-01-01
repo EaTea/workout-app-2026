@@ -4749,6 +4749,56 @@ endurance work spread out.
        the project files is updated when this merges.
    - **Merge point:** Day 5 asks for 3 × 10 back extensions.
 
+### Plan: the step ladder lists its steps *(design)*
+
+Ed asked (1 Jan): the Day 5 "Vernacular step ladder" row doesn't show its
+steps; they sit only in the exercise sheet's cues (behind ⓘ). Ed wants them
+listed one after the other where the ladder is done. *(behavior change)*
+
+**What the person sees.**
+
+```
+ Today, Day 5 jazz block               Log screen, step ladder
+ ┌──────────────────────────────┐      ┌──────────────────────────────┐
+ │ Vernacular step ladder  1 × … │      │ Vernacular step ladder       │
+ │ 1 Charleston · 2 Suzie Q ·    │      │  1. Charleston               │
+ │ 3 Fall Off the Log · … ·      │      │  2. Suzie Q                  │
+ │ 12 Kick-Ball-Change           │      │  …                           │
+ └──────────────────────────────┘      │ 12. Kick-Ball-Change         │
+                                       │ Set 1 ( ) …                  │
+                                       └──────────────────────────────┘
+```
+
+- **Today and the day plans:** one compact numbered line under the
+  item's name, wrapping as needed.
+- **Log screen:** a numbered list (an `<ol>`) under the title, one step
+  per line, so it can be read at a glance while dancing.
+
+**How the file says it.** A new optional item field `"steps"`: a list of
+at least two different step names, with no empty names and no spaces at
+either end (the same name rules as `drawSteps.from`), shown in the order
+given. Wire type `string[]`, model `BlockItem.stepSequence`, and
+`ItemView.stepSequence`. A `noEquipment` swap or injury stand-in can't set
+it and doesn't inherit it. An item can't have both `steps` and
+`drawSteps`. The ladder item gets
+the 12 names; its cue that lists them becomes "The steps are listed on the
+row" so the list lives in one place.
+
+**Alternative considered:** a 12 × 30s interval timer that names the
+current step. It's closer to "one after the other" while dancing, but it
+needs a step name per round in the timer. It's a possible follow-up if the
+list isn't enough.
+
+**Steps and merge point.**
+
+1. [ ] Parse `steps` with unit tests (accepts; rejects each bad shape; not
+       on a swap; not with `drawSteps`); carry it to `ItemView`; the Today
+       and day-plan line and the log screen list, with format unit tests;
+       the ladder item's 12 steps and its cue; E2E on 6 Nov 2026 (Day 5,
+       week 1): the ladder row shows 12 numbered steps in order, and its
+       log screen lists the same 12. README documents `steps`.
+   - **Merge point:** the ladder shows its steps.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
