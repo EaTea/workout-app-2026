@@ -527,3 +527,31 @@ test("Skip records each set as skipped; skipping them all finishes the exercise;
   await page.getByRole("link", { name: "Back to Today", exact: true }).click();
   await expect(row(page, "Med ball slams").locator(".item-progress")).toHaveText("✓ 1/6 · 5 skipped");
 });
+
+test("a worded target pre-fills its number: the duck walk starts at 30 steps", async ({ page }) => {
+  await seedStoredSettings(page);
+  // 3 Nov is week 1, day 2. Nothing is logged yet, so the number can only come from the plan.
+  await page.clock.install({ time: new Date("2026-11-03T12:00:00") });
+  await page.goto("/");
+
+  await row(page, "Duck walk").locator(".item-open").click();
+  const reps = page.getByLabel("reps", { exact: true });
+  await expect(reps).toHaveText("30");
+
+  await page.getByRole("button", { name: "Increase reps" }).click();
+  await expect(reps).toHaveText("31");
+});
+
+test("a worded target pre-fills its number: the plate halo starts at 8 each direction", async ({ page }) => {
+  await seedStoredSettings(page);
+  // 4 Nov is week 1, day 3.
+  await page.clock.install({ time: new Date("2026-11-04T12:00:00") });
+  await page.goto("/");
+
+  await row(page, "Plate halo").locator(".item-open").click();
+  const reps = page.getByLabel("reps", { exact: true });
+  await expect(reps).toHaveText("8");
+
+  await page.getByRole("button", { name: "Increase reps" }).click();
+  await expect(reps).toHaveText("9");
+});

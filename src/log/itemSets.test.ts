@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BlockView, ItemView, RepTarget } from "../program/schedule";
 import {
@@ -88,6 +89,121 @@ describe("plannedRepsForSet and setNeedsMax", () => {
     expect(plannedRepsForSet(makeItem({ durationSec: 30, sets: setsOf(2) }), 1)).toBeUndefined();
     expect(setNeedsMax(needsMax, 1)).toBe(true);
     expect(setNeedsMax(text, 1)).toBe(false);
+  });
+});
+
+describe("plannedRepsForSet with worded targets", () => {
+  /** An item whose sets all have the given free-text target, as `parseReps` produces for worded reps. */
+  function worded(text: string): ItemView {
+    return makeItem({ sets: setsOf(2, { kind: "text", text }) });
+  }
+
+  it.each([
+    ["8 per side", 8],
+    ["12–15 per side", 12],
+    ["12–15 each way", 12],
+    ["8 each direction", 8],
+    ["30 steps", 30],
+    ["5 each side", 5],
+    ["10 each foot", 10],
+    ["10 each", 10],
+    ["10 each way", 10],
+    ["10 steps", 10],
+    ["10 steps each way", 10],
+  ])("reads the rep count of %j", (text, reps) => {
+    expect(plannedRepsForSet(worded(text), 1)).toBe(reps);
+  });
+
+  it("accepts a hyphen range with spaces, any letter case and surrounding space", () => {
+    expect(plannedRepsForSet(worded("  12 - 15 Per Side "), 1)).toBe(12);
+  });
+
+  it.each([
+    "10s hold each way",
+    "3-5 min",
+    "10-20 min",
+    "30-40 m",
+    "40-60 m",
+    "30s each step, about 6 min of music (~160 bpm)",
+    "1 song",
+    "1 song each",
+    "1 song of freestyle, one rule",
+    "1 run-through to the music",
+    "easy, ~50% effort",
+  ])("finds no rep count in %j", (text) => {
+    expect(plannedRepsForSet(worded(text), 1)).toBeUndefined();
+  });
+
+  it("pre-fills on a first session, but the previous set this session still wins", () => {
+    const item = worded("8 per side");
+    const firstSet: LoggedSet = { exerciseId: "x", blockPosition: 1, setNumber: 1, reps: 10, loggedAt: new Date() };
+
+    expect(prefillForSet(item, 1, [], undefined)).toEqual({ reps: 8, loadKg: 0 });
+    expect(prefillForSet(item, 2, [firstSet], undefined)).toEqual({ reps: 10, loadKg: 0 });
+  });
+
+  it("takes the plan's number over last time's reps, as plain targets do (rule 8)", () => {
+    // Before worded targets had a plan number, last week's 10 would have been pre-filled here.
+    const item = worded("8 per side");
+    const lastWeeksSet: LoggedSet = { exerciseId: "x", blockPosition: 1, setNumber: 1, reps: 10, loggedAt: new Date() };
+
+    expect(prefillForSet(item, 1, [], { date: "2026-11-02", sets: [lastWeeksSet] })).toEqual({ reps: 8, loadKg: 0 });
+  });
+});
+
+/**
+ * Worded targets in the shipped programs whose number is not a rep count
+ * (times, distances, songs), so they rightly pre-fill nothing. A new worded
+ * target must either pre-fill or be added here on purpose.
+ */
+const WORDED_TARGETS_THAT_ARE_NOT_REP_COUNTS = new Set([
+  "10s hold each way",
+  "3-5 min",
+  "10-20 min",
+  "30-40 m",
+  "40-60 m",
+  "30s each step, about 6 min of music (~160 bpm)",
+  "1 song",
+  "1 song each",
+  "1 song of freestyle, one rule",
+  "1 run-through to the music",
+  "easy, ~50% effort",
+]);
+
+/**
+ * Every worded `reps` value in a program file: strings that aren't a plain
+ * count or hyphen range, which `parseReps` turns into text targets. Walks the
+ * raw JSON, so swaps (injury, no equipment) are included.
+ */
+function wordedRepsIn(programFile: string): string[] {
+  const found = new Set<string>();
+
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+
+    for (const [key, child] of Object.entries(value)) {
+      const isWorded = key === "reps" && typeof child === "string" && !/^\s*\d+(\s*-\s*\d+)?\s*$/.test(child);
+      if (isWorded) found.add(child);
+      walk(child);
+    }
+  };
+
+  walk(JSON.parse(readFileSync(programFile, "utf-8")));
+  return [...found];
+}
+
+describe("worded targets in the shipped programs", () => {
+  it.each(["public/program.json", "public/steady-strength.json"])("each one in %s pre-fills a number or is known not to be a rep count", (programFile) => {
+    const missed = wordedRepsIn(programFile).filter((text) => {
+      const item = makeItem({ sets: setsOf(1, { kind: "text", text }) });
+      return plannedRepsForSet(item, 1) === undefined && !WORDED_TARGETS_THAT_ARE_NOT_REP_COUNTS.has(text);
+    });
+
+    expect(missed).toEqual([]);
   });
 });
 

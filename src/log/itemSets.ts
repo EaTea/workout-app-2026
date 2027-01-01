@@ -17,8 +17,8 @@ import type { LoggedSet } from "./model";
 
 /**
  * The value a reps/kg stepper starts at for one set. `reps` is undefined when
- * nothing is known (a max-based target without a saved max, or free-text reps
- * such as "easy, ~50% effort"). `loadKg` is 0 for "no load" (bodyweight):
+ * nothing is known (a max-based target without a saved max, or free text that
+ * gives no rep count, such as "easy, ~50% effort"). `loadKg` is 0 for "no load" (bodyweight):
  * the log screen stores 0 as "no load recorded", never as a literal 0 kg.
  */
 export interface SetPrefill {
@@ -66,10 +66,51 @@ function targetForSet(item: ItemView, setNumber: number): RepTarget | undefined 
 }
 
 /**
- * The plan's rep number for a set, used as the pre-fill when nothing was
- * logged before: a fixed count as is, a range at its low end (also what a
- * percent-of-max range gives). Free text and "needs a max" have no number, so
- * the result is undefined and the athlete types the reps.
+ * The words that may follow the number in a worded rep target: each only says
+ * how to count the reps, so the number in front is still a rep count. Anything
+ * else (seconds, minutes, metres, songs) makes the number something other than
+ * reps. Read by `leadingRepCount`.
+ */
+const REP_COUNTING_WORDS: ReadonlySet<string> = new Set([
+  "per side",
+  "each side",
+  "each way",
+  "each direction",
+  "each foot",
+  "each",
+  "steps",
+  "steps each way",
+]);
+
+/**
+ * A number, optionally the high end of a range (hyphen or en dash), then a
+ * space and the words. Group 1 is the number (a range's low end), group 2 the
+ * words. The space is required, so "10s hold" (seconds) never matches.
+ */
+const LEADING_REPS_PATTERN = /^(\d+)(?:\s*[-–]\s*\d+)?\s+(.+)$/;
+
+/**
+ * The rep count at the start of a worded target: 8 for "8 per side", 12 (the
+ * low end) for "12–15 each way". Undefined unless everything after the number
+ * is one of `REP_COUNTING_WORDS`. Used by `plannedRepsForSet` for free-text
+ * targets only; the target itself stays text, so it is displayed as written
+ * and gets no weekly rep increase.
+ */
+function leadingRepCount(text: string): number | undefined {
+  const match = LEADING_REPS_PATTERN.exec(text.trim());
+  if (match === null) return undefined;
+
+  // Both groups always match when the pattern does; the defaults only satisfy the type checker.
+  const [, count = "", words = ""] = match;
+  return REP_COUNTING_WORDS.has(words.toLowerCase()) ? Number(count) : undefined;
+}
+
+/**
+ * The plan's rep number for a set, used as the pre-fill (see `choosePrefill`):
+ * a fixed count as is, a range at its low end (also what a percent-of-max range
+ * gives), and the leading number of a worded count such as "30 steps"
+ * (`leadingRepCount`). Other free text and "needs a max" have no number, so the
+ * result is undefined and the pre-fill has nothing from the plan.
  */
 export function plannedRepsForSet(item: ItemView, setNumber: number): number | undefined {
   const target = targetForSet(item, setNumber);
@@ -79,6 +120,8 @@ export function plannedRepsForSet(item: ItemView, setNumber: number): number | u
       return target.count;
     case "range":
       return target.min;
+    case "text":
+      return leadingRepCount(target.text);
     default:
       return undefined;
   }
@@ -87,7 +130,7 @@ export function plannedRepsForSet(item: ItemView, setNumber: number): number | u
 /**
  * True when the set's reps are required before it can be logged: the plan
  * cannot give a number because the athlete's max is missing. (Free-text
- * targets like "8 each direction" may be logged without reps.)
+ * targets like "1 song" may be logged without reps.)
  */
 export function setNeedsMax(item: ItemView, setNumber: number): boolean {
   return targetForSet(item, setNumber)?.kind === "needsMax";
@@ -121,7 +164,7 @@ export interface PrefillSources {
 /**
  * Chooses what the steppers start at (rule 8):
  *  - reps: the previous set this session, else the plan's reps, else last
- *    time's same set (only when the plan has no number, e.g. free text).
+ *    time's same set (only when the plan has no number, e.g. "1 song").
  *    The plan comes before last time because it already includes this
  *    week's increase: pre-filling last week's reps would quietly undo the
  *    progression.

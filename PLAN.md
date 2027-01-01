@@ -4685,12 +4685,28 @@ Ed hasn't asked for, so the fix stays in the pre-fill.
 
 **Steps and merge point.**
 
-1. [ ] `plannedRepsForSet` reads the leading number of worded targets as
+1. [x] `plannedRepsForSet` reads the leading number of worded targets as
        above, with unit tests for every target in the table and for the
        ones that stay empty; E2E: on 3 Nov 2026 (week 1 Day 2) the duck
        walk's log screen starts at 30, and on 4 Nov (Day 3) the plate halo
        starts at 8, both editable. README's logging paragraph mentions it.
+   - Done: `leadingRepCount` in `log/itemSets.ts`, with unit and E2E tests.
    - **Merge point:** worded rep targets pre-fill the reps box.
+2. [x] Fixes from the challenger review: a test that every worded target in
+       both shipped programs either pre-fills or is listed as not a rep
+       count, so a new wording like "6 per leg" can't slip through; a test
+       that the plan's number now beats last time's reps for these targets.
+       That is a visible change: before, a worded target had no plan number,
+       so last week's reps were pre-filled. It matches how plain targets
+       without a weekly increase (e.g. "8-12") already behave.
+
+**Follow-ups found in review (not in this PR):**
+
+- `parseReps` reads a hyphen range but not an en-dash one, so a bare
+  "12–15" would be text and pre-fill nothing. No target in the data has
+  one today.
+- The plate halo's load ("5-10 kg plate") doesn't pre-fill the kg box; the
+  plan has no kg numbers by design (rule 8). Ask Ed if he wants it.
 
 ### Plan: lighter Day 5 back extensions *(design)*
 
