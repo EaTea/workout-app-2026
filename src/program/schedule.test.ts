@@ -806,7 +806,7 @@ describe("solo jazz on Day 5 (Ed's request, in place of the second boxing sessio
   it("makes the Day 5 finisher skippable as Solo jazz, 29 minutes, while Day 1 still has Boxing", () => {
     expect(jazzOn("2026-11-13").optional).toEqual({ label: "Solo jazz", minutes: 29 });
     expect(block(trainingOn("2026-11-09").blocks, "finisher").optional).toEqual({ label: "Boxing" });
-    expect(trainingOn("2026-11-13").targetMinutes).toBe(79);
+    expect(trainingOn("2026-11-13").targetMinutes).toBe(78);
   });
 });
 
@@ -922,5 +922,29 @@ describe("farmers walks in the Day 4 mini-dose (Ed's request, in place of the ca
     expect(carry.leftOut).toBeDefined();
     expect(carry.injuryStandInFor).toBeUndefined();
     expect(flagged.areaFreeSession).toBeUndefined();
+  });
+});
+
+describe("Day 5 back extensions (Ed's request: a target of 10, not 20)", () => {
+  /**
+   * Guards the content change that lightened Day 5's bodyweight back
+   * extensions, which follow Day 4's RDLs. Reads the shipped program through
+   * `buildSession`, as Today does. 6 Nov is W1 D5; 27 Nov is W4 D5 (deload).
+   */
+  it.each([
+    ["6 Nov (W1, normal week)", "2026-11-06", 3],
+    ["27 Nov (W4, deload)", "2026-11-27", 2],
+  ])("%s: bodyweight back extensions of 10, in the expected number of sets", (_label, date, setCount) => {
+    const backExtension = item(trainingOn(date).blocks, "back_extension");
+
+    expect(backExtension.sets).toHaveLength(setCount);
+    expect(backExtension.sets.map((set) => set.target)).toEqual(Array(setCount).fill({ kind: "fixed", count: 10 }));
+  });
+
+  it("swaps to prone back extensions of 15 with no equipment", () => {
+    const swap = item(trainingOn("2026-11-06").blocks, "back_extension").noEquipment;
+
+    expect(swap?.exercise.id).toBe("prone_back_extension");
+    expect(swap?.sets.map((set) => set.target)).toEqual(Array(3).fill({ kind: "fixed", count: 15 }));
   });
 });

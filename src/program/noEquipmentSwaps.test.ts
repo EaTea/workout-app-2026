@@ -68,7 +68,7 @@ const EXPECTED_SWAPS: Record<string, ExpectedSwap> = {
   "5:miniDose:towel_pull_up": { swapExerciseId: "inverted_row", reps: EASY },
   "5:miniDose:towel_negative_pull_up": { swapExerciseId: "slow_lowering_inverted_row", reps: "5", tempo: "3-5s lowering" },
   "5:core:hanging_leg_raise": { swapExerciseId: "lying_leg_raise", reps: "15-20", tempo: "2-3s lowering" },
-  "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "25", tempo: "2s hold at the top, slow" },
+  "5:core:back_extension": { swapExerciseId: "prone_back_extension", reps: "15", tempo: "2s hold at the top, slow" },
   // Day 6
   "6:mainStrength:single_leg_calf_raise": {
     swapExerciseId: "stair_calf_raise",
