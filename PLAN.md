@@ -4636,6 +4636,61 @@ but on a finish it can't tie a song to the set row being logged).
        changed:* the drill's open set still offers reps and kg steppers,
        as every text-dose item does.
    - **Merge point:** the log screen shows each song's steps.
+### Plan: pre-fill reps for worded targets like "8 per side" *(design)*
+
+Ed's feedback (31 Dec): the app sometimes shows a target but leaves the
+reps box empty when he logs a set. *(behavior change)*
+
+**Why it happens.** The reps box already starts at the plan's number
+(rule 8, `choosePrefill` in `log/itemSets.ts`), on the log screen and on
+the EMOM timer's per-minute reps alike, because both go through
+`prefillForSet`. But `plannedRepsForSet` only reads a number from a plain
+count (`6`) or a plain hyphen range (`12-15`). Any target with words after
+the number is parsed as free text (`parseReps` in `program/parse.ts`), and
+free text gives no number, so on a first session the box is empty:
+
+| Program | Target (rows) | Box today | Box after |
+| --- | --- | --- | --- |
+| Explosive Endurance | "8 per side" (dead bug, shoulder swap) | empty | 8 |
+| | "12–15 per side" (plank shoulder taps, no-kit swap) | empty | 12 |
+| | "12–15 each way" (side-lying hip raise, no-kit swap) | empty | 12 |
+| | "8 each direction" (plate halo, Day 3) | empty | 8 |
+| | "30 steps" (duck walk, Day 2) | empty | 30 |
+| Steady Strength | "5 each side", "10 each foot", "10 each", "10 each way" | empty | 5 / 10 |
+| | "10 steps", "10 steps each way" | empty | 10 |
+
+The EMOM targets are all plain numbers or ranges, so the EMOM timer
+already pre-fills; it gets the same fix for free if a worded EMOM target
+is ever added.
+
+**What changes.** `plannedRepsForSet` also reads the number at the start of
+a worded target when the words after it only say how to count the reps:
+"per side", "each side", "each way", "each direction", "each foot",
+"each", "steps", "steps each way". A range (hyphen or en dash) gives its
+low end, as plain ranges already do. The value stays editable, the target
+still reads as written ("8 per side"), and "last time" and the previous
+set this session keep their current priority.
+
+**What stays empty**, because the number isn't a rep count: times and
+distances ("10s hold each way", "3-5 min", "10-20 min", "30-40 m",
+"40-60 m", "30s each step…"), songs and run-throughs ("1 song",
+"1 song each", "1 run-through to the music"), "easy, ~50% effort", and a
+max-based target whose max isn't saved yet (that one still asks for the
+max in Settings).
+
+**Alternatives considered:** parsing these in `parseReps` as fixed counts
+with a suffix. It would also apply the weekly rep increase to them and
+change how they're displayed and totalled, which is a progression change
+Ed hasn't asked for, so the fix stays in the pre-fill.
+
+**Steps and merge point.**
+
+1. [ ] `plannedRepsForSet` reads the leading number of worded targets as
+       above, with unit tests for every target in the table and for the
+       ones that stay empty; E2E: on 3 Nov 2026 (week 1 Day 2) the duck
+       walk's log screen starts at 30, and on 4 Nov (Day 3) the plate halo
+       starts at 8, both editable. README's logging paragraph mentions it.
+   - **Merge point:** worded rep targets pre-fill the reps box.
 
 ### Plan: lighter Day 5 back extensions *(design)*
 
