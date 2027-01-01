@@ -257,6 +257,8 @@ export function startApp(
   let log = loadedLog.log;
   /** Row Ed worked on in the log screen; the next Today render scrolls to the next unfinished row after it (PR 34). */
   let rowToReturnTo: string | undefined;
+  /** The route of the last render, so a render can tell entering a screen from redrawing it. */
+  let renderedRoute: Route | undefined;
   /** Set while Today is being rendered from `rowToReturnTo`, applied once Today is on the page. */
   let scrollAfterRender: string | undefined;
   let warningsDismissed = false;
@@ -998,6 +1000,10 @@ export function startApp(
       }
       // The log screen, the Overview and the Day plan belong to Today, so Today stays highlighted in the nav.
       root.replaceChildren(main, renderNavigationBar(route === "log" || route === "overview" || route === "plan" ? "today" : route));
+      // The page keeps its scroll position across screens, so a log screen opened from far down Today
+      // would start with its title off screen. Only on entering it: a redraw there must not jump.
+      if (route === "log" && renderedRoute !== "log") window.scrollTo(0, 0);
+      renderedRoute = route;
       if (scrollAfterRender !== undefined) {
         scrollToNextUnfinishedRow(root, scrollAfterRender);
         scrollAfterRender = undefined;

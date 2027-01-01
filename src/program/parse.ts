@@ -19,6 +19,7 @@
  *               ├─ parseExercise  (per library entry)
  *               ├─ parseDay ─ parseBlock ─ parseItem (resolves exercise ids)
  *               │                              ├─ readOptionalStepDraw (the item's optional drawn steps)
+ *               │                              ├─ readOptionalStepSequence (the item's optional listed steps)
  *               │                              ├─ parseItemSwap (the item's optional noEquipment swap)
  *               │                              └─ parseInjuryStandIns (the item's optional per-area stand-ins, via parseItemSwap)
  *               ├─ parseInjurySessions (area-free sessions; their blocks go through parseBlock)
@@ -109,7 +110,7 @@ const BLOCK_KEYS = allowedKeysOf<BlockWire>()(["type", "format", "rounds", "minu
 const MAX_SKIP_MINUTES = 120;
 const OPTIONAL_BLOCK_KEYS = allowedKeysOf<OptionalBlockWire>()(["label", "minutes"]);
 const ITEM_KEYS = allowedKeysOf<ItemWire>()([
-  "exercise", "format", "sets", "reps", "repsPctOfMax", "restSec", "minutes", "rounds", "workSec", "gearUpSec", "durationSec", "perSide", "optional", "sameEveryWeek", "load", "note", "tempo", "weeklyIncrease", "noEquipment", "injury", "weeks", "drawSteps",
+  "exercise", "format", "sets", "reps", "repsPctOfMax", "restSec", "minutes", "rounds", "workSec", "gearUpSec", "durationSec", "perSide", "optional", "sameEveryWeek", "load", "note", "tempo", "weeklyIncrease", "noEquipment", "injury", "weeks", "drawSteps", "steps",
 ]);
 const DRAW_STEPS_KEYS = allowedKeysOf<DrawStepsWire>()(["from", "count"]);
 const NO_EQUIPMENT_SWAP_KEYS = allowedKeysOf<NoEquipmentSwapWire>()(["exercise", "reps", "durationSec", "load", "note", "tempo"]);
@@ -505,6 +506,10 @@ function parseItemSwap(
       // Likewise: the drawn steps belong to the original drill, so a swap drops them (applyStandIn).
       fail(child(path, key), `${swapLabel} has no drawn steps, so "drawSteps" can't be set here`);
     }
+    if (key === "steps") {
+      // Likewise the listed steps.
+      fail(child(path, key), `${swapLabel} has no step list, so "steps" can't be set here`);
+    }
     if (keptKeys.includes(key)) {
       fail(child(path, key), `a swap keeps "${key}" from the original item, so it can't be set here`);
     }
@@ -623,6 +628,40 @@ function warnAboutWeeksWithNoItems(block: Block, dayNumber: DayNumber, blockPath
 }
 
 /**
+ * Reads the list of step names at `record[key]`: at least two different,
+ * non-empty names with no spaces at either end, kept in file order. Shared by
+ * `readOptionalStepDraw` (`drawSteps.from`) and `readOptionalStepSequence`
+ * (`steps`), so both kinds of step list follow the same name rules.
+ */
+function readStepNames(record: UnknownRecord, key: string, path: string): string[] {
+  const listPath = child(path, key);
+  const names = readStringList(record, key, path);
+
+  names.forEach((name, index) => {
+    if (name.trim() === "") fail(`${listPath}[${index}]`, "expected a step name but found an empty string");
+    // Spaces at either end would show on Today and let "A" and "A " pass as two different steps.
+    if (name.trim() !== name) fail(`${listPath}[${index}]`, `step ${JSON.stringify(name)} has spaces at the start or end`);
+    if (names.indexOf(name) !== index) fail(`${listPath}[${index}]`, `step ${JSON.stringify(name)} is listed more than once`);
+  });
+  if (names.length < 2) fail(listPath, `expected at least 2 step names but found ${names.length}`);
+
+  return names;
+}
+
+/**
+ * Reads an item's optional `steps` list (done one after the other) into the
+ * model's `stepSequence`: absent stays undefined, and the names follow
+ * `readStepNames`. An item with `drawSteps` can't also list its steps, since
+ * the screens would show two competing sets of steps. Called by `parseItem`.
+ */
+function readOptionalStepSequence(record: UnknownRecord, path: string): string[] | undefined {
+  if (record.steps === undefined) return undefined;
+  if (record.drawSteps !== undefined) fail(child(path, "steps"), `use either "steps" or "drawSteps", not both`);
+
+  return readStepNames(record, "steps", path);
+}
+
+/**
  * Reads an item's optional `drawSteps` object into the model's `StepDraw`:
  * absent stays undefined. `from` must list at least two different, non-empty
  * step names with no spaces at either end and `count` must be a whole number, or `[min, max]`, that the
@@ -639,15 +678,7 @@ function readOptionalStepDraw(record: UnknownRecord, hasSets: boolean, path: str
   const drawRecord = expectRecord(record.drawSteps, drawPath);
   collectUnknownFields(drawRecord, DRAW_STEPS_KEYS, drawPath, warnings);
 
-  const fromPath = child(drawPath, "from");
-  const pool = readStringList(drawRecord, "from", drawPath);
-  pool.forEach((name, index) => {
-    if (name.trim() === "") fail(`${fromPath}[${index}]`, "expected a step name but found an empty string");
-    // Spaces at either end would show on Today and let "A" and "A " pass as two different steps.
-    if (name.trim() !== name) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} has spaces at the start or end`);
-    if (pool.indexOf(name) !== index) fail(`${fromPath}[${index}]`, `step ${JSON.stringify(name)} is listed more than once`);
-  });
-  if (pool.length < 2) fail(fromPath, `expected at least 2 step names but found ${pool.length}`);
+  const pool = readStepNames(drawRecord, "from", drawPath);
 
   const countPath = child(drawPath, "count");
   const count = drawRecord.count ?? fail(countPath, "field is missing");
@@ -729,6 +760,7 @@ function parseItem(raw: unknown, exercises: Record<string, Exercise>, lengthWeek
     injury,
     runsInWeeks: readRunsInWeeks(record, path, lengthWeeks),
     drawSteps: readOptionalStepDraw(record, sets.length > 0, path, warnings),
+    stepSequence: readOptionalStepSequence(record, path),
   };
 }
 

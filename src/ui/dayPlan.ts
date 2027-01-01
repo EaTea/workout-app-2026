@@ -11,6 +11,7 @@ import type { BlockView, ItemView, SessionView } from "../program/schedule";
 import type { TrainingSettings } from "../settings/model";
 import { element } from "./dom";
 import { formatBlockChange, formatBlockTitle, formatDrawnSteps, formatItemChange, formatItemDetails, formatItemDose, formatPlanKicker, formatRange, formatTimerAdjustment } from "./format";
+import { appendStepSequenceLine } from "./stepSequenceLine";
 import { planRouteHash } from "./router";
 import "./dayPlan.css";
 
@@ -288,6 +289,7 @@ function renderPlanItemRow(programId: string, item: ItemView, phase: string, cha
   }
 
   content.append(text, doseBox);
+  appendStepSequenceLine(content, item);
   row.append(content);
 
   // The same sibling "Show me" button as Today's rows; the plan row itself stays read-only.

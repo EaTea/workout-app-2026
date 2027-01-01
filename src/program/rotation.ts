@@ -89,7 +89,8 @@ export function applyRotationToBlocks(blocks: BlockView[], week: number, rotatio
 
         // A rotated-in warm-up is a different exercise, so the original's
         // "No equipment" swap no longer applies to it: no swap view, no tick.
-        return { ...item, rotatedIn: { displayName: swap.in, originalName: item.exercise.name, loads: swap.loads }, noEquipment: undefined };
+        // Nor do the original's listed steps.
+        return { ...item, rotatedIn: { displayName: swap.in, originalName: item.exercise.name, loads: swap.loads }, noEquipment: undefined, stepSequence: undefined };
       }),
     };
   });

@@ -123,6 +123,13 @@ export interface ItemWire {
   weeks?: number[];
   /** Optional: step names the app draws from for each session; see `DrawStepsWire`. */
   drawSteps?: DrawStepsWire;
+  /**
+   * Optional: steps done one after the other, shown numbered in this order (the
+   * solo jazz step ladder). At least two different, non-empty names. An item
+   * can't have both this and `drawSteps`. The model holds it as
+   * `BlockItem.stepSequence`.
+   */
+  steps?: string[];
 }
 
 /**

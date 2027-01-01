@@ -47,6 +47,7 @@ import { createRestMemory, restMemoryKey } from "./restMemory";
 import { currentRestSeconds, openRestTimer } from "./restTimer";
 import { openTimer, type TimerRoundAction } from "./timerView";
 import { todayRowKey } from "./returnScroll";
+import { appendStepSequenceLine } from "./stepSequenceLine";
 import { buildRepsAction, buildRoundAction, type RowTimerLogging, type TimerRepsAction, type TimerSetLoggingSource } from "./timerSetLogging";
 import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatDrawnSteps, formatItemDetails, formatItemDose, formatSessionKicker, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
 
@@ -815,6 +816,9 @@ function renderItemRow(
     }
     openButton.append(doseBox);
   }
+
+  // The step ladder: its steps, numbered, in the order to dance them.
+  appendStepSequenceLine(openButton, item);
 
   // Retest week, no max saved yet: offer a direct route to the max setting.
   // A sibling link (not inside the button), like "Set max" above.

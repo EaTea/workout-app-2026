@@ -4769,8 +4769,8 @@ listed one after the other where the ladder is done. *(behavior change)*
                                        └──────────────────────────────┘
 ```
 
-- **Today and the day plans:** one compact numbered line under the
-  item's name, wrapping as needed.
+- **Today and the day plans:** one compact numbered line across the full
+  width of the row, under the name and dose, wrapping only between steps.
 - **Log screen:** a numbered list (an `<ol>`) under the title, one step
   per line, so it can be read at a glance while dancing.
 
@@ -4781,8 +4781,8 @@ given. Wire type `string[]`, model `BlockItem.stepSequence`, and
 `ItemView.stepSequence`. A `noEquipment` swap or injury stand-in can't set
 it and doesn't inherit it. An item can't have both `steps` and
 `drawSteps`. The ladder item gets
-the 12 names; its cue that lists them becomes "The steps are listed on the
-row" so the list lives in one place.
+the 12 names; its cue that lists them becomes "The steps are listed on
+Today and on this exercise's log screen" so the list lives in one place.
 
 **Alternative considered:** a 12 × 30s interval timer that names the
 current step. It's closer to "one after the other" while dancing, but it
@@ -4791,12 +4791,19 @@ list isn't enough.
 
 **Steps and merge point.**
 
-1. [ ] Parse `steps` with unit tests (accepts; rejects each bad shape; not
+1. [x] Parse `steps` with unit tests (accepts; rejects each bad shape; not
        on a swap; not with `drawSteps`); carry it to `ItemView`; the Today
        and day-plan line and the log screen list, with format unit tests;
        the ladder item's 12 steps and its cue; E2E on 6 Nov 2026 (Day 5,
        week 1): the ladder row shows 12 numbered steps in order, and its
        log screen lists the same 12. README documents `steps`.
+2. [x] Review fixes: the Today and day-plan steps line gets its own
+       full-width row (beside the dose it was about 10 lines at 375px);
+       hyphenated names (Kick-Ball-Change) no longer split; the cue says
+       where the steps are; and entering a log screen scrolls to the top
+       (it kept Today's scroll position, which hid the title and the first
+       steps). The scroll fix affects every log screen, not only the
+       ladder's.
    - **Merge point:** the ladder shows its steps.
 
 ## 6. Worked examples (used as unit-test fixtures)

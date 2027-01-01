@@ -44,6 +44,7 @@ import { currentRestSeconds, openRestTimer } from "./restTimer";
  *   state: log (this screen's copy) · currentSetNumber · draft {reps, kg, note}
  *
  *   draw() ─▶ header (‹ back, title, ⓘ details sheet)
+ *          ─▶ prescription line, then the numbered step list (the step ladder only)
  *          ─▶ set list:  logged rows ✓ (tap = edit)
  *                        current set expanded: reps/kg steppers, + Add note
  *                        later sets (tap = jump to it)
@@ -424,8 +425,13 @@ export function renderLogScreen(
     const children: HTMLElement[] = [
       renderHeader(),
       element("p", "log-subtitle", formatPrescriptionSummary(trackedItem)),
-      renderSetList(),
     ];
+
+    const stepList = renderStepSequence();
+    if (stepList !== undefined) {
+      children.push(stepList);
+    }
+    children.push(renderSetList());
 
     if (lastTimeText !== undefined) {
       children.push(element("p", "log-last-time", lastTimeText));
@@ -503,6 +509,22 @@ export function renderLogScreen(
     if (showMeButton !== undefined) header.append(showMeButton);
     if (trackedItem.rotatedIn === undefined) header.append(infoButton);
     return header;
+  }
+
+  /**
+   * The item's listed steps (`ItemView.stepSequence`, the step ladder) as a
+   * numbered list, one per line so it can be read while dancing; undefined for
+   * other items. Placed by `draw` above the sets.
+   */
+  function renderStepSequence(): HTMLElement | undefined {
+    if (trackedItem.stepSequence === undefined) return undefined;
+
+    const list = element("ol", "card log-step-sequence");
+    list.setAttribute("aria-label", "Steps in order");
+    for (const step of trackedItem.stepSequence) {
+      list.append(element("li", "log-step", step));
+    }
+    return list;
   }
 
   /** The card listing every set: logged ticks, the expanded current set, and the sets still to do. */
