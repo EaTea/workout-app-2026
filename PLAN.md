@@ -1381,7 +1381,7 @@ Core and finisher:
 | Day | Original | Swap | Dose (week 1) | Cues |
 | --- | --- | --- | --- | --- |
 | 1 | Back extension 4 × 12–15 holding a plate, 2s hold at the top | Prone back extension | 4 × 15–20, 2s hold at the top | Face down on the floor, hands by the ears; lift the chest so the extra range comes from the upper back, not the lower back |
-| 5 | Back extension 3 × 20 bodyweight | Prone back extension | 3 × 25, 2s hold at the top, slow | As above. The Day 5 lower-back rule still applies |
+| 5 | Back extension 3 × 10 bodyweight (3 × 20 until 1 Jan) | Prone back extension | 3 × 15, 2s hold at the top, slow (3 × 25 until 1 Jan) | As above. The Day 5 lower-back rule still applies |
 | 1 | Hanging leg raise 3 × 6–10 | Lying leg raise | 3 × 10–15, 2–3s lowering | Hands under the hips, lower back stays down; bent knees to make it easier |
 | 5 | Hanging leg raise 4 × 8–12, 2–3s lowering | Lying leg raise | 4 × 15–20, 2–3s lowering | As above |
 | 1, 5 | Heavy bag 4–5 rounds × 20–30s / 30s rest | Shadow boxing | 4–5 rounds × 20–30s / 30s rest (power endurance +5s still applies) | Snap every punch back as fast as it went out; hands up; move the feet |
@@ -4651,10 +4651,13 @@ asked for a target of at least 10. *(behavior change, content only)*
   sets if tight) stay. A deload still halves it to 2 × 10.
 - Its no-equipment swap (prone back extension): `"reps": 25` becomes
   `"reps": 15`. Lying on the floor has a shorter range than the bench, so
-  it keeps a little more than the bench's 10, in the same ratio as Day 1
-  (12–15 on the bench, 15–20 prone).
-- Day 1's back extensions (4 × 12–15 holding a plate) and the core
-  progression text are unchanged.
+  it keeps a little more than the bench's 10 (Day 1 likewise pairs 12–15
+  on the bench with 15–20 prone; 15 is a rounder, slightly easier step
+  than the strict ratio's 12–13).
+- Day 1's back extensions (4 × 12–15 holding a plate) are unchanged. The
+  core progression text becomes "Day 1: build to 20 reps, then add load.
+  Day 5 stays at 10, bodyweight", so it no longer reads as "build Day 5
+  back to 20" (changed after the challenger review).
 - **Minutes:** about 30 fewer slow reps is about a minute, so Day 5 reads
   ~78 instead of ~79; the weekly headline stays "about 4 h 45 min". The
   estimators count sets, so they don't move.
@@ -4669,6 +4672,10 @@ endurance work spread out.
        tests that pin Day 5's back extensions, its swap and the minutes
        (unit: 3 × 10, 2 × 10 in a deload, prone swap 15), README and the
        program document (project files) where they say 3 × 20.
+2. [x] **Fixes from the challenger review:** the progression text (above);
+       a test pins the Day 5 shoulder stand-in at 10; the PR 17 swap table
+       and an E2E comment carry the new figures. The program document in
+       the project files is updated when this merges.
    - **Merge point:** Day 5 asks for 3 × 10 back extensions.
 
 ## 6. Worked examples (used as unit-test fixtures)

@@ -947,4 +947,13 @@ describe("Day 5 back extensions (Ed's request: a target of 10, not 20)", () => {
     expect(swap?.exercise.id).toBe("prone_back_extension");
     expect(swap?.sets.map((set) => set.target)).toEqual(Array(3).fill({ kind: "fixed", count: 15 }));
   });
+
+  it("keeps 10 on the shoulder stand-in, 3 sets in a normal week and 2 in the deload", () => {
+    for (const [date, setCount] of [["2026-11-06", 3], ["2026-11-27", 2]] as const) {
+      const standIn = item(trainingOn(date).blocks, "back_extension").injury?.shoulder;
+
+      expect(standIn?.exercise.id, date).toBe("bodyweight_back_extension");
+      expect(standIn?.sets.map((set) => set.target), date).toEqual(Array(setCount).fill({ kind: "fixed", count: 10 }));
+    }
+  });
 });
