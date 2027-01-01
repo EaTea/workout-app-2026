@@ -4637,6 +4637,40 @@ but on a finish it can't tie a song to the set row being logged).
        as every text-dose item does.
    - **Merge point:** the log screen shows each song's steps.
 
+### Plan: lighter Day 5 back extensions *(design)*
+
+Ed asked (1 Jan) to cut the Day 5 back extensions: 3 × 20 is more than
+Ed can do, above all the day after Day 4's RDLs and farmers walks, and
+asked for a target of at least 10. *(behavior change, content only)*
+
+**Changes.**
+
+- Day 5 core `back_extension`: `"reps": 20` becomes `"reps": 10`. Sets (3),
+  bodyweight, the slow tempo, the "stays bodyweight because Day 4 loads the
+  lower back" note, the shoulder stand-in and the lower-back rule (cut to 2
+  sets if tight) stay. A deload still halves it to 2 × 10.
+- Its no-equipment swap (prone back extension): `"reps": 25` becomes
+  `"reps": 15`. Lying on the floor has a shorter range than the bench, so
+  it keeps a little more than the bench's 10, in the same ratio as Day 1
+  (12–15 on the bench, 15–20 prone).
+- Day 1's back extensions (4 × 12–15 holding a plate) and the core
+  progression text are unchanged.
+- **Minutes:** about 30 fewer slow reps is about a minute, so Day 5 reads
+  ~78 instead of ~79; the weekly headline stays "about 4 h 45 min". The
+  estimators count sets, so they don't move.
+
+**Alternative considered:** 2 × 15, the same total as the rule's
+"cut to 2 sets". Ed asked for a target of 10, and 3 sets keeps the
+endurance work spread out.
+
+**Steps and merge point.**
+
+1. [ ] The two rep figures and Day 5's minutes in `public/program.json`, the
+       tests that pin Day 5's back extensions, its swap and the minutes
+       (unit: 3 × 10, 2 × 10 in a deload, prone swap 15), README and the
+       program document (project files) where they say 3 × 20.
+   - **Merge point:** Day 5 asks for 3 × 10 back extensions.
+
 ## 6. Worked examples (used as unit-test fixtures)
 
 Start date 2 Nov 2026, max pull-ups 12, max dips 15.
