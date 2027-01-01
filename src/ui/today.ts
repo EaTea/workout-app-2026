@@ -48,7 +48,7 @@ import { currentRestSeconds, openRestTimer } from "./restTimer";
 import { openTimer, type TimerRoundAction } from "./timerView";
 import { todayRowKey } from "./returnScroll";
 import { buildRepsAction, buildRoundAction, type RowTimerLogging, type TimerRepsAction, type TimerSetLoggingSource } from "./timerSetLogging";
-import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatDrawnSteps, formatItemDetails, formatItemDose, formatSessionKicker, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
+import { blockLabel, formatBlockTitle, formatCombinedSessionKicker, formatDrawnSteps, formatItemDetails, formatItemDose, formatSessionKicker, formatStepSequence, formatTimerAdjustment, formatShortDate, isAwaitingRetest } from "./format";
 
 /**
  * The Today screen. Rendered by app.ts for `#/today`.
@@ -745,6 +745,11 @@ function renderItemRow(
     text.append(nameLine);
   } else {
     text.append(element("span", "item-name", itemDisplayName(item)));
+  }
+  // The step ladder: its steps, numbered, in the order to dance them.
+  const stepSequenceLine = formatStepSequence(item);
+  if (stepSequenceLine !== undefined) {
+    text.append(element("span", "item-step-sequence", stepSequenceLine));
   }
   // The drawn-steps drill: which steps to work into the dancing, song by song.
   for (const songLine of formatDrawnSteps(item)) {

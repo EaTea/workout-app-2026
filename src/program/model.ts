@@ -187,6 +187,12 @@ export interface BlockItem {
   runsInWeeks: ReadonlySet<number> | "everyWeek";
   /** Steps to draw for each session; undefined when the item has none. A swap or stand-in never carries it. */
   drawSteps?: StepDraw;
+  /**
+   * Step names done in this order every session (`steps` in program.json, at
+   * least two different names); undefined when the item has none. A swap or
+   * stand-in never carries it, and an item with it has no `drawSteps`.
+   */
+  stepSequence?: readonly string[];
 }
 
 /** One block of a session (warm-up, explosive, ...). */

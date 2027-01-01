@@ -349,6 +349,19 @@ export function formatMaxBasis(basis: MaxBasis | undefined): string | undefined 
 }
 
 /**
+ * The line under the name of an item with listed steps (`ItemView.stepSequence`):
+ * "1 Charleston · 2 Suzie Q". No-break spaces keep each number, name and the dot
+ * after it together, so the line only wraps between steps (the row is narrow
+ * beside the dose at 375px). Undefined for every other item.
+ * Used by Today and the day plans; the log screen draws its own numbered list.
+ */
+export function formatStepSequence({ stepSequence }: Pick<ItemView, "stepSequence">): string | undefined {
+  return stepSequence
+    ?.map((step, index) => `${index + 1}\u00a0${step.replaceAll(" ", "\u00a0")}`)
+    .join("\u00a0· ");
+}
+
+/**
  * One set's drawn steps as words: "Song 1: Suzie Q · Shorty George". The number
  * is the set's own song number, not its row on screen, so the second song stays
  * "Song 2" when it is the only one left. Undefined for a set with no drawn

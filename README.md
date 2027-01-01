@@ -452,6 +452,22 @@ redraws them. `drawSteps` can't be set inside a `noEquipment` swap or an `injury
 stand-in, and neither inherits it. The shipped drill draws 1 to 3 of 46 steps
 for each of its 2 songs.
 
+An item whose steps are done one after the other can list them with `"steps"`:
+
+```json
+{ "exercise": "jazz_step_ladder", "sets": 1, "reps": "30s each step",
+  "steps": ["Charleston", "Suzie Q", "Boogie Back"] }
+```
+
+`steps` follows the name rules of `drawSteps.from` (at least two different,
+non-empty names, no spaces at either end), and the order written is the order
+shown: one numbered line under the item's name on Today and on the day plans by
+week ("1 Charleston · 2 Suzie Q · 3 Boogie Back"), and a numbered list on the
+item's log screen. An item can't have both `steps` and `drawSteps`. `steps`
+can't be set inside a `noEquipment` swap or an `injury` stand-in, and neither
+inherits it; nor does a rotated-in warm-up. The shipped step ladder lists its
+12 steps this way.
+
 An interval item (the heavy bag) can carry `"gearUpSec"`, a number of seconds
 (0 or more) of break before round 1: its timer opens with a "GEAR UP" countdown
 (wrap hands, gloves on), beeps 3-2-1, then round 1 starts by itself, or sooner

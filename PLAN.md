@@ -4775,7 +4775,7 @@ list isn't enough.
 
 **Steps and merge point.**
 
-1. [ ] Parse `steps` with unit tests (accepts; rejects each bad shape; not
+1. [x] Parse `steps` with unit tests (accepts; rejects each bad shape; not
        on a swap; not with `drawSteps`); carry it to `ItemView`; the Today
        and day-plan line and the log screen list, with format unit tests;
        the ladder item's 12 steps and its cue; E2E on 6 Nov 2026 (Day 5,

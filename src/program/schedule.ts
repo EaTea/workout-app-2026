@@ -174,6 +174,13 @@ export interface ItemView {
    */
   weeklyIncrease?: string;
   /**
+   * Steps to do one after the other, in order (`BlockItem.stepSequence`).
+   * Today and the day plans show them on one numbered line and the log screen
+   * as a numbered list. Absent on items without them, including swap, stand-in
+   * and rotated-in views.
+   */
+  stepSequence?: readonly string[];
+  /**
    * Set on a warm-up item in a rotated week (see rotation.ts): show
    * `displayName` instead of the exercise's name, with "Rotated in for
    * <originalName>". `exercise` stays the original so logging keeps its id.
@@ -619,6 +626,7 @@ function buildItemView(item: BlockItem, settings: TrainingSettings, blockHalve: 
     note: item.note,
     tempo: item.tempo,
     weeklyIncrease: item.weeklyIncrease,
+    stepSequence: item.stepSequence,
   };
 }
 
@@ -634,8 +642,8 @@ function buildItemView(item: BlockItem, settings: TrainingSettings, blockHalve: 
  *                   │            sameEveryWeek
  *                   ├─ swap's:   exercise (and exerciseId), load, note, tempo
  *                   │            (never the original's: those describe its kit)
- *                   ├─ dropped:  gearUpSec (it is about the original's kit) and
- *                   │            drawSteps (they are the original drill's)
+ *                   ├─ dropped:  gearUpSec (it is about the original's kit),
+ *                   │            drawSteps and stepSequence (the original drill's)
  *                   └─ swap's if given, else the original's: reps, durationSec
  *                      (for items with sets, each set takes the swap's reps and
  *                       loses its own load such as "heavy")
@@ -675,8 +683,9 @@ export function applyStandIn(item: BlockItem, swap: NoEquipmentSwap & { perSide?
     durationSec: swap.durationSec ?? item.durationSec,
     // The gear-up break is about boxing kit (wraps, gloves); the swap needs none.
     gearUpSec: undefined,
-    // Drawn steps belong to the original drill, not to what replaces it.
+    // Drawn and listed steps belong to the original drill, not to what replaces it.
     drawSteps: undefined,
+    stepSequence: undefined,
     load: swap.load,
     note: swap.note,
     tempo: swap.tempo,
